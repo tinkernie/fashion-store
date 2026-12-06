@@ -775,7 +775,7 @@ export default function ProductGallery({
             {/* Center Image Stage (Swipe at 1x, Pinch/Double-Tap/Pan when zoomed) */}
             <div
               ref={fullscreenStageRef}
-              className="relative flex-1 w-full max-w-5xl mx-auto my-2 overflow-hidden flex items-center justify-center"
+              className="relative flex-1 min-h-0 w-full max-w-5xl mx-auto my-2 overflow-hidden flex items-center justify-center"
               style={{ touchAction: "none" }}
               onClick={(e) => e.stopPropagation()}
               onTouchStart={handleFullscreenTouchStart}
@@ -799,7 +799,7 @@ export default function ProductGallery({
                   dragConstraints={{ left: 0, right: 0 }}
                   dragElastic={0.25}
                   onDragEnd={handleFullscreenDragEnd}
-                  className={`w-full h-full flex items-center justify-center ${
+                  className={`absolute inset-0 w-full h-full flex items-center justify-center ${
                     zoomScale > 1.05 ? "cursor-move" : "cursor-grab active:cursor-grabbing"
                   }`}
                 >
