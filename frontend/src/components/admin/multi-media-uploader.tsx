@@ -372,25 +372,27 @@ export default function MultiMediaUploader({
                       <span className="text-amber-400 font-bold text-[10px]">کاور اصلی</span>
                     )}
 
-                    {/* Order Controls */}
-                    <div className="flex items-center gap-1 mr-auto" dir="ltr">
+                    {/* Order Controls (RTL grid: idx-1 is right, idx+1 is left) */}
+                    <div className="flex items-center gap-1 mr-auto" dir="rtl">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => handleMove(idx, "right")}
-                        className="p-1 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none rounded transition-colors"
-                        title="انتقال به قبل"
+                        className="p-1.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none rounded transition-colors cursor-pointer"
+                        title="انتقال به راست (قبل)"
+                        aria-label="انتقال تصویر به راست"
                       >
-                        <ArrowLeft className="w-3 h-3" />
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         disabled={idx === values.length - 1}
                         onClick={() => handleMove(idx, "left")}
-                        className="p-1 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none rounded transition-colors"
-                        title="انتقال به بعد"
+                        className="p-1.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none rounded transition-colors cursor-pointer"
+                        title="انتقال به چپ (بعد)"
+                        aria-label="انتقال تصویر به چپ"
                       >
-                        <ArrowRight className="w-3 h-3" />
+                        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
