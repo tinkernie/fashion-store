@@ -184,10 +184,23 @@ def notify_stock_alerts(self, variant_id: str):
                 for vo in variant.variantoption_set.select_related("option", "option_value").all()
             )
             subject = f"{product.title} دوباره موجود شد"
-            body = (
+            in_app_body = (
+                f"{product.title} ({option_summary}) هم‌اکنون موجود است."
+                if option_summary
+                else f"{product.title} هم‌اکنون موجود است."
+            )
+            sms_body = (
                 f"{product.title} ({option_summary}) هم‌اکنون موجود است. "
                 f"موجودی محدود است — زودتر سفارش دهید: /products/{product.slug}"
             )
+            context_payload = {
+                "variant_id": str(variant.id),
+                "sku": variant.sku,
+                "product_id": str(product.id),
+                "product_slug": product.slug,
+                "product_title": product.title,
+                "options": option_summary,
+            }
             window_start = timezone.now() - timedelta(minutes=10)
             locked = list(
                 BackInStockAlert.objects.select_for_update()
@@ -204,10 +217,10 @@ def notify_stock_alerts(self, variant_id: str):
                     user=user,
                     type="back_in_stock",
                     subject=subject,
-                    body=body,
-                    context={"variant_id": str(variant.id), "sku": variant.sku},
+                    body=in_app_body,
+                    context=context_payload,
                 )
-                send_sms.delay(user.phone_number, body, str(notification.id))
+                send_sms.delay(user.phone_number, sms_body, str(notification.id))
                 alert.last_notified_at = timezone.now()
                 alert.save(update_fields=["last_notified_at", "updated_at"])
     except Exception as exc:

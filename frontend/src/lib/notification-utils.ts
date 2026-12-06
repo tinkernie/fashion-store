@@ -47,9 +47,14 @@ export interface LocalizedNotification {
   statusLabel?: string;
   is_read: boolean;
   created_at: string;
+  subject?: string;
   user_email?: string;
-  [key: string]: any;
+  user_phone?: string;
+  [key: string]: unknown;
 }
+
+type RawNotificationContext = Record<string, unknown>;
+type RawNotificationInput = Record<string, unknown> | null | undefined;
 
 /**
  * Normalizes English or mixed status string into natural Persian
@@ -63,8 +68,8 @@ export function getPersianStatus(status?: string): string {
 /**
  * Translates and formats customer notifications into 100% Persian
  */
-export function localizeNotification(notif: any): LocalizedNotification {
-  if (!notif) {
+export function localizeNotification(rawNotif: RawNotificationInput): LocalizedNotification {
+  if (!rawNotif || typeof rawNotif !== "object") {
     return {
       id: "unknown",
       type: "generic",
@@ -76,20 +81,22 @@ export function localizeNotification(notif: any): LocalizedNotification {
     };
   }
 
+  const notif = rawNotif as Record<string, unknown>;
   const id = String(notif.id || `notif-${Date.now()}`);
   const rawType = String(notif.type || "generic").toLowerCase();
   const rawSubject = String(notif.subject || notif.title || "").trim();
   const rawBody = String(notif.body || notif.message || "").trim();
   const is_read = Boolean(notif.is_read);
-  const created_at = notif.created_at || new Date().toISOString();
-  const context = notif.context_json || notif.context || {};
+  const created_at = typeof notif.created_at === "string" && notif.created_at ? notif.created_at : new Date().toISOString();
+  const context = ((notif.context_json || notif.context || {}) as RawNotificationContext);
 
   // Extract order number from context or text regex
-  let orderNumber =
+  let orderNumber = String(
     context.order_number ||
     context.orderNumber ||
     context.order_id ||
-    "";
+    ""
+  );
 
   if (!orderNumber) {
     const fullPrefixMatch = `${rawSubject} ${rawBody}`.match(/\b((?:MAVI|LUX|LUXE|ORD)-[A-Za-z0-9-]+)\b/i);
@@ -104,8 +111,8 @@ export function localizeNotification(notif: any): LocalizedNotification {
   }
 
   // Extract old & new status if present
-  let oldStatus = context.old_status || "";
-  let newStatus = context.new_status || "";
+  let oldStatus = String(context.old_status || "");
+  let newStatus = String(context.new_status || "");
 
   if (!newStatus) {
     // Regex matches like "is now PAID (was pending)" or "is now shipping" or "changed from X to Y"
@@ -212,35 +219,40 @@ export function localizeNotification(notif: any): LocalizedNotification {
     rawSubject.toLowerCase().includes("discount") ||
     rawSubject.toLowerCase().includes("sale")
   ) {
-    const rawProdId =
+    const rawProdId = String(
+      context.product_slug ||
+      context.productSlug ||
       context.product_id ||
       context.productId ||
       notif.productId ||
       notif.product_id ||
-      "";
-    const rawProdName =
+      ""
+    ).trim();
+    const rawProdName = String(
       context.product_name ||
       context.productName ||
       context.product_title ||
       notif.productName ||
       notif.product_title ||
-      "کالای مورد علاقه";
+      "کالای مورد علاقه"
+    );
     const discPercent =
-      context.discount_percent ||
-      context.discountPercent ||
-      notif.discountPercent ||
-      notif.discount_percent;
+      (context.discount_percent ??
+      context.discountPercent ??
+      notif.discountPercent ??
+      notif.discount_percent) as string | number | undefined;
     const finalNewPrice =
-      context.new_price ||
-      context.newPrice ||
-      context.discount_price ||
-      notif.newPrice ||
-      notif.discount_price;
-    const remainTime =
+      (context.new_price ??
+      context.newPrice ??
+      context.discount_price ??
+      notif.newPrice ??
+      notif.discount_price) as string | number | undefined;
+    const remainTime = String(
       context.remaining_time ||
       context.remainingTime ||
       notif.remainingTime ||
-      "۴۸ ساعت";
+      "۴۸ ساعت"
+    );
 
     const percentFormatted = discPercent ? `${formatPriceNumber(discPercent)}٪` : "ویژه";
     title = `تخفیف استثنایی: «${rawProdName}» تخفیف خورد!`;
@@ -249,6 +261,7 @@ export function localizeNotification(notif: any): LocalizedNotification {
     } مهلت استفاده: ${remainTime}. جهت مشاهده و ثبت سفارش کلیک کنید.`;
 
     statusLabel = discPercent ? `٪${formatPriceNumber(discPercent)} تخفیف` : "تخفیف ویژه";
+    const existingProductUrl = typeof notif.productUrl === "string" ? notif.productUrl : undefined;
 
     return {
       ...notif,
@@ -257,8 +270,8 @@ export function localizeNotification(notif: any): LocalizedNotification {
       typeLabel: "تخفیف کالای مورد علاقه",
       title,
       body,
-      productId: rawProdId || notif.productId || undefined,
-      productUrl: rawProdId ? `/products/${rawProdId}` : notif.productUrl || undefined,
+      productId: rawProdId || undefined,
+      productUrl: rawProdId ? `/products/${rawProdId}` : existingProductUrl,
       productName: rawProdName,
       discountPercent: discPercent ? Number(discPercent) : undefined,
       newPrice: finalNewPrice ? parsePrice(finalNewPrice) : undefined,
@@ -277,7 +290,7 @@ export function localizeNotification(notif: any): LocalizedNotification {
   }
 
   // 7. Back in stock restock alert
-  else if (rawType === "back_in_stock" || rawSubject.includes("دوباره موجود شد") || rawBody.includes("مجدداً موجود شد")) {
+  else if (rawType === "back_in_stock" || rawSubject.includes("دوباره موجود شد") || rawBody.includes("مجدداً موجود شد") || rawBody.includes("هم‌اکنون موجود است")) {
     title = rawSubject || "موجودی مجدد کالا در انبار";
     body = rawBody || "محصول مورد نظر شما مجدداً در انبار موجود شد و هم‌اکنون قابل سفارش است.";
     statusLabel = "موجود شد";
@@ -289,8 +302,30 @@ export function localizeNotification(notif: any): LocalizedNotification {
     body = "کاربر گرامی، یک پیام سیستمی جدید برای حساب کاربری شما ارسال شده است.";
   }
 
-  const resolvedProductId =
-    context.product_id || context.productId || notif.productId || undefined;
+  const rawBodySlugMatch = rawBody.match(/\/products\/([^\s/?#]+)/i);
+  const candidateTarget = String(
+    context.product_slug ||
+      context.productSlug ||
+      context.slug ||
+      notif.product_slug ||
+      context.product_id ||
+      context.productId ||
+      notif.productId ||
+      (rawBodySlugMatch ? rawBodySlugMatch[1] : "") ||
+      ""
+  ).trim();
+  const resolvedProductTarget = /^[A-Za-z0-9\u0600-\u06FF_%-]+$/.test(candidateTarget)
+    ? candidateTarget
+    : undefined;
+
+  if (resolvedProductTarget && body.includes("/products/")) {
+    body = body
+      .replace(/(?:[-—:]\s*زودتر سفارش دهید:\s*)?\/products\/[^\s]+/gi, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+  const existingUrl = typeof notif.productUrl === "string" ? notif.productUrl : undefined;
 
   return {
     ...notif,
@@ -299,8 +334,8 @@ export function localizeNotification(notif: any): LocalizedNotification {
     typeLabel,
     title,
     body,
-    productId: resolvedProductId,
-    productUrl: resolvedProductId ? `/products/${resolvedProductId}` : notif.productUrl || undefined,
+    productId: resolvedProductTarget,
+    productUrl: resolvedProductTarget ? `/products/${resolvedProductTarget}` : existingUrl,
     orderNumber: orderNumber || undefined,
     statusLabel: statusLabel || undefined,
     is_read,

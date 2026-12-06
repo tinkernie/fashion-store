@@ -118,6 +118,7 @@ class NotificationService:
                     'subject': n.subject,
                     'body': n.body,
                     'is_read': n.is_read,
+                    'context_json': n.context_json or {},
                     'created_at': n.created_at.isoformat(),
                 }
                 for n in qs
