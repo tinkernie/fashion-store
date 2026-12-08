@@ -76,6 +76,31 @@ interface VariantItem {
   stock: number;
 }
 
+function doesProductMatchCategory(product: any, cat: any): boolean {
+  if (!product || !cat) return false;
+  const catId = String(cat.id || "").trim();
+  const catSlug = String(cat.slug || "").trim();
+  const catName = String(cat.name || "").trim();
+  const prodCatId = String(product.category_id || product.category?.id || "").trim();
+  const prodCatSlug = String(product.category_slug || product.category?.slug || "").trim();
+  const prodCatName = String(
+    product.category_name ||
+      product.category?.name ||
+      (typeof product.category === "string" ? product.category : "")
+  ).trim();
+  const rawCat = typeof product.category === "string" ? product.category.trim() : "";
+
+  return Boolean(
+    (catId && (prodCatId === catId || rawCat === catId)) ||
+      (catSlug && (prodCatSlug === catSlug || rawCat === catSlug)) ||
+      (catName && (prodCatName === catName || rawCat === catName))
+  );
+}
+
+function findMatchingCategory(product: any, categories: any[]): any | undefined {
+  return categories.find((cat) => doesProductMatchCategory(product, cat));
+}
+
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -231,6 +256,8 @@ export default function AdminProductsPage() {
       if (prodsRes.status === "fulfilled") {
         const val = prodsRes.value;
         setProducts(Array.isArray(val) ? val : []);
+      } else {
+        toast.error("خطا در دریافت لیست کامل محصولات از سرور");
       }
       if (catsRes.status === "fulfilled") {
         setCategories(catsRes.value);
@@ -278,16 +305,10 @@ export default function AdminProductsPage() {
     setMetaTitle(p.seo_metadata?.meta_title || "");
     setMetaDescription(p.seo_metadata?.meta_description || "");
 
-    // Precise Category Matching by ID, Name, or Slug
-    let matchedCatId = p.category_id || p.category?.id;
-    if (!matchedCatId && p.category) {
-      const rawCat = typeof p.category === "string" ? p.category : p.category?.name || p.category?.slug;
-      const found = categories.find(
-        (c) => c.name === rawCat || c.slug === rawCat || c.id === rawCat
-      );
-      if (found) matchedCatId = found.id;
-    }
-    setCategoryId(matchedCatId || categories[0]?.id || "");
+    // Match against all known category identifiers; never silently default to categories[0] on edit
+    const matchedCat = findMatchingCategory(p, categories);
+    const matchedCatId = matchedCat?.id || p.category_id || p.category?.id || "";
+    setCategoryId(matchedCatId ? String(matchedCatId) : "");
     setCollectionId(p.collection_id || p.collection?.id || "");
     setPrice(formatPriceInput(p.price)); // Task 1: Format with commas
 
@@ -1112,16 +1133,13 @@ export default function AdminProductsPage() {
     const matchedFilterCat = categories.find((c) => c.id === selectedCategory);
     const matchesCategory =
       selectedCategory === "all" ||
-      p.category === selectedCategory ||
-      p.category?.name === selectedCategory ||
-      p.category?.slug === selectedCategory ||
-      p.category_id === selectedCategory ||
-      (matchedFilterCat && (
-        p.category === matchedFilterCat.name ||
-        p.category === matchedFilterCat.slug ||
-        p.category_id === matchedFilterCat.id ||
-        p.category?.name === matchedFilterCat.name
-      ));
+      (matchedFilterCat
+        ? doesProductMatchCategory(p, matchedFilterCat)
+        : p.category === selectedCategory ||
+          p.category?.name === selectedCategory ||
+          p.category?.slug === selectedCategory ||
+          p.category_slug === selectedCategory ||
+          p.category_id === selectedCategory);
 
     // Status filter (Task 2)
     const normalizedStatus = p.status === "active" ? "published" : p.status;
@@ -1402,10 +1420,13 @@ export default function AdminProductsPage() {
                     (Array.isArray(p.metadata?.images) && p.metadata.images[0]) ||
                     (Array.isArray(p.images) && (typeof p.images[0] === "string" ? p.images[0] : p.images[0]?.url)) ||
                     "/placeholder.webp";
-                  const matchedCat = categories.find(
-                    (c) => c.id === p.category_id || c.name === p.category || c.slug === p.category || c.id === p.category
-                  );
-                  const catName = matchedCat?.name || p.category?.name || p.category || "نامشخص";
+                  const matchedCat = findMatchingCategory(p, categories);
+                  const catName =
+                    matchedCat?.name ||
+                    p.category_name ||
+                    p.category?.name ||
+                    (typeof p.category === "string" ? p.category : "") ||
+                    "نامشخص";
 
                   return (
                     <tr key={p.id} className="hover:bg-white/5 transition-colors">
@@ -2787,14 +2808,7 @@ export default function AdminProductsPage() {
               <div className="divide-y divide-white/5 max-h-72 overflow-y-auto pr-1">
                 {categories.map((cat) => {
                   const isEditing = editingCatId === cat.id;
-                  const catProductCount = products.filter(
-                    (p) =>
-                      p.category_id === cat.id ||
-                      p.category === cat.name ||
-                      p.category === cat.slug ||
-                      p.category?.id === cat.id ||
-                      p.category?.name === cat.name
-                  ).length;
+                  const catProductCount = products.filter((p) => doesProductMatchCategory(p, cat)).length;
 
                   return (
                     <div key={cat.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

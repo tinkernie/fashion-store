@@ -166,14 +166,101 @@ export const adminApi = {
         }
       });
     }
-    const query = new URLSearchParams(cleanParams).toString();
+
+    const fetchSinglePage = async (endpoint: string, pageParams: Record<string, string>) => {
+      const q = new URLSearchParams(pageParams).toString();
+      const res = await api.get(`${endpoint}${q ? `?${q}` : ""}`);
+      return res.data;
+    };
+
+    const fetchAllPages = async (endpoint: string, defaultPageSize: number): Promise<any[]> => {
+      const pageSize = cleanParams.page_size || String(defaultPageSize);
+      const firstData = await fetchSinglePage(endpoint, {
+        ...cleanParams,
+        page: "1",
+        page_size: pageSize,
+      });
+      if (Array.isArray(firstData)) return firstData;
+
+      const merged: any[] = [];
+      const seenIds = new Set<string>();
+      const appendUnique = (items: any[]) => {
+        for (const item of items) {
+          const key = item?.id !== undefined && item?.id !== null ? String(item.id) : "";
+          if (key) {
+            if (seenIds.has(key)) continue;
+            seenIds.add(key);
+          }
+          merged.push(item);
+        }
+      };
+
+      const firstResults = Array.isArray(firstData?.results) ? firstData.results : [];
+      appendUnique(firstResults);
+      if (!firstData?.next) return merged;
+
+      const MAX_PAGES = 50;
+      const totalCount = typeof firstData?.count === "number" ? firstData.count : null;
+      const effectiveSize = Math.max(firstResults.length || Number(pageSize) || defaultPageSize, 1);
+
+      if (totalCount !== null && totalCount > firstResults.length) {
+        const totalPages = Math.min(Math.ceil(totalCount / effectiveSize), MAX_PAGES);
+        const BATCH_SIZE = 4;
+        for (let start = 2; start <= totalPages; start += BATCH_SIZE) {
+          const batchPages: number[] = [];
+          for (let p = start; p < start + BATCH_SIZE && p <= totalPages; p++) {
+            batchPages.push(p);
+          }
+          const responses = await Promise.all(
+            batchPages.map((p) =>
+              fetchSinglePage(endpoint, { ...cleanParams, page: String(p), page_size: pageSize })
+            )
+          );
+          for (const data of responses) {
+            appendUnique(Array.isArray(data) ? data : data?.results || []);
+          }
+        }
+        return merged;
+      }
+
+      let page = 2;
+      let hasNext = Boolean(firstData?.next);
+      while (hasNext && page <= MAX_PAGES) {
+        const data = await fetchSinglePage(endpoint, {
+          ...cleanParams,
+          page: String(page),
+          page_size: pageSize,
+        });
+        if (Array.isArray(data)) {
+          appendUnique(data);
+          break;
+        }
+        appendUnique(data?.results || []);
+        hasNext = Boolean(data?.next);
+        page += 1;
+      }
+      return merged;
+    };
+
+    if (cleanParams.page !== undefined) {
+      try {
+        const data = await fetchSinglePage('/api/admin/products/', cleanParams);
+        return Array.isArray(data) ? data : data?.results || [];
+      } catch {
+        try {
+          const data = await fetchSinglePage('/api/products/', cleanParams);
+          return Array.isArray(data) ? data : data?.results || [];
+        } catch {
+          return [];
+        }
+      }
+    }
+
     try {
-      const res = await api.get(`/api/admin/products/${query ? `?${query}` : ""}`);
-      return Array.isArray(res.data) ? res.data : res.data.results || [];
+      return await fetchAllPages('/api/admin/products/', 100);
     } catch {
       try {
-        const res = await api.get(`/api/products/${query ? `?${query}` : ""}`);
-        return Array.isArray(res.data) ? res.data : res.data.results || [];
+        return await fetchAllPages('/api/products/', 20);
       } catch {
         return [];
       }
@@ -299,6 +386,28 @@ export const adminApi = {
 
   // Categories & Collections
   async getCategories(): Promise<any[]> {
+    try {
+      const res = await api.get('/api/admin/categories/');
+      const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
+      if (list.length > 0) {
+        return list.map((c: any) => ({
+          id: String(c.id),
+          name: c.name || c.title || String(c.slug || c.id),
+          slug: c.slug || String(c.id),
+          description: c.description || "",
+          is_active: c.is_active !== undefined ? c.is_active : true,
+          parent_id: c.parent_id || null,
+          product_count: c.product_count,
+          seo_metadata: c.seo_metadata || {},
+          meta_title: c.meta_title,
+          meta_description: c.meta_description,
+          canonical_url: c.canonical_url,
+          hreflang: c.hreflang,
+        }));
+      }
+    } catch {
+      // Fall back to public category loader if admin endpoint fails.
+    }
     const { getCategories } = await import('./categories');
     return getCategories();
   },

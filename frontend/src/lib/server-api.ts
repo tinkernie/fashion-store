@@ -404,19 +404,35 @@ export async function fetchCategory(slug: string): Promise<any | null> {
 export async function fetchCategoryProducts(slug: string, pageSize = 24): Promise<any[]> {
   const base = getApiBaseUrl();
   const cleanSlug = encodeURIComponent(slug.trim());
+  const maxPages = Math.min(Math.max(Math.ceil(pageSize / 20), 1), 5);
+  const collected: any[] = [];
+  const seenIds = new Set<string>();
 
   try {
-    const res = await fetch(
-      `${base}/api/products/?category=${cleanSlug}&page_size=${pageSize}`,
-      { next: { revalidate: 60 }, headers: { Accept: "application/json" } }
-    );
-    if (res.ok) {
+    for (let page = 1; page <= maxPages; page++) {
+      const res = await fetch(
+        `${base}/api/products/?category=${cleanSlug}&page=${page}&page_size=${Math.min(pageSize, 20)}`,
+        { next: { revalidate: 60 }, headers: { Accept: "application/json" } }
+      );
+      if (!res.ok) break;
       const data = await res.json();
-      return Array.isArray(data) ? data : data.results || [];
+      if (Array.isArray(data)) {
+        return data.slice(0, pageSize);
+      }
+      const results = Array.isArray(data?.results) ? data.results : [];
+      for (const item of results) {
+        const key = item?.id !== undefined && item?.id !== null ? String(item.id) : "";
+        if (key) {
+          if (seenIds.has(key)) continue;
+          seenIds.add(key);
+        }
+        collected.push(item);
+      }
+      if (!data?.next || collected.length >= pageSize) break;
     }
   } catch {}
 
-  return [];
+  return collected.slice(0, pageSize);
 }
 
 /**

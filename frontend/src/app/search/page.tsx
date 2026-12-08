@@ -320,9 +320,12 @@ function SearchContent() {
     fetchSearchResults();
   }, [fetchSearchResults]);
 
-  // Push new state to URL
+  // Push new state to URL and reset pagination unless a target page is specified
   const applyFiltersToUrl = (newParams: Record<string, string | null>) => {
     const nextParams = new URLSearchParams(searchParams.toString());
+    if (!("page" in newParams)) {
+      nextParams.delete("page");
+    }
     Object.entries(newParams).forEach(([k, v]) => {
       if (!v) {
         nextParams.delete(k);
@@ -330,6 +333,8 @@ function SearchContent() {
         nextParams.set(k, v);
       }
     });
+    const nextPage = Number(newParams.page || "1");
+    setCurrentPage(Number.isFinite(nextPage) && nextPage >= 1 ? nextPage : 1);
     router.push(`/search?${nextParams.toString()}`);
   };
 
@@ -345,6 +350,7 @@ function SearchContent() {
     setMaxPrice("");
     setSelectedSort("newest");
     setSelectedOptions({});
+    setCurrentPage(1);
     router.push("/search");
   };
 
