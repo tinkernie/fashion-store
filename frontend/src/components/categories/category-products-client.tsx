@@ -120,6 +120,7 @@ export default function CategoryProductsClient({
               <Link
                 key={prod.id || prod.slug}
                 href={`/products/${prod.slug || prod.id}`}
+                prefetch={false}
                 className="group flex flex-col bg-white rounded-2xl border border-sky-100 hover:border-sky-300 transition-all duration-300 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-sky-950/5"
               >
                 {/* Image Container */}

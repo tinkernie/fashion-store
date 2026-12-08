@@ -279,39 +279,55 @@ export default function ProductDetailClient({
     }
   }, []);
 
-  // Client-side fallback if initial product wasn't provided or changed
+  // Client-side fallback if initial product wasn't provided or SSR hit a transient/429 error
   useEffect(() => {
     if (!initialProduct && productIdOrSlug) {
-      const fetchProductFullData = async () => {
+      const fetchProductFullDataClient = async () => {
         setIsLoading(true);
         try {
-          const [prodRes, optRes, varRes, revRes, relRes] = await Promise.allSettled([
-            api.get(`/api/products/${productIdOrSlug}/`),
-            api.get(`/api/products/${productIdOrSlug}/options/`),
-            api.get(`/api/products/${productIdOrSlug}/variants/`),
-            api.get(`/api/products/${productIdOrSlug}/reviews/`),
-            api.get(`/api/products/${productIdOrSlug}/related/?limit=8`),
-          ]);
+          const trimmed = productIdOrSlug.trim();
+          const cleanId = encodeURIComponent(trimmed);
+          let loadedProd: any = null;
 
-          let loadedProd = null;
-          if (prodRes.status === "fulfilled") {
-            loadedProd = prodRes.value.data;
-            setProduct(loadedProd);
-            if (Array.isArray(loadedProd?.complete_look)) {
-              setCompleteLook(loadedProd.complete_look);
+          try {
+            const prodRes = await api.get(`/api/products/${cleanId}/`);
+            loadedProd = prodRes.data;
+          } catch (prodErr: any) {
+            if (prodErr?.response?.status === 404 && /^\d+$/.test(trimmed)) {
+              const codeRes = await api.get(`/api/products/by-code/${trimmed}/`);
+              loadedProd = codeRes.data;
+            } else {
+              throw prodErr;
             }
           }
 
-          let loadedVariants: ProductVariant[] = [];
-          if (varRes.status === "fulfilled") {
+          setProduct(loadedProd);
+          if (Array.isArray(loadedProd?.complete_look)) {
+            setCompleteLook(loadedProd.complete_look);
+          }
+
+          const targetSlug = encodeURIComponent(String(loadedProd?.slug || trimmed));
+          const hasVariants = Array.isArray(loadedProd?.variants);
+          const hasRelated = Array.isArray(loadedProd?.related_products);
+          const hasOptions = Array.isArray(loadedProd?.options) && loadedProd.options.length > 0;
+
+          const [optRes, varRes, revRes, relRes] = await Promise.allSettled([
+            hasOptions ? Promise.resolve(null) : api.get(`/api/products/${targetSlug}/options/`),
+            hasVariants ? Promise.resolve(null) : api.get(`/api/products/${targetSlug}/variants/`),
+            api.get(`/api/products/${targetSlug}/reviews/`),
+            hasRelated ? Promise.resolve(null) : api.get(`/api/products/${targetSlug}/related/?limit=8`),
+          ]);
+
+          let loadedVariants: ProductVariant[] = hasVariants ? loadedProd.variants : [];
+          if (varRes.status === "fulfilled" && varRes.value) {
             loadedVariants = Array.isArray(varRes.value.data)
               ? varRes.value.data
               : varRes.value.data.results || [];
-            setVariants(loadedVariants);
           }
+          setVariants(loadedVariants);
 
-          let loadedOptions: ProductOption[] = [];
-          if (optRes.status === "fulfilled") {
+          let loadedOptions: ProductOption[] = hasOptions ? loadedProd.options : [];
+          if (optRes.status === "fulfilled" && optRes.value) {
             loadedOptions = Array.isArray(optRes.value.data)
               ? optRes.value.data
               : optRes.value.data.results || [];
@@ -329,6 +345,7 @@ export default function ProductDetailClient({
 
           if (
             relRes.status === "fulfilled" &&
+            relRes.value &&
             Array.isArray(relRes.value.data) &&
             relRes.value.data.length > 0
           ) {
@@ -350,7 +367,7 @@ export default function ProductDetailClient({
         }
       };
 
-      fetchProductFullData();
+      fetchProductFullDataClient();
     }
   }, [initialProduct, productIdOrSlug]);
 
@@ -414,6 +431,20 @@ export default function ProductDetailClient({
       count: reviews.length,
     };
   }, [reviews, product]);
+
+  const currentVariantId =
+    matchedVariant?.id ||
+    (variants && variants.length > 0
+      ? (variants.find((v) => !v.is_placeholder && !v.sku?.endsWith("-DEFAULT"))?.id || variants[0].id)
+      : null) ||
+    product?.default_variant_id ||
+    null;
+
+  // Keep hook unconditionally before early loading/not-found returns so SSR->client fallback never changes hook count.
+  const activeStockAlert = useMemo(() => {
+    if (!currentVariantId || !userStockAlerts.length) return null;
+    return userStockAlerts.find((a) => a.variant_id === currentVariantId) || null;
+  }, [currentVariantId, userStockAlerts]);
 
   if (isLoading) {
     return (
@@ -556,19 +587,6 @@ export default function ProductDetailClient({
       toast.success("به علاقه‌مندی‌ها اضافه شد");
     }
   };
-
-  const currentVariantId =
-    matchedVariant?.id ||
-    (variants && variants.length > 0
-      ? (variants.find((v) => !v.is_placeholder && !v.sku?.endsWith("-DEFAULT"))?.id || variants[0].id)
-      : null) ||
-    product?.default_variant_id ||
-    null;
-
-  const activeStockAlert = useMemo(() => {
-    if (!currentVariantId || !userStockAlerts.length) return null;
-    return userStockAlerts.find((a) => a.variant_id === currentVariantId) || null;
-  }, [currentVariantId, userStockAlerts]);
 
   const isSubscribedToActiveVariant = Boolean(activeStockAlert);
 

@@ -291,6 +291,7 @@ export default function RelatedProductsSlider({
               >
                 <Link
                   href={`/products/${item.slug || item.id}`}
+                  prefetch={false}
                   onClick={handleCardClick}
                   className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0082CA] rounded-2xl"
                 >

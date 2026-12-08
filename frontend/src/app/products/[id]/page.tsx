@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import {
-  fetchProduct,
+  fetchProductResult,
   fetchProductFullData,
   buildProductMetadata,
   buildProductJsonLd,
@@ -18,9 +18,9 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
-  const product = await fetchProduct(id);
+  const { product, isNotFound } = await fetchProductResult(id);
 
-  if (!product) {
+  if (isNotFound) {
     return {
       title: "محصول یافت نشد",
       description: "متاسفانه محصول مورد نظر در فروشگاه ماوی یافت نشد یا حذف شده است.",
@@ -31,16 +31,29 @@ export async function generateMetadata({
     };
   }
 
+  if (!product) {
+    return {
+      title: "جزئیات و خرید محصول",
+      description: "مشاهده مشخصات و خرید آنلاین پوشاک در فروشگاه ماوی (MAVI)",
+    };
+  }
+
   return buildProductMetadata(product, product.slug || id);
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { id } = await params;
-  const { product, options, variants, reviews, related } =
+  const { product, options, variants, reviews, related, isNotFound } =
     await fetchProductFullData(id);
 
-  if (!product) {
+  if (isNotFound) {
     notFound();
+  }
+
+  if (!product) {
+    // SSR hit a transient/rate-limit error (e.g. 429 on internal loopback);
+    // let the client fetch directly via the visitor's own network path.
+    return <ProductDetailClient initialProduct={null} productIdOrSlug={id} />;
   }
 
   // Canonicalize raw UUID or sequential numeric code URLs to clean SEO English slug

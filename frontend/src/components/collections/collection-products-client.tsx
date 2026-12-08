@@ -365,6 +365,7 @@ export default function CollectionProductsClient({
               <Link
                 key={product.id || product.slug}
                 href={`/products/${product.slug || product.id}`}
+                prefetch={false}
                 className="group flex flex-col bg-white rounded-2xl border border-sky-100 hover:border-sky-300 shadow-sm hover:shadow-xl hover:shadow-sky-950/5 transition-all overflow-hidden"
               >
                 <div className="relative aspect-[3/4] bg-sky-50/50 overflow-hidden">

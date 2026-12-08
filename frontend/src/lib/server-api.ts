@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { cache } from "react";
 
 export function getApiBaseUrl(): string {
   const url =
@@ -16,10 +17,17 @@ export function getSiteBaseUrl(): string {
   return url.replace(/\/+$/, "");
 }
 
+export interface ProductFetchResult {
+  product: any | null;
+  status: number;
+  isNotFound: boolean;
+}
+
 /**
- * Fetch a single product by slug or id on the server (with insta_id numeric fallback)
+ * Fetch a single product by slug or id on the server (with insta_id numeric fallback),
+ * deduplicated per React request pass and preserving HTTP status so 429/5xx aren't mistaken for 404.
  */
-export async function fetchProduct(idOrSlug: string): Promise<any | null> {
+export const fetchProductResult = cache(async (idOrSlug: string): Promise<ProductFetchResult> => {
   const base = getApiBaseUrl();
   const trimmed = idOrSlug.trim();
   const cleanId = encodeURIComponent(trimmed);
@@ -33,11 +41,10 @@ export async function fetchProduct(idOrSlug: string): Promise<any | null> {
     });
 
     if (res.ok) {
-      return await res.json();
+      return { product: await res.json(), status: res.status, isNotFound: false };
     }
 
-    // Fallback: If numeric, query by sequential insta_id code
-    if (/^\d+$/.test(trimmed)) {
+    if (res.status === 404 && /^\d+$/.test(trimmed)) {
       const codeRes = await fetch(`${base}/api/products/by-code/${trimmed}/`, {
         cache: "no-store",
         headers: {
@@ -45,74 +52,77 @@ export async function fetchProduct(idOrSlug: string): Promise<any | null> {
         },
       });
       if (codeRes.ok) {
-        return await codeRes.json();
+        return { product: await codeRes.json(), status: codeRes.status, isNotFound: false };
       }
+      return { product: null, status: codeRes.status, isNotFound: codeRes.status === 404 };
     }
-  } catch (err) {
-    // Backend may be offline or product not found
-  }
 
-  return null;
+    return { product: null, status: res.status, isNotFound: res.status === 404 };
+  } catch {
+    return { product: null, status: 503, isNotFound: false };
+  }
+});
+
+/**
+ * Fetch a single product by slug or id on the server (with insta_id numeric fallback)
+ */
+export async function fetchProduct(idOrSlug: string): Promise<any | null> {
+  const { product } = await fetchProductResult(idOrSlug);
+  return product;
 }
 
 /**
- * Fetch full product data in parallel on the server (options, variants, reviews, related)
+ * Fetch full product data on the server, reusing embedded variants/related_products
+ * to avoid unnecessary backend calls per page view.
  */
 export async function fetchProductFullData(idOrSlug: string) {
   const base = getApiBaseUrl();
   const trimmed = idOrSlug.trim();
-  let cleanId = encodeURIComponent(trimmed);
+  const { product, isNotFound } = await fetchProductResult(trimmed);
 
-  // If numeric code, resolve product first to obtain canonical slug for parallel endpoints
-  let product: any = null;
-  if (/^\d+$/.test(trimmed)) {
-    product = await fetchProduct(trimmed);
-    if (product?.slug) {
-      cleanId = encodeURIComponent(product.slug);
-    }
+  if (!product) {
+    return {
+      product: null,
+      options: [],
+      variants: [],
+      reviews: [],
+      related: [],
+      isNotFound,
+    };
   }
 
-  const [prodRes, optRes, varRes, revRes, relRes] = await Promise.allSettled([
-    product
-      ? Promise.resolve({ ok: true, json: async () => product })
-      : fetch(`${base}/api/products/${cleanId}/`, { cache: "no-store" }),
-    fetch(`${base}/api/products/${cleanId}/options/`, { cache: "no-store" }),
-    fetch(`${base}/api/products/${cleanId}/variants/`, { cache: "no-store" }),
+  const cleanId = encodeURIComponent(String(product.slug || trimmed));
+  const hasEmbeddedVariants = Array.isArray(product.variants);
+  const hasEmbeddedRelated = Array.isArray(product.related_products);
+  const hasEmbeddedOptions = Array.isArray(product.options) && product.options.length > 0;
+
+  const [optRes, varRes, revRes, relRes] = await Promise.allSettled([
+    hasEmbeddedOptions
+      ? Promise.resolve(null)
+      : fetch(`${base}/api/products/${cleanId}/options/`, { cache: "no-store" }),
+    hasEmbeddedVariants
+      ? Promise.resolve(null)
+      : fetch(`${base}/api/products/${cleanId}/variants/`, { cache: "no-store" }),
     fetch(`${base}/api/products/${cleanId}/reviews/`, { cache: "no-store" }),
-    fetch(`${base}/api/products/${cleanId}/related/?limit=8`, { cache: "no-store" }),
+    hasEmbeddedRelated
+      ? Promise.resolve(null)
+      : fetch(`${base}/api/products/${cleanId}/related/?limit=8`, { cache: "no-store" }),
   ]);
 
-  if (!product && prodRes.status === "fulfilled" && (prodRes.value as any).ok) {
-    try {
-      product = await (prodRes.value as any).json();
-    } catch {
-      product = null;
-    }
-  }
-
-  // Fallback to fetchProduct if backend was unreachable
-  if (!product) {
-    product = await fetchProduct(idOrSlug);
-  }
-
-  let options: any[] = [];
-  if (optRes.status === "fulfilled" && optRes.value.ok) {
+  let options: any[] = hasEmbeddedOptions ? product.options : [];
+  if (optRes.status === "fulfilled" && optRes.value && optRes.value.ok) {
     try {
       const data = await optRes.value.json();
       options = Array.isArray(data) ? data : data.results || [];
     } catch {}
-  } else if (product?.options && Array.isArray(product.options)) {
-    options = product.options;
   }
 
-  let variants: any[] = [];
-  if (varRes.status === "fulfilled" && varRes.value.ok) {
+  let variants: any[] = hasEmbeddedVariants ? product.variants : [];
+  if (varRes.status === "fulfilled" && varRes.value && varRes.value.ok) {
     try {
       const data = await varRes.value.json();
       variants = Array.isArray(data) ? data : data.results || [];
     } catch {}
-  } else if (product?.variants && Array.isArray(product.variants)) {
-    variants = product.variants;
   }
 
   // Fallback: If standalone options endpoint is empty, synthesize option definitions from variants
@@ -190,24 +200,22 @@ export async function fetchProductFullData(idOrSlug: string) {
   }
 
   let reviews: any[] = [];
-  if (revRes.status === "fulfilled" && revRes.value.ok) {
+  if (revRes.status === "fulfilled" && revRes.value && revRes.value.ok) {
     try {
       const data = await revRes.value.json();
       reviews = Array.isArray(data) ? data : data.results || [];
     } catch {}
   }
 
-  let related: any[] = [];
-  if (relRes.status === "fulfilled" && relRes.value.ok) {
+  let related: any[] = hasEmbeddedRelated ? product.related_products : [];
+  if (relRes.status === "fulfilled" && relRes.value && relRes.value.ok) {
     try {
       const data = await relRes.value.json();
       related = Array.isArray(data) ? data : data.results || [];
     } catch {}
-  } else if (Array.isArray(product?.related_products)) {
-    related = product.related_products;
   }
 
-  return { product, options, variants, reviews, related };
+  return { product, options, variants, reviews, related, isNotFound: false };
 }
 
 /**
@@ -492,7 +500,7 @@ export function buildCategoryJsonLd(category: any, products: any[] = []): Record
 /**
  * Fetch collection detail by slug
  */
-export async function fetchCollection(slug: string): Promise<any | null> {
+export const fetchCollection = cache(async (slug: string): Promise<any | null> => {
   const base = getApiBaseUrl();
   let normalized = slug.trim();
   try {
@@ -511,7 +519,7 @@ export async function fetchCollection(slug: string): Promise<any | null> {
   } catch {}
 
   return null;
-}
+});
 
 /**
  * Builds Next.js Metadata for Collections
