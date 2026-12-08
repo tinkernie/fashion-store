@@ -6,6 +6,8 @@ import {
   getSiteBaseUrl,
 } from "@/lib/server-api";
 import CollectionProductsClient from "@/components/collections/collection-products-client";
+import CollectionBannerImage from "@/components/collections/collection-banner-image";
+import { DEFAULT_PLACEHOLDER_IMAGE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +46,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
     collection.image_url ||
     collection.image ||
     (collection as any).seo_metadata?.hero_banner ||
-    "/placeholder.webp";
+    DEFAULT_PLACEHOLDER_IMAGE;
   const siteUrl = getSiteBaseUrl();
 
   const jsonLd = {
@@ -78,13 +80,10 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
         {/* Responsive Event Banner */}
         {bannerImg ? (
           <div className="relative w-full rounded-2xl md:rounded-3xl overflow-hidden border border-sky-100 mb-8 md:mb-12 aspect-[2/1] sm:aspect-[16/7] md:aspect-[21/8] bg-sky-50 shadow-xl shadow-sky-950/5">
-            <img
+            <CollectionBannerImage
               src={bannerImg}
-              alt={collection.name || collection.title}
+              alt={collection.name || collection.title || "کالکشن"}
               className="w-full h-full object-cover object-center"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = "/placeholder.webp";
-              }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-4 sm:p-6 md:p-10">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-[10px] sm:text-xs text-white font-bold w-max mb-2">

@@ -494,11 +494,15 @@ export function buildCategoryJsonLd(category: any, products: any[] = []): Record
  */
 export async function fetchCollection(slug: string): Promise<any | null> {
   const base = getApiBaseUrl();
-  const cleanSlug = encodeURIComponent(slug.trim());
+  let normalized = slug.trim();
+  try {
+    normalized = decodeURIComponent(normalized);
+  } catch {}
+  const cleanSlug = encodeURIComponent(normalized);
 
   try {
     const res = await fetch(`${base}/api/collections/${cleanSlug}/`, {
-      next: { revalidate: 60 },
+      cache: "no-store",
       headers: { Accept: "application/json" },
     });
     if (res.ok) {
