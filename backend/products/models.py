@@ -243,6 +243,38 @@ class Review(BaseModel):
         return f"Review for {self.product.title} by {self.user_name} ({self.status})"
 
 
+class ProductSizeGuide(models.Model):
+    """Per-product, fully self-contained size guide.
+
+    The whole table is one JSON document (ordered sizes = columns, ordered
+    measurements = rows, sparse string cells) so the admin can save an
+    incomplete guide in a single atomic write. Intentionally not linked to
+    product_options/variants in any way.
+
+    `version` is the optimistic-concurrency token: it starts at 0 (no row),
+    increments on every successful save, and returns to 0 when the guide is
+    emptied and the row is removed.
+    """
+
+    product = models.OneToOneField(
+        Product,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="size_guide",
+    )
+    data = models.JSONField(default=dict, blank=True)
+    version = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "product_size_guide"
+
+    def __str__(self):
+        title = getattr(self.product, "title", str(self.product_id))
+        return f"Size guide for {title} (v{self.version})"
+
+
 class RelatedProduct(models.Model):
     class RelationType(models.TextChoices):
         COMPLETE_LOOK = "complete_look", "Complete the Look"

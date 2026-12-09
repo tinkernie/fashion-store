@@ -1,5 +1,220 @@
+import re
+
 from rest_framework import serializers
 from .models import Product, ProductImage
+
+
+# --- Size guide -----------------------------------------------------------
+# One JSON document per product: ordered `sizes` (table columns) and ordered
+# `measurements` (table rows) whose `values` map is keyed by size id. Cells
+# are free-form strings, so "50", "50cm" and "۵۰" are all valid.
+SIZE_GUIDE_MAX_SIZES = 12
+SIZE_GUIDE_MAX_MEASUREMENTS = 20
+SIZE_GUIDE_MAX_SIZE_LABEL = 40
+SIZE_GUIDE_MAX_MEASUREMENT_LABEL = 100
+SIZE_GUIDE_MAX_CELL_VALUE = 50
+SIZE_GUIDE_ID_RE = re.compile(r"^[\w-]{1,64}$")
+
+
+def normalize_size_guide_data(data):
+    """Return only well-formed parts of a stored guide.
+
+    Tolerant reader: the write serializer already guarantees this shape, but
+    historical/hand-edited rows must never break the public product payload.
+    """
+    if not isinstance(data, dict):
+        data = {}
+
+    sizes = []
+    seen_size_ids = set()
+    for item in data.get("sizes") or []:
+        if not isinstance(item, dict):
+            continue
+        item_id = item.get("id")
+        label = item.get("label")
+        if not isinstance(item_id, str) or not SIZE_GUIDE_ID_RE.match(item_id):
+            continue
+        if item_id in seen_size_ids:
+            continue
+        if not isinstance(label, str) or not label.strip():
+            continue
+        seen_size_ids.add(item_id)
+        sizes.append({"id": item_id, "label": label.strip()})
+
+    measurements = []
+    seen_measurement_ids = set()
+    for item in data.get("measurements") or []:
+        if not isinstance(item, dict):
+            continue
+        item_id = item.get("id")
+        label = item.get("label")
+        if not isinstance(item_id, str) or not SIZE_GUIDE_ID_RE.match(item_id):
+            continue
+        if item_id in seen_measurement_ids:
+            continue
+        if not isinstance(label, str) or not label.strip():
+            continue
+        raw_values = item.get("values")
+        values = {}
+        if isinstance(raw_values, dict):
+            for key, value in raw_values.items():
+                if key not in seen_size_ids or not isinstance(value, str):
+                    continue
+                cleaned = value.strip()
+                if cleaned:
+                    values[key] = cleaned
+        seen_measurement_ids.add(item_id)
+        measurements.append({"id": item_id, "label": label.strip(), "values": values})
+
+    return {"sizes": sizes, "measurements": measurements}
+
+
+def admin_size_guide_payload(guide):
+    """Admin read shape. No row = version 0, so a new guide is created with 0."""
+    if guide is None:
+        return {"sizes": [], "measurements": [], "version": 0, "updated_at": None}
+    data = normalize_size_guide_data(guide.data)
+    return {
+        "sizes": data["sizes"],
+        "measurements": data["measurements"],
+        "version": guide.version,
+        "updated_at": guide.updated_at.isoformat() if guide.updated_at else None,
+    }
+
+
+def public_size_guide_payload(guide):
+    """Public read shape: same arrays/ordering the admin preview renders."""
+    data = normalize_size_guide_data(guide.data)
+    return {"sizes": data["sizes"], "measurements": data["measurements"]}
+
+
+class SizeGuideWriteSerializer(serializers.Serializer):
+    """Validate and normalize a whole size-guide table replacement.
+
+    `version` is the optimistic-concurrency token the admin loaded.
+    `confirm_deletions` acknowledges removal of populated columns/rows.
+
+    Frontend contract for `id`: generate a fresh UUID for every newly added
+    size or measurement, and send the existing id unchanged when renaming or
+    reordering. Ids are the identity that keeps cell values attached; the
+    backend never mints or recycles them.
+    """
+
+    version = serializers.IntegerField(min_value=0)
+    sizes = serializers.ListField(child=serializers.DictField(), allow_empty=True)
+    measurements = serializers.ListField(child=serializers.DictField(), allow_empty=True)
+    confirm_deletions = serializers.BooleanField(required=False, default=False)
+
+    def validate(self, attrs):
+        sizes = self._clean_sizes(attrs.get("sizes") or [])
+        size_ids = {size["id"] for size in sizes}
+        measurements = self._clean_measurements(attrs.get("measurements") or [], size_ids)
+        if size_ids & {m["id"] for m in measurements}:
+            raise serializers.ValidationError(
+                {"measurements": ["Size and measurement ids must be unique across the guide."]}
+            )
+        attrs["sizes"] = sizes
+        attrs["measurements"] = measurements
+        return attrs
+
+    def _clean_sizes(self, items):
+        errors = []
+        if len(items) > SIZE_GUIDE_MAX_SIZES:
+            errors.append(f"At most {SIZE_GUIDE_MAX_SIZES} sizes are allowed.")
+        cleaned = []
+        seen_ids = set()
+        seen_labels = set()
+        for index, item in enumerate(items):
+            if not isinstance(item, dict):
+                errors.append(f"Size #{index + 1} must be an object.")
+                continue
+            item_id = item.get("id")
+            label = item.get("label")
+            row_errors = []
+            if not isinstance(item_id, str) or not SIZE_GUIDE_ID_RE.match(item_id):
+                row_errors.append(
+                    "id must be a string of 1-64 letters, digits, underscores or dashes"
+                )
+            elif item_id in seen_ids:
+                row_errors.append(f"duplicate id {item_id!r}")
+            if not isinstance(label, str) or not label.strip():
+                row_errors.append("label is required")
+            elif len(label.strip()) > SIZE_GUIDE_MAX_SIZE_LABEL:
+                row_errors.append(
+                    f"label must be at most {SIZE_GUIDE_MAX_SIZE_LABEL} characters"
+                )
+            elif label.strip().casefold() in seen_labels:
+                row_errors.append(f"duplicate label {label.strip()!r}")
+            if row_errors:
+                errors.append(f"Size #{index + 1}: " + "; ".join(row_errors))
+                continue
+            seen_ids.add(item_id)
+            seen_labels.add(label.strip().casefold())
+            cleaned.append({"id": item_id, "label": label.strip()})
+        if errors:
+            raise serializers.ValidationError({"sizes": errors})
+        return cleaned
+
+    def _clean_measurements(self, items, size_ids):
+        errors = []
+        if len(items) > SIZE_GUIDE_MAX_MEASUREMENTS:
+            errors.append(f"At most {SIZE_GUIDE_MAX_MEASUREMENTS} measurements are allowed.")
+        cleaned = []
+        seen_ids = set()
+        seen_labels = set()
+        for index, item in enumerate(items):
+            if not isinstance(item, dict):
+                errors.append(f"Measurement #{index + 1} must be an object.")
+                continue
+            item_id = item.get("id")
+            label = item.get("label")
+            raw_values = item.get("values")
+            if raw_values is None:
+                raw_values = {}
+            row_errors = []
+            if not isinstance(item_id, str) or not SIZE_GUIDE_ID_RE.match(item_id):
+                row_errors.append(
+                    "id must be a string of 1-64 letters, digits, underscores or dashes"
+                )
+            elif item_id in seen_ids:
+                row_errors.append(f"duplicate id {item_id!r}")
+            if not isinstance(label, str) or not label.strip():
+                row_errors.append("label is required")
+            elif len(label.strip()) > SIZE_GUIDE_MAX_MEASUREMENT_LABEL:
+                row_errors.append(
+                    f"label must be at most {SIZE_GUIDE_MAX_MEASUREMENT_LABEL} characters"
+                )
+            elif label.strip().casefold() in seen_labels:
+                row_errors.append(f"duplicate label {label.strip()!r}")
+            values = {}
+            if not isinstance(raw_values, dict):
+                row_errors.append("values must be an object keyed by size id")
+            else:
+                for key, value in raw_values.items():
+                    if not isinstance(key, str) or key not in size_ids:
+                        row_errors.append(f"value key {key!r} does not match any size id")
+                        continue
+                    if not isinstance(value, str):
+                        row_errors.append(f"value for size {key!r} must be a string")
+                        continue
+                    cleaned_value = value.strip()
+                    if len(cleaned_value) > SIZE_GUIDE_MAX_CELL_VALUE:
+                        row_errors.append(
+                            f"value for size {key!r} must be at most "
+                            f"{SIZE_GUIDE_MAX_CELL_VALUE} characters"
+                        )
+                        continue
+                    if cleaned_value:
+                        values[key] = cleaned_value
+            if row_errors:
+                errors.append(f"Measurement #{index + 1}: " + "; ".join(row_errors))
+                continue
+            seen_ids.add(item_id)
+            seen_labels.add(label.strip().casefold())
+            cleaned.append({"id": item_id, "label": label.strip(), "values": values})
+        if errors:
+            raise serializers.ValidationError({"measurements": errors})
+        return cleaned
 
 
 class ProductImageSerializer(serializers.ModelSerializer):
@@ -181,6 +396,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
     breadcrumbs = serializers.SerializerMethodField()
     og_image = serializers.SerializerMethodField()
     hreflang = serializers.SerializerMethodField()
+    size_guide = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -192,6 +408,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "discount_percent", "discount_price", "discount_expires_at", "is_discount_active",
             "related_products", "complete_look", "seo_schema",
             "meta_title", "meta_description", "canonical_url", "breadcrumbs", "og_image", "hreflang",
+            "size_guide",
             "created_at", "updated_at",
         )
 
@@ -502,6 +719,16 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             return self._get_image(product)
         except Exception:
             return ""
+
+    def get_size_guide(self, product):
+        # Only the single-product payload carries the guide; list endpoints
+        # stay lean and query-free (opt in via context).
+        if not self.context.get("include_size_guide"):
+            return None
+        guide = getattr(product, "size_guide", None)
+        if guide is None:
+            return None
+        return public_size_guide_payload(guide)
 
 
 from .models import Review

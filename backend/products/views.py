@@ -72,7 +72,9 @@ class PublicProductViewSet(viewsets.GenericViewSet):
                 product = None
         if not product:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
-        serializer = ProductDetailSerializer(product, context={"request": request})
+        serializer = ProductDetailSerializer(
+            product, context={"request": request, "include_size_guide": True}
+        )
         response = Response(serializer.data)
         # SEO: canonical + hreflang headers for paginated search
         try:
@@ -128,6 +130,40 @@ class PublicProductViewSet(viewsets.GenericViewSet):
         return Response(serializer.data)
 
 
+
+
+def _size_guide_removals(stored, incoming):
+    """Populated sizes/measurements that the incoming table drops.
+
+    Used to require explicit confirmation before silently discarding values.
+    Renames/reorders keep their ids, so they never appear here.
+    """
+    incoming_size_ids = {size["id"] for size in incoming["sizes"]}
+    incoming_measurement_ids = {m["id"] for m in incoming["measurements"]}
+
+    removed_sizes = []
+    for size in stored["sizes"]:
+        if size["id"] in incoming_size_ids:
+            continue
+        values_count = sum(
+            1 for m in stored["measurements"] if m["values"].get(size["id"])
+        )
+        if values_count:
+            removed_sizes.append({"label": size["label"], "values_count": values_count})
+
+    removed_measurements = []
+    for measurement in stored["measurements"]:
+        if measurement["id"] in incoming_measurement_ids:
+            continue
+        values_count = len(measurement["values"])
+        if values_count:
+            removed_measurements.append(
+                {"label": measurement["label"], "values_count": values_count}
+            )
+
+    if not removed_sizes and not removed_measurements:
+        return None
+    return {"sizes": removed_sizes, "measurements": removed_measurements}
 
 
 class AdminProductViewSet(viewsets.GenericViewSet):
@@ -376,6 +412,129 @@ class AdminProductViewSet(viewsets.GenericViewSet):
             products, many=True, context={"request": request, "include_related": False}
         )
         return Response(serializer.data)
+
+    @action(detail=True, methods=["get", "put"], url_path="size-guide")
+    def size_guide(self, request, pk=None):
+        """GET/PUT /api/admin/products/<id>/size-guide/
+
+        Whole-guide replace with two independent 409s:
+        - version_conflict: the guide changed since the admin loaded it;
+          reload and re-apply, never retry with the newer version blindly
+        - deletion_confirmation_required: populated columns/rows would be lost;
+          resend the same body with `confirm_deletions: true` and the same
+          `version`
+
+        Sizes/measurements carry client-generated ids: a new item must get a
+        new UUID, an existing item keeps its id across renames and reordering.
+        """
+        from django.db import IntegrityError, transaction
+
+        from .models import ProductSizeGuide
+        from .serializers import (
+            SizeGuideWriteSerializer,
+            admin_size_guide_payload,
+            normalize_size_guide_data,
+        )
+
+        product = ProductSelector.get_product_by_id(pk)
+        if not product:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if request.method == "GET":
+            guide = ProductSizeGuide.objects.filter(product=product).first()
+            return Response(admin_size_guide_payload(guide))
+
+        serializer = SizeGuideWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payload = serializer.validated_data
+
+        with transaction.atomic():
+            # Locks the existing row when there is one. With no row, two
+            # concurrent creations both see None; the loser is caught by the
+            # primary-key IntegrityError below and reported as a conflict.
+            guide = (
+                ProductSizeGuide.objects.select_for_update()
+                .filter(product=product)
+                .first()
+            )
+            current_version = guide.version if guide else 0
+            if payload["version"] != current_version:
+                return Response(
+                    self._size_guide_version_conflict(
+                        guide,
+                        sent_version=payload["version"],
+                        current_version=current_version,
+                    ),
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            stored = (
+                normalize_size_guide_data(guide.data)
+                if guide
+                else {"sizes": [], "measurements": []}
+            )
+            removed = _size_guide_removals(stored, payload)
+            if removed and not payload["confirm_deletions"]:
+                return Response(
+                    {
+                        "code": "deletion_confirmation_required",
+                        "detail": (
+                            "حذف ستون یا سطر دارای مقدار، آن مقادیر را برای همیشه پاک "
+                            "می\u200cکند."
+                        ),
+                        "version": current_version,
+                        "removed": removed,
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            data = {
+                "sizes": payload["sizes"],
+                "measurements": payload["measurements"],
+            }
+            if not data["sizes"] and not data["measurements"]:
+                # Only a fully empty table removes the guide (version -> 0).
+                if guide is not None:
+                    guide.delete()
+                return Response(admin_size_guide_payload(None))
+
+            if guide is None:
+                try:
+                    with transaction.atomic():  # savepoint: keep the outer tx usable
+                        guide = ProductSizeGuide.objects.create(
+                            product=product, data=data, version=1
+                        )
+                except IntegrityError:
+                    fresh = ProductSizeGuide.objects.filter(product=product).first()
+                    return Response(
+                        self._size_guide_version_conflict(
+                            fresh,
+                            sent_version=payload["version"],
+                            current_version=fresh.version if fresh else 0,
+                        ),
+                        status=status.HTTP_409_CONFLICT,
+                    )
+            else:
+                guide.data = data
+                guide.version = current_version + 1
+                guide.save(update_fields=["data", "version", "updated_at"])
+
+        return Response(admin_size_guide_payload(guide))
+
+    @staticmethod
+    def _size_guide_version_conflict(guide, *, sent_version, current_version):
+        return {
+            "code": "version_conflict",
+            "detail": (
+                "این راهنمای سایز در جای دیگری تغییر کرده است. اطلاعات را دوباره "
+                "بارگذاری کنید."
+            ),
+            "expected_version": sent_version,
+            "current_version": current_version,
+            "current_updated_at": (
+                guide.updated_at.isoformat() if guide and guide.updated_at else None
+            ),
+        }
 
     @action(detail=True, methods=["get", "post"], url_path="related")
     def related(self, request, pk=None):
