@@ -1,3 +1,4 @@
+import { getInternalApiHeaders } from "@/lib/server-api";
 import { Metadata } from "next";
 
 export async function generateMetadata({
@@ -14,6 +15,7 @@ export async function generateMetadata({
   try {
     const res = await fetch(`${backendUrl}/api/pages/${encodeURIComponent(slug)}/`, {
       next: { revalidate: 60 },
+      headers: getInternalApiHeaders(),
     });
     if (res.ok) {
       const page = await res.json();

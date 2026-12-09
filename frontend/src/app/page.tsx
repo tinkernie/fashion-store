@@ -1,4 +1,5 @@
 import HomeClient from "@/components/home-client";
+import { getInternalApiHeaders } from "@/lib/server-api";
 import { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -24,13 +25,14 @@ async function getInitialData() {
   let collections = [];
 
   try {
+    const headers = getInternalApiHeaders();
     const [heroRes, announceRes, discountSecRes, categoriesRes, catalogRes, collectionsRes] = await Promise.allSettled([
-      fetch(`${backendUrl}/api/site-content/hero/`, { cache: "no-store" }),
-      fetch(`${backendUrl}/api/site-content/announcement/`, { cache: "no-store" }),
-      fetch(`${backendUrl}/api/site-content/discount_section/`, { cache: "no-store" }),
-      fetch(`${backendUrl}/api/categories/flat/`, { cache: "no-store" }),
-      fetch(`${backendUrl}/api/products/?ordering=newest&page_size=24`, { cache: "no-store" }),
-      fetch(`${backendUrl}/api/collections/`, { cache: "no-store" }),
+      fetch(`${backendUrl}/api/site-content/hero/`, { cache: "no-store", headers }),
+      fetch(`${backendUrl}/api/site-content/announcement/`, { cache: "no-store", headers }),
+      fetch(`${backendUrl}/api/site-content/discount_section/`, { cache: "no-store", headers }),
+      fetch(`${backendUrl}/api/categories/flat/`, { cache: "no-store", headers }),
+      fetch(`${backendUrl}/api/products/?ordering=newest&page_size=24`, { cache: "no-store", headers }),
+      fetch(`${backendUrl}/api/collections/`, { cache: "no-store", headers }),
     ]);
 
     if (heroRes.status === "fulfilled" && heroRes.value.ok) {

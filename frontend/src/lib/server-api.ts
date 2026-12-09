@@ -1,4 +1,4 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import { cache } from "react";
 
 export function getApiBaseUrl(): string {
@@ -7,6 +7,28 @@ export function getApiBaseUrl(): string {
     process.env.NEXT_PUBLIC_API_URL ||
     "http://127.0.0.1:8000";
   return url.replace(/\/+$/, "");
+}
+
+/**
+ * Headers for server-side requests to the internal Django API.
+ *
+ * INTERNAL_SSR_SECRET is intentionally read without a NEXT_PUBLIC_ prefix so
+ * Next.js never inlines it into the browser bundle; it is only read while a
+ * request is being rendered on the server. When set, it must match
+ * INTERNAL_SSR_SECRET in the backend .env so the SSR throttle bypass is granted.
+ */
+export function getInternalApiHeaders(
+  extra: Record<string, string> = {}
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...extra,
+  };
+  const secret = process.env.INTERNAL_SSR_SECRET?.trim();
+  if (secret) {
+    headers["X-Internal-SSR-Secret"] = secret;
+  }
+  return headers;
 }
 
 export function getSiteBaseUrl(): string {
@@ -35,9 +57,7 @@ export const fetchProductResult = cache(async (idOrSlug: string): Promise<Produc
   try {
     const res = await fetch(`${base}/api/products/${cleanId}/`, {
       cache: "no-store",
-      headers: {
-        Accept: "application/json",
-      },
+      headers: getInternalApiHeaders(),
     });
 
     if (res.ok) {
@@ -47,9 +67,7 @@ export const fetchProductResult = cache(async (idOrSlug: string): Promise<Produc
     if (res.status === 404 && /^\d+$/.test(trimmed)) {
       const codeRes = await fetch(`${base}/api/products/by-code/${trimmed}/`, {
         cache: "no-store",
-        headers: {
-          Accept: "application/json",
-        },
+        headers: getInternalApiHeaders(),
       });
       if (codeRes.ok) {
         return { product: await codeRes.json(), status: codeRes.status, isNotFound: false };
@@ -99,14 +117,14 @@ export async function fetchProductFullData(idOrSlug: string) {
   const [optRes, varRes, revRes, relRes] = await Promise.allSettled([
     hasEmbeddedOptions
       ? Promise.resolve(null)
-      : fetch(`${base}/api/products/${cleanId}/options/`, { cache: "no-store" }),
+      : fetch(`${base}/api/products/${cleanId}/options/`, { cache: "no-store", headers: getInternalApiHeaders() }),
     hasEmbeddedVariants
       ? Promise.resolve(null)
-      : fetch(`${base}/api/products/${cleanId}/variants/`, { cache: "no-store" }),
-    fetch(`${base}/api/products/${cleanId}/reviews/`, { cache: "no-store" }),
+      : fetch(`${base}/api/products/${cleanId}/variants/`, { cache: "no-store", headers: getInternalApiHeaders() }),
+    fetch(`${base}/api/products/${cleanId}/reviews/`, { cache: "no-store", headers: getInternalApiHeaders() }),
     hasEmbeddedRelated
       ? Promise.resolve(null)
-      : fetch(`${base}/api/products/${cleanId}/related/?limit=8`, { cache: "no-store" }),
+      : fetch(`${base}/api/products/${cleanId}/related/?limit=8`, { cache: "no-store", headers: getInternalApiHeaders() }),
   ]);
 
   let options: any[] = hasEmbeddedOptions ? product.options : [];
@@ -388,7 +406,7 @@ export async function fetchCategory(slug: string): Promise<any | null> {
   try {
     const res = await fetch(`${base}/api/categories/${cleanSlug}/`, {
       next: { revalidate: 60 },
-      headers: { Accept: "application/json" },
+      headers: getInternalApiHeaders(),
     });
     if (res.ok) {
       return await res.json();
@@ -412,7 +430,7 @@ export async function fetchCategoryProducts(slug: string, pageSize = 24): Promis
     for (let page = 1; page <= maxPages; page++) {
       const res = await fetch(
         `${base}/api/products/?category=${cleanSlug}&page=${page}&page_size=${Math.min(pageSize, 20)}`,
-        { next: { revalidate: 60 }, headers: { Accept: "application/json" } }
+        { next: { revalidate: 60 }, headers: getInternalApiHeaders() }
       );
       if (!res.ok) break;
       const data = await res.json();
@@ -527,7 +545,7 @@ export const fetchCollection = cache(async (slug: string): Promise<any | null> =
   try {
     const res = await fetch(`${base}/api/collections/${cleanSlug}/`, {
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      headers: getInternalApiHeaders(),
     });
     if (res.ok) {
       return await res.json();
