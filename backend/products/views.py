@@ -2,10 +2,12 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django.views.decorators.vary import vary_on_headers
 from rest_framework import viewsets, status
-from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.throttling import UserRateThrottle
 from core.pagination import AdminPagination
+from core.throttling import CatalogReadAnonRateThrottle
 from .services import ProductService
 from .selectors import ProductSelector
 from .serializers import (
@@ -17,6 +19,7 @@ from .serializers import (
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
+@throttle_classes([CatalogReadAnonRateThrottle, UserRateThrottle])
 def product_by_code(request, code):
     """GET /api/products/by-code/{code}/ - Instagram/in-store code lookup."""
     product = ProductSelector.get_product_by_insta_id(code)
@@ -29,6 +32,10 @@ def product_by_code(request, code):
 class PublicProductViewSet(viewsets.GenericViewSet):
     permission_classes = [AllowAny]
     lookup_field = "slug"
+    # Storefront catalog reads get the higher catalogue limit; SSR loopback
+    # reads are exempt inside the throttle, authenticated users keep the
+    # normal per-user limit.
+    throttle_classes = [CatalogReadAnonRateThrottle, UserRateThrottle]
 
     @method_decorator(cache_page(300))
     @method_decorator(vary_on_headers("Accept-Language, Accept-Encoding"))

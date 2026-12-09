@@ -201,11 +201,21 @@ REST_FRAMEWORK = {
 
 REST_FRAMEWORK.update({
     "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.AnonRateThrottle",
+        # Exempts direct loopback safe reads (Next.js SSR) from the anonymous
+        # limit; writes and X-Forwarded-For traffic stay throttled.
+        "core.throttling.SSRSafeAnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
+    # Exactly one reverse proxy (Nginx) sits in front of Django. Trusting one
+    # X-Forwarded-For hop lets the throttle key on the real client address
+    # without letting clients spoof it.
+    "NUM_PROXIES": 1,
     "DEFAULT_THROTTLE_RATES": {
         "anon": "500/hour",
+        # Public catalog reads (products/categories/collections/search) are
+        # hit on every page view and by SSR; auth/cart/checkout/order/payment
+        # keep the stricter "anon" scope.
+        "catalog_read": "3000/hour",
         "user": "2000/hour",
         "auth": "30/minute",
         "payment": "60/minute",
@@ -391,6 +401,11 @@ if USE_S3:
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@luxe.com")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000")
+
+# Optional shared secret for the SSR throttle bypass (defense in depth). When
+# set, direct loopback reads must also send X-Internal-SSR-Secret to skip the
+# anonymous throttle; when empty, direct loopback reads are exempt as-is.
+INTERNAL_SSR_SECRET = os.environ.get("INTERNAL_SSR_SECRET", "")
 
 # --- Email (env-switched) ---
 # DEBUG=True -> console backend (dev/tests). Production must set EMAIL_BACKEND via env.
