@@ -30,6 +30,7 @@ import {
   Bell,
   BellRing,
   Loader2,
+  Ruler,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -41,6 +42,8 @@ import { getColorBackground } from "@/lib/color-utils";
 import { formatPrice, formatPriceNumber, parsePrice, getDiscountInfo } from "@/lib/price-utils";
 import ProductGallery from "@/components/products/product-gallery";
 import RelatedProductsSlider, { RelatedProductItem } from "@/components/products/related-products-slider";
+import SizeGuideModal from "@/components/products/size-guide-modal";
+import { normalizePublicSizeGuide } from "@/lib/size-guide";
 import {
   fetchUserStockAlerts,
   createStockAlert,
@@ -266,6 +269,12 @@ export default function ProductDetailClient({
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [userStockAlerts, setUserStockAlerts] = useState<StockAlert[]>([]);
   const [isTogglingAlert, setIsTogglingAlert] = useState(false);
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+
+  const sizeGuide = useMemo(
+    () => normalizePublicSizeGuide(product?.size_guide),
+    [product?.size_guide]
+  );
 
   const { addItem: addToCart } = useCart();
   const { addItem: addToWishlist, removeItem: removeFromWishlist, isInWishlist } = useWishlist();
@@ -296,6 +305,19 @@ export default function ProductDetailClient({
             if (prodErr?.response?.status === 404 && /^\d+$/.test(trimmed)) {
               const codeRes = await api.get(`/api/products/by-code/${trimmed}/`);
               loadedProd = codeRes.data;
+              // product_by_code omits include_size_guide=True; hydrate via canonical slug when available.
+              if (loadedProd && loadedProd.size_guide === null && loadedProd.slug) {
+                try {
+                  const slugRes = await api.get(
+                    `/api/products/${encodeURIComponent(String(loadedProd.slug))}/`
+                  );
+                  if (slugRes.data) {
+                    loadedProd = slugRes.data;
+                  }
+                } catch {
+                  // Keep by-code payload if follow-up slug hydration fails.
+                }
+              }
             } else {
               throw prodErr;
             }
@@ -811,76 +833,107 @@ export default function ProductDetailClient({
           </p>
 
           {/* Dynamic Product Options (Colors, Sizes, etc.) */}
-          {options.length > 0 && (
-            <div className="space-y-5 pt-4 border-t border-sky-100">
-              {options.map((opt) => {
-                const isColorOption =
-                  opt.name.toLowerCase().includes("color") || opt.name.includes("رنگ");
-                const currentSelectedVal = selectedOptions[opt.name] || "";
+          {(() => {
+            const hasSizeOption = options.some(
+              (opt) => opt.name.toLowerCase().includes("size") || opt.name.includes("سایز")
+            );
+            const sizeGuideButton = sizeGuide ? (
+              <button
+                type="button"
+                onClick={() => setIsSizeGuideOpen(true)}
+                className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-xl border border-sky-200 bg-sky-50 text-[#006CA8] hover:bg-sky-100 hover:border-sky-300 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+              >
+                <Ruler className="w-3.5 h-3.5 shrink-0" />
+                <span>راهنمای سایز</span>
+              </button>
+            ) : null;
 
-                return (
-                  <div key={opt.id || opt.name} className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#0B192C] flex items-center gap-1.5">
-                        <Tag className="w-3.5 h-3.5 text-[#0082CA]" />
-                        {opt.name}:
-                        <span className="text-slate-600 font-normal">
-                          {currentSelectedVal || "انتخاب نشده"}
-                        </span>
-                      </span>
-                    </div>
+            return (
+              <>
+                {options.length > 0 && (
+                  <div className="space-y-5 pt-4 border-t border-sky-100">
+                    {options.map((opt) => {
+                      const isColorOption =
+                        opt.name.toLowerCase().includes("color") || opt.name.includes("رنگ");
+                      const isSizeOptionRow =
+                        opt.name.toLowerCase().includes("size") || opt.name.includes("سایز");
+                      const currentSelectedVal = selectedOptions[opt.name] || "";
 
-                    {/* Option Values List */}
-                    <div className="flex flex-wrap gap-2.5">
-                      {opt.values?.map((valItem) => {
-                        const val = valItem.value;
-                        const isSelected = currentSelectedVal === val;
-                        const colorBg = valItem.extra_data?.hex || (isColorOption ? getColorBackground(val) : null);
+                      return (
+                        <div key={opt.id || opt.name} className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#0B192C] flex items-center gap-1.5">
+                              <Tag className="w-3.5 h-3.5 text-[#0082CA]" />
+                              {opt.name}:
+                              <span className="text-slate-600 font-normal">
+                                {currentSelectedVal || "انتخاب نشده"}
+                              </span>
+                            </span>
+                            {isSizeOptionRow && sizeGuideButton}
+                          </div>
 
-                        if (isColorOption && colorBg) {
-                          return (
-                            <button
-                              key={valItem.id || val}
-                              onClick={() => handleOptionChange(opt.name, val)}
-                              title={val}
-                              className={`relative w-11 h-11 rounded-full border transition-all flex items-center justify-center cursor-pointer active:scale-95 ${
-                                isSelected
-                                  ? "border-[#0082CA] ring-2 ring-[#0082CA]/40 scale-105 shadow-md"
-                                  : "border-slate-200 hover:border-slate-400"
-                              }`}
-                              style={{ background: colorBg }}
-                            >
-                              {isSelected && (
-                                <Check
-                                  className={`w-4 h-4 ${
-                                    val === "سفید" || val === "کرم" ? "text-black" : "text-white"
+                          {/* Option Values List */}
+                          <div className="flex flex-wrap gap-2.5">
+                            {opt.values?.map((valItem) => {
+                              const val = valItem.value;
+                              const isSelected = currentSelectedVal === val;
+                              const colorBg =
+                                valItem.extra_data?.hex || (isColorOption ? getColorBackground(val) : null);
+
+                              if (isColorOption && colorBg) {
+                                return (
+                                  <button
+                                    key={valItem.id || val}
+                                    onClick={() => handleOptionChange(opt.name, val)}
+                                    title={val}
+                                    className={`relative w-11 h-11 rounded-full border transition-all flex items-center justify-center cursor-pointer active:scale-95 ${
+                                      isSelected
+                                        ? "border-[#0082CA] ring-2 ring-[#0082CA]/40 scale-105 shadow-md"
+                                        : "border-slate-200 hover:border-slate-400"
+                                    }`}
+                                    style={{ background: colorBg }}
+                                  >
+                                    {isSelected && (
+                                      <Check
+                                        className={`w-4 h-4 ${
+                                          val === "سفید" || val === "کرم" ? "text-black" : "text-white"
+                                        }`}
+                                      />
+                                    )}
+                                  </button>
+                                );
+                              }
+
+                              return (
+                                <button
+                                  key={valItem.id || val}
+                                  onClick={() => handleOptionChange(opt.name, val)}
+                                  className={`min-w-12 h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center border cursor-pointer active:scale-95 ${
+                                    isSelected
+                                      ? "bg-[#0082CA] text-white border-[#0082CA] shadow-md"
+                                      : "bg-white text-slate-700 border-sky-200 hover:border-[#0082CA] hover:bg-sky-50"
                                   }`}
-                                />
-                              )}
-                            </button>
-                          );
-                        }
-
-                        return (
-                          <button
-                            key={valItem.id || val}
-                            onClick={() => handleOptionChange(opt.name, val)}
-                            className={`min-w-12 h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center border cursor-pointer active:scale-95 ${
-                              isSelected
-                                ? "bg-[#0082CA] text-white border-[#0082CA] shadow-md"
-                                : "bg-white text-slate-700 border-sky-200 hover:border-[#0082CA] hover:bg-sky-50"
-                            }`}
-                          >
-                            {val}
-                          </button>
-                        );
-                      })}
-                    </div>
+                                >
+                                  {val}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </div>
-          )}
+                )}
+
+                {sizeGuideButton && !hasSizeOption && (
+                  <div className="pt-3 border-t border-sky-100 flex items-center justify-between gap-3">
+                    <span className="text-xs font-bold text-[#0B192C]">انتخاب سایز دقیق:</span>
+                    {sizeGuideButton}
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
           {/* Quantity & Stock Control */}
           <div className="pt-4 border-t border-sky-100 space-y-4">
@@ -1079,7 +1132,7 @@ export default function ProductDetailClient({
         }
 
         const hasInstaId = product.insta_id !== undefined && product.insta_id !== null;
-        const hasSpecsToShow = hasInstaId || customSpecs.length > 0;
+        const hasSpecsToShow = hasInstaId || customSpecs.length > 0 || Boolean(sizeGuide);
 
         if (!hasSpecsToShow) return null;
 
@@ -1103,9 +1156,21 @@ export default function ProductDetailClient({
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full self-start sm:self-auto">
-                {product?.category || product?.category_name || "پوشاک ماوی"}
-              </span>
+              <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+                {sizeGuide && (
+                  <button
+                    type="button"
+                    onClick={() => setIsSizeGuideOpen(true)}
+                    className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-[#006CA8] hover:bg-sky-100 hover:border-sky-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                  >
+                    <Ruler className="w-3.5 h-3.5 shrink-0" />
+                    <span>مشاهده راهنمای سایز</span>
+                  </button>
+                )}
+                <span className="text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
+                  {product?.category || product?.category_name || "پوشاک ماوی"}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
@@ -1312,6 +1377,13 @@ export default function ProductDetailClient({
           </Button>
         )}
       </div>
+
+      <SizeGuideModal
+        open={isSizeGuideOpen}
+        onOpenChange={setIsSizeGuideOpen}
+        sizeGuide={sizeGuide}
+        productTitle={product.name || product.title}
+      />
     </main>
   );
 }

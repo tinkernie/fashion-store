@@ -1,4 +1,9 @@
 import { api } from './api';
+import {
+  AdminSizeGuidePayload,
+  SizeGuideWritePayload,
+  normalizeAdminSizeGuide,
+} from './size-guide';
 
 // --- CMS APIs ---
 export interface CMSPage {
@@ -326,6 +331,19 @@ export const adminApi = {
   async deleteProduct(id: string): Promise<any> {
     const res = await api.delete(`/api/admin/products/${id}/`);
     return res.data;
+  },
+
+  // Product Size Guide (optimistic version lock)
+  async getProductSizeGuide(productId: string): Promise<AdminSizeGuidePayload> {
+    const res = await api.get(`/api/admin/products/${productId}/size-guide/`);
+    return normalizeAdminSizeGuide(res.data);
+  },
+  async saveProductSizeGuide(
+    productId: string,
+    payload: SizeGuideWritePayload
+  ): Promise<AdminSizeGuidePayload> {
+    const res = await api.put(`/api/admin/products/${productId}/size-guide/`, payload);
+    return normalizeAdminSizeGuide(res.data);
   },
 
   // Complete the Look & Related Products

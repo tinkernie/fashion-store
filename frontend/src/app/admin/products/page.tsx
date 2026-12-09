@@ -30,6 +30,7 @@ import {
   Barcode,
   FileSpreadsheet,
   Download,
+  Ruler,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +46,7 @@ import { getApiErrorMessage } from "@/lib/error-utils";
 import MediaUploader from "@/components/admin/media-uploader";
 import MultiMediaUploader from "@/components/admin/multi-media-uploader";
 import ProductRelationsManager from "@/components/admin/product-relations-manager";
+import ProductSizeGuideManager from "@/components/admin/product-size-guide-manager";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   formatPrice,
@@ -141,6 +143,10 @@ export default function AdminProductsPage() {
   // Product Relations & Complete the Look Modal State
   const [selectedProductForRelations, setSelectedProductForRelations] = useState<any | null>(null);
   const [isRelationsModalOpen, setIsRelationsModalOpen] = useState(false);
+
+  // Product Size Guide Modal State
+  const [selectedProductForSizeGuide, setSelectedProductForSizeGuide] = useState<any | null>(null);
+  const [isSizeGuideModalOpen, setIsSizeGuideModalOpen] = useState(false);
 
   // Clothing Variant Fields for in-modal generator (Task 4)
   const [clothingColor, setClothingColor] = useState<string>("");
@@ -434,6 +440,11 @@ export default function AdminProductsPage() {
   const handleOpenRelationsManager = (product: any) => {
     setSelectedProductForRelations(product);
     setIsRelationsModalOpen(true);
+  };
+
+  const handleOpenSizeGuideManager = (product: any) => {
+    setSelectedProductForSizeGuide(product);
+    setIsSizeGuideModalOpen(true);
   };
 
   const handleAddProductOption = async (e: React.FormEvent) => {
@@ -1557,6 +1568,16 @@ export default function AdminProductsPage() {
                             <Sparkles className="w-3 h-3 text-amber-400" />
                             ست و پیشنهادات
                           </Button>
+                          <Button
+                            type="button"
+                            onClick={() => handleOpenSizeGuideManager(p)}
+                            variant="outline"
+                            className="h-7 px-2.5 rounded-lg border-sky-400/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 font-bold text-[10px] flex items-center gap-1"
+                            title="مدیریت جدول راهنمای سایز محصول"
+                          >
+                            <Ruler className="w-3 h-3 text-sky-400" />
+                            راهنمای سایز
+                          </Button>
                         </div>
                       </td>
 
@@ -2207,7 +2228,7 @@ export default function AdminProductsPage() {
       <Dialog
         open={isModalOpen}
         onOpenChange={(open) => {
-          if (!open && isCategoryModalOpen) return;
+          if (!open && (isCategoryModalOpen || isSizeGuideModalOpen)) return;
           setIsModalOpen(open);
         }}
       >
@@ -2218,10 +2239,23 @@ export default function AdminProductsPage() {
           dir="rtl"
         >
           <DialogHeader>
-            <DialogTitle className="text-xl font-black flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-amber-400" />
-              {editingProduct ? "ویرایش مشخصات محصول" : "افزودن لباس و محصول جدید"}
-            </DialogTitle>
+            <div className="flex flex-wrap items-center justify-between gap-3 pl-8">
+              <DialogTitle className="text-xl font-black flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5 text-amber-400" />
+                {editingProduct ? "ویرایش مشخصات محصول" : "افزودن لباس و محصول جدید"}
+              </DialogTitle>
+              {editingProduct?.id && (
+                <Button
+                  type="button"
+                  onClick={() => handleOpenSizeGuideManager(editingProduct)}
+                  variant="outline"
+                  className="h-8 px-3 rounded-lg border-sky-400/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 text-xs font-bold gap-1.5"
+                >
+                  <Ruler className="w-3.5 h-3.5 text-sky-400" />
+                  مدیریت راهنمای سایز
+                </Button>
+              )}
+            </div>
           </DialogHeader>
 
           <form onSubmit={handleSaveProduct} noValidate className="space-y-6 mt-4">
@@ -2924,6 +2958,17 @@ export default function AdminProductsPage() {
         }}
         product={selectedProductForRelations}
         allProducts={products}
+        onSaved={loadCatalogData}
+      />
+
+      {/* Product Size Guide Modal */}
+      <ProductSizeGuideManager
+        isOpen={isSizeGuideModalOpen}
+        onClose={() => {
+          setIsSizeGuideModalOpen(false);
+          setSelectedProductForSizeGuide(null);
+        }}
+        product={selectedProductForSizeGuide}
         onSaved={loadCatalogData}
       />
 

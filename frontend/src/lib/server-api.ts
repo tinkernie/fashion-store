@@ -70,7 +70,25 @@ export const fetchProductResult = cache(async (idOrSlug: string): Promise<Produc
         headers: getInternalApiHeaders(),
       });
       if (codeRes.ok) {
-        return { product: await codeRes.json(), status: codeRes.status, isNotFound: false };
+        let codeProduct = await codeRes.json();
+        // product_by_code omits include_size_guide=True; hydrate via canonical slug when needed.
+        if (codeProduct && codeProduct.size_guide === null && codeProduct.slug) {
+          try {
+            const slugRes = await fetch(
+              `${base}/api/products/${encodeURIComponent(String(codeProduct.slug))}/`,
+              {
+                cache: "no-store",
+                headers: getInternalApiHeaders(),
+              }
+            );
+            if (slugRes.ok) {
+              codeProduct = await slugRes.json();
+            }
+          } catch {
+            // Keep the valid by-code response if the follow-up hydration fails.
+          }
+        }
+        return { product: codeProduct, status: codeRes.status, isNotFound: false };
       }
       return { product: null, status: codeRes.status, isNotFound: codeRes.status === 404 };
     }
