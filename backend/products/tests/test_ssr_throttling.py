@@ -1,14 +1,19 @@
 """SSR-safe throttling: loopback reads bypass, everything else stays limited."""
 
 import pytest
+from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.test import APIClient, APIRequestFactory
-from rest_framework.throttling import SimpleRateThrottle
+from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
-from core.throttling import CatalogReadAnonRateThrottle, SSRSafeAnonRateThrottle
+from core.throttling import (
+    CatalogReadAnonRateThrottle,
+    SSRSafeAnonRateThrottle,
+    SSRSafeUserRateThrottle,
+)
 from products.tests.factories import ProductFactory
 
 RATE = 3
@@ -34,6 +39,9 @@ def fast_throttles(settings, monkeypatch):
     settings.INTERNAL_SSR_SECRET = ""
     for scope in ("anon", "catalog_read"):
         monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, scope, f"{RATE}/hour")
+    # The "user" scope keeps its real rate unless a test lowers it, so anon
+    # tests can never be failed by the user bucket by accident.
+    monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "user", "2000/hour")
     cache.clear()
     yield
     cache.clear()
@@ -52,9 +60,88 @@ def test_throttle_settings_are_wired():
     from rest_framework.settings import api_settings
 
     assert SSRSafeAnonRateThrottle in api_settings.DEFAULT_THROTTLE_CLASSES
+    assert SSRSafeUserRateThrottle in api_settings.DEFAULT_THROTTLE_CLASSES
     assert api_settings.NUM_PROXIES == 1
     assert CatalogReadAnonRateThrottle.scope == "catalog_read"
     assert issubclass(CatalogReadAnonRateThrottle, SSRSafeAnonRateThrottle)
+
+    from categories.views import PublicCategoryViewSet
+    from products.views import PublicProductViewSet, product_by_code
+    from search.views import SearchViewSet
+    from store_collections.views import PublicCollectionViewSet
+
+    for view in (
+        PublicCategoryViewSet,
+        PublicProductViewSet,
+        SearchViewSet,
+        PublicCollectionViewSet,
+        product_by_code.cls,
+    ):
+        assert SSRSafeUserRateThrottle in view.throttle_classes
+        assert all(
+            c is not UserRateThrottle for c in view.throttle_classes
+        ), f"{view} still uses the plain UserRateThrottle"
+
+
+def test_ssr_safe_user_throttle_is_inert_for_anonymous_requests():
+    """DRF's plain UserRateThrottle would key these by IP; ours returns None."""
+    factory = APIRequestFactory()
+    throttle = SSRSafeUserRateThrottle()
+
+    anonymous = factory.get("/api/products/x/")
+    anonymous.user = AnonymousUser()
+    assert throttle.get_cache_key(anonymous, None) is None
+    assert throttle.allow_request(anonymous, None) is True
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("remote_addr", ["127.0.0.1", "::1"])
+def test_signed_loopback_reads_never_hit_the_user_bucket(
+    settings, monkeypatch, product, remote_addr
+):
+    """Thousands of SSR reads stay 200 even with a 1/hour user limit."""
+    settings.INTERNAL_SSR_SECRET = "ssr-secret"
+    monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "user", "1/hour")
+    monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "catalog_read", "1/hour")
+    client = APIClient()
+    for _ in range(20):  # stands in for the >2,000 live burst
+        resp = client.get(
+            _product_url(product),
+            REMOTE_ADDR=remote_addr,
+            HTTP_X_INTERNAL_SSR_SECRET="ssr-secret",
+        )
+        assert resp.status_code == 200, resp.data
+
+
+@pytest.mark.django_db
+def test_external_catalog_reads_throttle_at_catalog_read_not_user(
+    monkeypatch, product
+):
+    """External traffic is capped by catalog_read (3/hour), not user (1/hour)."""
+    monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "catalog_read", "3/hour")
+    monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "user", "1/hour")
+    client = APIClient()
+    proxied = {"REMOTE_ADDR": "127.0.0.1", "HTTP_X_FORWARDED_FOR": "203.0.113.77"}
+
+    for _ in range(3):
+        assert client.get(_product_url(product), **proxied).status_code == 200
+    assert client.get(_product_url(product), **proxied).status_code == 429
+
+
+@pytest.mark.django_db
+def test_authenticated_requests_still_use_the_user_bucket(
+    monkeypatch, product, django_user_model
+):
+    monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "user", "2/hour")
+    user = django_user_model.objects.create_user(phone_number="09120000000", password="x")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    # Real visitors arrive through Nginx, so they always carry X-Forwarded-For.
+    proxied = {"HTTP_X_FORWARDED_FOR": "203.0.113.80"}
+
+    for _ in range(2):
+        assert client.get(_product_url(product), **proxied).status_code == 200
+    assert client.get(_product_url(product), **proxied).status_code == 429
 
 
 @pytest.mark.django_db

@@ -204,7 +204,10 @@ REST_FRAMEWORK.update({
         # Exempts direct loopback safe reads (Next.js SSR) from the anonymous
         # limit; writes and X-Forwarded-For traffic stay throttled.
         "core.throttling.SSRSafeAnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
+        # Authenticated-only; anonymous traffic is governed by the anon scopes
+        # alone (DRF's plain UserRateThrottle would key it by IP and apply the
+        # 2,000/hour "user" rate on top of "catalog_read").
+        "core.throttling.SSRSafeUserRateThrottle",
     ],
     # Exactly one reverse proxy (Nginx) sits in front of Django. Trusting one
     # X-Forwarded-For hop lets the throttle key on the real client address

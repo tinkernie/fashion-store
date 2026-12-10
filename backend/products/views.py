@@ -5,9 +5,8 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAdminUser
-from rest_framework.throttling import UserRateThrottle
 from core.pagination import AdminPagination
-from core.throttling import CatalogReadAnonRateThrottle
+from core.throttling import CatalogReadAnonRateThrottle, SSRSafeUserRateThrottle
 from .services import ProductService
 from .selectors import ProductSelector
 from .serializers import (
@@ -19,7 +18,7 @@ from .serializers import (
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
-@throttle_classes([CatalogReadAnonRateThrottle, UserRateThrottle])
+@throttle_classes([CatalogReadAnonRateThrottle, SSRSafeUserRateThrottle])
 def product_by_code(request, code):
     """GET /api/products/by-code/{code}/ - Instagram/in-store code lookup."""
     product = ProductSelector.get_product_by_insta_id(code)
@@ -35,7 +34,7 @@ class PublicProductViewSet(viewsets.GenericViewSet):
     # Storefront catalog reads get the higher catalogue limit; SSR loopback
     # reads are exempt inside the throttle, authenticated users keep the
     # normal per-user limit.
-    throttle_classes = [CatalogReadAnonRateThrottle, UserRateThrottle]
+    throttle_classes = [CatalogReadAnonRateThrottle, SSRSafeUserRateThrottle]
 
     @method_decorator(cache_page(300))
     @method_decorator(vary_on_headers("Accept-Language, Accept-Encoding"))

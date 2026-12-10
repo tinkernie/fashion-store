@@ -2,8 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAdminUser
-from rest_framework.throttling import UserRateThrottle
-from core.throttling import CatalogReadAnonRateThrottle
+from core.throttling import CatalogReadAnonRateThrottle, SSRSafeUserRateThrottle
 from .services import CollectionService
 from .selectors import CollectionSelector
 from .serializers import (
@@ -19,7 +18,7 @@ from .serializers import (
 class PublicCollectionViewSet(viewsets.GenericViewSet):
     permission_classes = [AllowAny]
     lookup_field = "slug"
-    throttle_classes = [CatalogReadAnonRateThrottle, UserRateThrottle]
+    throttle_classes = [CatalogReadAnonRateThrottle, SSRSafeUserRateThrottle]
 
     def list(self, request):
         collections = CollectionSelector.get_visible_collections()

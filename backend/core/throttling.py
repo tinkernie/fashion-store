@@ -20,7 +20,7 @@ another local process abusing the bypass).
 import secrets
 
 from django.conf import settings
-from rest_framework.throttling import AnonRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 LOOPBACK_ADDRESSES = ("127.0.0.1", "::1")
@@ -39,17 +39,56 @@ def is_direct_loopback_request(request):
     return not request.META.get("HTTP_X_FORWARDED_FOR")
 
 
+def is_ssr_exempt_request(request):
+    """True for a direct loopback safe read that is allowed to skip throttling.
+
+    When ``INTERNAL_SSR_SECRET`` is configured the request must also carry the
+    matching ``X-Internal-SSR-Secret`` header.
+    """
+    if request.method not in SAFE_METHODS:
+        return False
+    if not is_direct_loopback_request(request):
+        return False
+    secret = getattr(settings, "INTERNAL_SSR_SECRET", "") or ""
+    if not secret:
+        return True
+    provided = request.headers.get(SSR_SECRET_HEADER) or ""
+    return secrets.compare_digest(provided, secret)
+
+
 class SSRSafeAnonRateThrottle(AnonRateThrottle):
     """``AnonRateThrottle`` that exempts direct loopback safe reads (SSR)."""
 
     def allow_request(self, request, view):
-        if request.method in SAFE_METHODS and is_direct_loopback_request(request):
-            secret = getattr(settings, "INTERNAL_SSR_SECRET", "") or ""
-            if not secret:
-                return True
-            provided = request.headers.get(SSR_SECRET_HEADER) or ""
-            if secrets.compare_digest(provided, secret):
-                return True
+        if is_ssr_exempt_request(request):
+            return True
+        return super().allow_request(request, view)
+
+
+class SSRSafeUserRateThrottle(UserRateThrottle):
+    """``UserRateThrottle`` that never bills anonymous or SSR traffic.
+
+    DRF's ``UserRateThrottle.get_cache_key`` falls back to the client IP for
+    unauthenticated requests, so on public endpoints it silently applies the
+    ``user`` rate (2,000/hour) to anonymous visitors on top of the ``anon``
+    scope. Returning ``None`` here makes the throttle inert for anonymous
+    requests: they stay governed solely by ``SSRSafeAnonRateThrottle`` /
+    ``CatalogReadAnonRateThrottle`` (3,000/hour).
+
+    SSR is exempt in ``allow_request`` as well, so a signed loopback read can
+    never consume (or be blocked by) the ``user`` bucket.
+    """
+
+    def get_cache_key(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return None
+        return super().get_cache_key(request, view)
+
+    def allow_request(self, request, view):
+        if is_ssr_exempt_request(request):
+            return True
+        if not (request.user and request.user.is_authenticated):
+            return True
         return super().allow_request(request, view)
 
 
