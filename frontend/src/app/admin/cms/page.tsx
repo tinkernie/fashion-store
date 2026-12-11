@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Sliders,
   BookOpen,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,17 @@ import { toast } from "sonner";
 import { adminApi, HeroSlideData } from "@/lib/admin-api";
 import { getApiErrorMessage } from "@/lib/error-utils";
 import MediaUploader from "@/components/admin/media-uploader";
+import {
+  CHIPS_HOST_KEY,
+  CHIPS_NAMESPACE,
+  fetchChipConfig,
+  type ChipConfigItem,
+} from "@/lib/search-chips";
+
+interface ChipCategoryOption {
+  id: string;
+  name?: string;
+}
 
 export default function AdminCMSPage() {
 
@@ -100,6 +112,23 @@ export default function AdminCMSPage() {
     },
     max_items: 3,
   });
+
+  // Search chips live inside the allowed "header" CMS key (see lib/search-chips.ts).
+  const [chipCategories, setChipCategories] = useState<ChipCategoryOption[]>([]);
+  const [chipItems, setChipItems] = useState<ChipConfigItem[]>([]);
+  const [chipFilter, setChipFilter] = useState("");
+  const [isSavingChips, setIsSavingChips] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      const [cats, cfg] = await Promise.all([
+        adminApi.getCategories().catch(() => []),
+        fetchChipConfig(),
+      ]);
+      setChipCategories(Array.isArray(cats) ? (cats as ChipCategoryOption[]) : []);
+      setChipItems(cfg?.items ?? []);
+    })();
+  }, []);
 
   const loadAllCmsData = useCallback(async () => {
     setIsLoading(true);
@@ -194,6 +223,39 @@ export default function AdminCMSPage() {
       toast.error(msg);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const toggleChip = (cat: ChipCategoryOption) => {
+    setChipItems((prev) =>
+      prev.some((i) => String(i.category_id) === String(cat.id))
+        ? prev.filter((i) => String(i.category_id) !== String(cat.id))
+        : [...prev, { category_id: String(cat.id), label: "" }]
+    );
+  };
+
+  const moveChip = (index: number, direction: -1 | 1) => {
+    setChipItems((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
+  const saveChips = async () => {
+    setIsSavingChips(true);
+    try {
+      // Read-modify-write: posting only our namespace would wipe logo_text / menu_items.
+      const current = await adminApi.getSiteContent(CHIPS_HOST_KEY);
+      const merged = { ...(current ?? {}), [CHIPS_NAMESPACE]: { items: chipItems } };
+      await adminApi.updateSiteContent(CHIPS_HOST_KEY, merged);
+      toast.success("چیپ‌های محبوب جستجو ذخیره شد");
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "خطا در ذخیره چیپ‌های جستجو"));
+    } finally {
+      setIsSavingChips(false);
     }
   };
 
@@ -882,6 +944,166 @@ export default function AdminCMSPage() {
               >
                 <Save className="w-4 h-4" />
                 ذخیره تنظیمات بخش مقالات
+              </Button>
+            </div>
+          </div>
+
+          {/* Section: Search chips */}
+          <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center">
+                <Search className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-black text-white">چیپ‌های محبوب جستجو</h2>
+                <p className="text-[11px] text-gray-400 mt-0.5">
+                  این دسته‌بندی‌ها بالای نوار جستجو در صفحه کاتالوگ نمایش داده می‌شوند.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-[#0a0a0a] border border-white/10 rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">دسته‌بندی‌های موجود</span>
+                  <span className="text-[10px] text-gray-500">
+                    {chipCategories.length.toLocaleString("fa-IR")} دسته
+                  </span>
+                </div>
+                <Input
+                  value={chipFilter}
+                  onChange={(e) => setChipFilter(e.target.value)}
+                  placeholder="جستجوی دسته‌بندی..."
+                  className="bg-[#181818] border-white/10 h-9 text-xs text-white rounded-xl"
+                />
+                <div className="max-h-64 overflow-y-auto divide-y divide-white/5">
+                  {chipCategories
+                    .filter((c) =>
+                      (c.name || "").toLowerCase().includes(chipFilter.trim().toLowerCase())
+                    )
+                    .map((cat) => {
+                      const selected = chipItems.some(
+                        (i) => String(i.category_id) === String(cat.id)
+                      );
+                      return (
+                        <label
+                          key={cat.id}
+                          className="flex items-center gap-2 py-2 text-xs text-gray-300 cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selected}
+                            onChange={() => toggleChip(cat)}
+                            className="accent-[#0082CA] cursor-pointer"
+                          />
+                          <span className="truncate">{cat.name}</span>
+                        </label>
+                      );
+                    })}
+                  {chipCategories.length === 0 && (
+                    <p className="text-[11px] text-gray-500 py-3">دسته‌بندی‌ای یافت نشد.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-[#0a0a0a] border border-white/10 rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">چیپ‌های انتخاب‌شده</span>
+                  <span className="text-[10px] text-gray-500">
+                    {chipItems.length.toLocaleString("fa-IR")} مورد
+                  </span>
+                </div>
+
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {chipItems.map((item, index) => {
+                    const cat = chipCategories.find(
+                      (c) => String(c.id) === String(item.category_id)
+                    );
+                    return (
+                      <div
+                        key={item.category_id}
+                        className="flex items-center gap-2 bg-[#181818] border border-white/10 rounded-xl p-2"
+                      >
+                        <div className="flex flex-col">
+                          <button
+                            type="button"
+                            onClick={() => moveChip(index, -1)}
+                            disabled={index === 0}
+                            aria-label="انتقال به بالا"
+                            className="p-0.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                          >
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveChip(index, 1)}
+                            disabled={index === chipItems.length - 1}
+                            aria-label="انتقال به پایین"
+                            className="p-0.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                          >
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <p className="text-[11px] font-bold text-white truncate">
+                            {cat?.name || "دسته‌بندی حذف‌شده"}
+                          </p>
+                          {!cat && (
+                            <p className="text-[10px] text-rose-400">این دسته‌بندی حذف شده است</p>
+                          )}
+                          <Input
+                            value={item.label || ""}
+                            onChange={(e) =>
+                              setChipItems((prev) =>
+                                prev.map((it, idx) =>
+                                  idx === index ? { ...it, label: e.target.value } : it
+                                )
+                              )
+                            }
+                            placeholder={cat?.name || "برچسب چیپ"}
+                            className="bg-[#101010] border-white/10 h-8 text-[11px] text-white rounded-lg"
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setChipItems((prev) => prev.filter((_, idx) => idx !== index))
+                          }
+                          aria-label="حذف از چیپ‌ها"
+                          className="p-1.5 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-white/10 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  {chipItems.length === 0 && (
+                    <p className="text-[11px] text-gray-500 py-3">
+                      دسته‌بندی‌ای انتخاب نشده است.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <p className="text-[11px] text-gray-400">
+                در صورت خالی بودن، شش دسته‌بندی سطح اول به‌طور خودکار نمایش داده می‌شوند.
+              </p>
+              <Button
+                onClick={saveChips}
+                disabled={isSavingChips}
+                className="h-11 px-6 rounded-xl bg-white text-black hover:bg-gray-200 font-bold text-xs flex items-center gap-2"
+              >
+                {isSavingChips ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
+                ذخیره چیپ‌های جستجو
               </Button>
             </div>
           </div>

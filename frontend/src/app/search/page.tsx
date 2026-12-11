@@ -49,6 +49,7 @@ import { api } from "@/lib/api";
 import { toast } from "sonner";
 import Link from "next/link";
 import { formatPrice as formatPriceUtil, parsePrice, getDiscountInfo } from "@/lib/price-utils";
+import { getSearchChips, type SearchChip } from "@/lib/search-chips";
 import { GooeySearchBar } from "@/components/ui/animated-search-bar";
 import { HoneycombLoader } from "@/components/ui/honeycomb-loader";
 import { useWishlist } from "@/store/wishlist";
@@ -114,15 +115,6 @@ interface FilterFacet {
   options: Array<{ name: string; values: string[] }>;
 }
 
-const POPULAR_KEYWORDS = [
-  "کت پاییزه",
-  "هودی اورسایز",
-  "شلوار کارگو",
-  "پیراهن مجلسی",
-  "پالتو چرم",
-  "اکسسوری",
-];
-
 const SORT_OPTIONS = [
   { label: "جدیدترین‌ها", value: "newest" },
   { label: "پرفروش‌ترین‌ها", value: "best_selling" },
@@ -165,6 +157,7 @@ function SearchContent() {
 
   // Local filter states for sidebar
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
+  const [chips, setChips] = useState<SearchChip[]>([]);
   const [minPrice, setMinPrice] = useState(minPriceParam);
   const [maxPrice, setMaxPrice] = useState(maxPriceParam);
   const [inStockOnly, setInStockOnly] = useState(inStockParam);
@@ -193,7 +186,11 @@ function SearchContent() {
     const loadCategories = async () => {
       try {
         const { getCategories } = await import("@/lib/categories");
-        const list = await getCategories();
+        const [list, chipList] = await Promise.all([
+          getCategories(),
+          getSearchChips().catch(() => [] as SearchChip[]),
+        ]);
+        setChips(chipList);
         if (list.length > 0) {
           setFacets((prev) => ({
             ...prev,
@@ -221,6 +218,9 @@ function SearchContent() {
           })),
         }));
       }
+      void getSearchChips()
+        .then(setChips)
+        .catch(() => {});
     };
     window.addEventListener("fashion_categories_updated", handleCatsUpdated);
     return () => window.removeEventListener("fashion_categories_updated", handleCatsUpdated);
@@ -568,25 +568,36 @@ function SearchContent() {
                 </p>
               </div>
 
-              {/* Keyword Badges */}
-              <div className="hidden lg:flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-slate-500 flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-[#0082CA]" />
-                  محبوب:
-                </span>
-                {POPULAR_KEYWORDS.map((kw) => (
-                  <button
-                    key={kw}
-                    onClick={() => {
-                      setKeyword(kw);
-                      applyFiltersToUrl({ q: kw, page: "1" });
-                    }}
-                    className="text-xs px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-slate-600 hover:text-[#0082CA] hover:bg-sky-100 transition-all cursor-pointer"
-                  >
-                    {kw}
-                  </button>
-                ))}
-              </div>
+              {/* Curated category chips (managed in the admin CMS) */}
+              {chips.length > 0 && (
+                <div className="hidden lg:flex items-center gap-2 flex-wrap">
+                  <span className="text-xs text-slate-500 flex items-center gap-1">
+                    <Sparkles className="w-3.5 h-3.5 text-[#0082CA]" />
+                    محبوب:
+                  </span>
+                  {chips.map((chip) => {
+                    const isActive = selectedCategory === chip.slug;
+                    return (
+                      <button
+                        key={chip.slug}
+                        onClick={() => {
+                          if (isActive) return;
+                          setKeyword("");
+                          applyFiltersToUrl({ category: chip.slug, q: null, page: "1" });
+                        }}
+                        aria-pressed={isActive}
+                        className={`max-w-[12rem] truncate text-xs px-3 py-1 rounded-full border transition-colors cursor-pointer ${
+                          isActive
+                            ? "bg-[#0082CA] border-[#0082CA] text-white font-bold"
+                            : "bg-sky-50 border-sky-200 text-slate-600 hover:text-[#0082CA] hover:bg-sky-100"
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Animated Gooey Search Bar */}
