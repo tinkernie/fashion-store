@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import {
   ShoppingBag,
@@ -54,9 +54,7 @@ import {
   formatPriceInput,
   parsePrice,
   cleanPriceInput,
-  isValidDiscountPercent,
-  calculateDiscountPrice,
-  calculateDiscountPercent,
+  deriveDiscountPercent,
   getDiscountInfo,
 } from "@/lib/price-utils";
 import { useNotifications } from "@/store/notifications";
@@ -132,9 +130,19 @@ export default function AdminProductsPage() {
   const [categoryId, setCategoryId] = useState("");
   const [collectionId, setCollectionId] = useState("");
   const [price, setPrice] = useState("");
-  const [discountPercent, setDiscountPercent] = useState("");
+  // The admin types how much comes off; the percentage is derived for the badge.
+  const [discountAmount, setDiscountAmount] = useState("");
   const [discountRemaining, setDiscountRemaining] = useState("۴۸ ساعت");
-  const [discountPrice, setDiscountPrice] = useState("");
+  // Derived, never typed. Clamped to 1..99 by the helper because the backend rejects the rest.
+  const derivedDiscountPercent = useMemo(
+    () => deriveDiscountPercent(price, discountAmount),
+    [price, discountAmount]
+  );
+  const previewBasePrice = parsePrice(price);
+  const isDiscountAmountTooHigh =
+    discountAmount.trim() !== "" &&
+    previewBasePrice > 0 &&
+    parsePrice(discountAmount) >= previewBasePrice;
   const [weight, setWeight] = useState("1"); // Task 3: Default weight is 1
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -288,9 +296,8 @@ export default function AdminProductsPage() {
     setCategoryId(categories[0]?.id || "");
     setCollectionId("");
     setPrice("");
-    setDiscountPercent("");
+    setDiscountAmount("");
     setDiscountRemaining("۴۸ ساعت");
-    setDiscountPrice("");
     setWeight("1"); // Task 3: Default weight is 1
     setDescription("");
     setMetaTitle("");
@@ -322,14 +329,13 @@ export default function AdminProductsPage() {
     setPrice(formatPriceInput(p.price)); // Task 1: Format with commas
 
     // Extract discount percent and price
+    // A legacy percent-only product hydrates to the equivalent Toman amount.
     const discInfo = getDiscountInfo(p);
     if (discInfo.hasDiscount) {
-      setDiscountPercent(String(discInfo.discountPercent));
-      setDiscountPrice(formatPriceInput(discInfo.discountPrice));
+      setDiscountAmount(formatPriceInput(discInfo.savings));
       setDiscountRemaining(discInfo.remainingTime || "۴۸ ساعت");
     } else {
-      setDiscountPercent("");
-      setDiscountPrice("");
+      setDiscountAmount("");
       setDiscountRemaining("۴۸ ساعت");
     }
 
@@ -832,22 +838,22 @@ export default function AdminProductsPage() {
     let finalDiscountPrice: number | undefined = undefined;
     let finalDiscountPercent: number | null = null;
 
-    const trimmedPct = discountPercent.trim();
-    if (trimmedPct !== "") {
-      const parsedPct = Number(trimmedPct);
-      if (parsedPct === 0) {
-        // 0 explicitly clears discount
-        finalDiscountPercent = 0;
-        finalDiscountPrice = undefined;
-      } else if (isValidDiscountPercent(parsedPct)) {
-        finalDiscountPercent = parsedPct;
-        finalDiscountPrice = calculateDiscountPrice(basePriceNum, finalDiscountPercent);
-      } else {
-        toast.error("درصد تخفیف باید عددی بین ۰ تا ۹۹ باشد (۰ برای حذف تخفیف).");
+    // The amount is authoritative; the percentage is derived for the badge.
+    const amountNum = parsePrice(discountAmount);
+    if (discountAmount.trim() !== "" && amountNum > 0) {
+      if (amountNum >= basePriceNum) {
+        toast.error("مبلغ تخفیف باید کمتر از قیمت پایه باشد.");
         return;
       }
+      const pct = deriveDiscountPercent(basePriceNum, amountNum);
+      if (pct < 1) {
+        toast.error("مبلغ تخفیف کمتر از ۱٪ قیمت است و قابل ثبت نیست. مبلغ بیشتری وارد کنید.");
+        return;
+      }
+      finalDiscountPercent = pct;
+      finalDiscountPrice = basePriceNum - amountNum;
     } else {
-      finalDiscountPercent = 0;
+      finalDiscountPercent = 0; // clears the discount server-side
       finalDiscountPrice = undefined;
     }
 
@@ -2381,13 +2387,7 @@ export default function AdminProductsPage() {
                   type="text"
                   inputMode="numeric"
                   value={price}
-                  onChange={(e) => {
-                    const formatted = formatPriceInput(e.target.value);
-                    setPrice(formatted);
-                    if (isValidDiscountPercent(discountPercent)) {
-                      setDiscountPrice(String(calculateDiscountPrice(formatted, discountPercent)));
-                    }
-                  }}
+                  onChange={(e) => setPrice(formatPriceInput(e.target.value))}
                   placeholder="۱,۲۵۰,۰۰۰"
                   className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-mono text-left"
                   dir="ltr"
@@ -2395,32 +2395,32 @@ export default function AdminProductsPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-300">درصد تخفیف</label>
-                <Input
-                  type="number"
-                  min={0}
-                  max={99}
-                  value={discountPercent}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setDiscountPercent(val);
-                    if (!val) {
-                      setDiscountPrice("");
-                    } else {
-                      const num = parseInt(val, 10);
-                      if (num === 0) {
-                        setDiscountPrice("");
-                      } else if (num >= 1 && num <= 99) {
-                        setDiscountPrice(String(calculateDiscountPrice(price, num)));
-                      } else {
-                        setDiscountPrice("");
-                      }
-                    }
-                  }}
-                  placeholder="مثال: 20 (یا 0 برای حذف)"
-                  className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-sans"
-                  dir="ltr"
-                />
+                <label className="text-xs font-bold text-gray-300">مبلغ تخفیف (تومان)</label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    value={discountAmount}
+                    onChange={(e) => setDiscountAmount(formatPriceInput(e.target.value))}
+                    placeholder="مثال: ۸۰۰,۰۰۰"
+                    className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-mono text-left"
+                    dir="ltr"
+                  />
+                  {discountAmount.trim() !== "" && (
+                    <button
+                      type="button"
+                      onClick={() => setDiscountAmount("")}
+                      className="shrink-0 h-11 px-3 rounded-xl border border-white/10 bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      حذف تخفیف
+                    </button>
+                  )}
+                </div>
+                {derivedDiscountPercent > 0 && (
+                  <span className="text-[10px] text-gray-400 block">
+                    درصد محاسبه‌شده: {derivedDiscountPercent}٪ (خودکار)
+                  </span>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -2437,55 +2437,49 @@ export default function AdminProductsPage() {
               </div>
             </div>
 
-            {/* Discount Preview & Remaining Time Panel (Shown when discount percent is entered) */}
-            {discountPercent.trim() !== "" && (
+            {/* Discount preview, shown once an amount is entered */}
+            {discountAmount.trim() !== "" && (
               <div className="p-4 bg-[#141414] border border-white/10 rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-emerald-400" />
                     <span className="text-xs font-bold text-white">پیش‌نمایش تخفیف و وضعیت</span>
                   </div>
-                  {Number(discountPercent) === 0 ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold">
-                      بدون تخفیف (قیمت اصلی)
+                  {isDiscountAmountTooHigh ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-bold">
+                      مبلغ نامعتبر
                     </span>
-                  ) : isValidDiscountPercent(discountPercent) ? (
+                  ) : derivedDiscountPercent > 0 ? (
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
-                      {discountPercent}٪ تخفیف معتبر
+                      {derivedDiscountPercent}٪ تخفیف معتبر
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-bold">
-                      درصد نامعتبر
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold">
+                      مبلغ بسیار کم
                     </span>
                   )}
                 </div>
 
-                {Number(discountPercent) === 0 ? (
-                  <div className="p-3 bg-sky-950/20 border border-sky-500/20 rounded-xl space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-400">قیمت نهایی محصول:</span>
-                      <span className="text-white font-black text-sm">
-                        {price ? formatPrice(price) : "قیمت پایه"}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-sky-300/80 pt-1 border-t border-sky-500/10">
-                      تخفیف از این محصول حذف خواهد شد و کالا با قیمت اصلی به مشتریان عرضه می‌شود.
-                    </p>
+                {isDiscountAmountTooHigh ? (
+                  <div className="p-2.5 bg-rose-950/40 border border-rose-500/30 rounded-xl text-rose-300 text-xs font-medium">
+                    مبلغ تخفیف نمی‌تواند برابر یا بیشتر از قیمت پایه باشد.
                   </div>
-                ) : isValidDiscountPercent(discountPercent) ? (
+                ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/5">
                     <div className="p-3 bg-emerald-950/20 border border-emerald-500/20 rounded-xl space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-gray-400">قیمت جدید (سبز در سایت):</span>
                         <span className="text-emerald-400 font-black text-sm">
-                          {formatPrice(calculateDiscountPrice(price, discountPercent))}
+                          {formatPrice(Math.max(0, previewBasePrice - parsePrice(discountAmount)))}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-emerald-500/10">
                         <span>میزان تخفیف و سود خریدار:</span>
-                        <span className="text-emerald-300 font-bold">
-                          {formatPrice(Math.max(0, parsePrice(price) - calculateDiscountPrice(price, discountPercent)))}
-                        </span>
+                        <span className="text-emerald-300 font-bold">{formatPrice(discountAmount)}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-emerald-500/10">
+                        <span>درصد تخفیف (محاسبه سیستم):</span>
+                        <span className="text-emerald-300 font-bold">{derivedDiscountPercent}٪</span>
                       </div>
                     </div>
 
@@ -2503,10 +2497,6 @@ export default function AdminProductsPage() {
                         این عبارت در اعلان ارسالی به کاربران نشان‌کرده نمایش داده می‌شود.
                       </span>
                     </div>
-                  </div>
-                ) : (
-                  <div className="p-2.5 bg-rose-950/40 border border-rose-500/30 rounded-xl text-rose-300 text-xs font-medium">
-                    ⚠️ توجه: درصد تخفیف باید عددی بین ۰ تا ۹۹ باشد (۰ برای حذف تخفیف).
                   </div>
                 )}
               </div>

@@ -153,6 +153,19 @@ export function calculateDiscountPercent(basePrice: any, discountPrice: any): nu
   return Math.min(99, Math.max(1, percent));
 }
 
+/**
+ * Derives a display percentage from a fixed Toman discount amount.
+ * Clamped to 1..99 because the backend validator rejects anything else.
+ * Returns 0 when there is no meaningful discount.
+ */
+export function deriveDiscountPercent(basePrice: unknown, discountAmount: unknown): number {
+  const base = parsePrice(basePrice);
+  const amount = parsePrice(discountAmount);
+  if (base <= 0 || amount <= 0 || amount >= base) return 0;
+  const pct = Math.round((amount / base) * 100);
+  return Math.min(99, Math.max(1, pct));
+}
+
 export interface ProductDiscountInfo {
   hasDiscount: boolean;
   basePrice: number;
