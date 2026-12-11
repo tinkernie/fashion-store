@@ -31,11 +31,13 @@ import {
   BellRing,
   Loader2,
   Ruler,
+  Pencil,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "@/lib/error-utils";
 import { getStoredAuth, hasValidAuthSession } from "@/lib/auth";
+import { useIsSuperuser } from "@/lib/use-superuser";
 import { useAuthModal } from "@/store/auth-modal";
 import { HoneycombLoader } from "@/components/ui/honeycomb-loader";
 import { getColorBackground } from "@/lib/color-utils";
@@ -278,6 +280,7 @@ export default function ProductDetailClient({
 
   const { addItem: addToCart } = useCart();
   const { addItem: addToWishlist, removeItem: removeFromWishlist, isInWishlist } = useWishlist();
+  const isSuperuser = useIsSuperuser();
 
   // Load user's stock alert subscriptions if authenticated
   useEffect(() => {
@@ -709,13 +712,26 @@ export default function ProductDetailClient({
           </Link>
         )}
 
-        <Link
-          href="/products"
-          className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0082CA] transition-colors"
-        >
-          <ArrowRight className="w-3.5 h-3.5" />
-          مشاهده همه محصولات
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/products"
+            className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0082CA] transition-colors"
+          >
+            <ArrowRight className="w-3.5 h-3.5" />
+            مشاهده همه محصولات
+          </Link>
+
+          {isSuperuser === true && product?.id && (
+            <Link
+              href={`/admin/products?edit=${product.id}`}
+              aria-label="ویرایش این محصول در پنل مدیریت"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0082CA] focus-visible:ring-offset-2"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              ویرایش محصول
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-16 mb-12 sm:mb-16">
