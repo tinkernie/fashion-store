@@ -5,6 +5,7 @@ export interface CategoryItem {
   id: string;
   name: string;
   slug: string;
+  image?: string | null;
   description?: string;
   is_active?: boolean;
   parent_id?: string | null;
@@ -105,12 +106,75 @@ export async function getCategories(): Promise<CategoryItem[]> {
 }
 
 /**
+ * Loads the public category tree and flattens it, keeping each category's image.
+ * The flat endpoint omits `image`, so this is the only public loader that has it.
+ */
+interface CategoryNode {
+  id: string | number;
+  name?: string;
+  title?: string;
+  slug?: string;
+  image?: string | null;
+  description?: string;
+  seo_metadata?: Record<string, unknown>;
+  meta_title?: string;
+  meta_description?: string;
+  children?: CategoryNode[];
+}
+
+export async function getCategoriesWithImages(): Promise<CategoryItem[]> {
+  const res = await api.get("/api/categories/");
+  const roots = (Array.isArray(res.data) ? res.data : res.data?.results || []) as CategoryNode[];
+  const flat: CategoryItem[] = [];
+  const walk = (nodes: CategoryNode[], parentId: string | null) => {
+    nodes.forEach((n) => {
+      flat.push({
+        id: String(n.id),
+        name: n.name || n.title || String(n.slug),
+        slug: n.slug || String(n.id),
+        image: n.image || null,
+        description: n.description || "",
+        parent_id: parentId,
+        is_active: true,
+        seo_metadata: n.seo_metadata || {},
+        meta_title: n.meta_title,
+        meta_description: n.meta_description,
+      });
+      if (Array.isArray(n.children) && n.children.length) walk(n.children, String(n.id));
+    });
+  };
+  walk(roots, null);
+  return flat;
+}
+
+/**
+ * Builds the multipart body a Django ImageField expects. Content-Type is left to the
+ * browser: axios removes the JSON default for FormData so the boundary is added.
+ */
+function categoryFormData(data: {
+  name?: string;
+  slug?: string;
+  description?: string;
+  seo_metadata?: Record<string, unknown>;
+  imageFile: File;
+}): FormData {
+  const fd = new FormData();
+  if (data.name) fd.append("name", data.name);
+  if (data.slug) fd.append("slug", data.slug);
+  if (data.description) fd.append("description", data.description);
+  if (data.seo_metadata) fd.append("seo_metadata", JSON.stringify(data.seo_metadata));
+  fd.append("image", data.imageFile);
+  return fd;
+}
+
+/**
  * Creates a new category: attempts backend creation and guarantees local persistence
  */
 export async function createCategory(data: {
   name: string;
   slug?: string;
   description?: string;
+  imageFile?: File;
   seo_metadata?: {
     meta_title?: string;
     meta_description?: string;
@@ -135,15 +199,24 @@ export async function createCategory(data: {
     meta_description: data.seo_metadata?.meta_description || data.description || "",
   };
 
-  // Attempt backend persistence
+  // Attempt backend persistence. Category.image is an ImageField, so a file is posted
+  // as multipart; a failure there must surface instead of silently saving a local copy.
   try {
-    const res = await api.post("/api/admin/categories/", {
-      name: cleanName,
-      slug: cleanSlug,
-      description: data.description || "",
-      is_active: true,
-      seo_metadata: data.seo_metadata || {},
-    });
+    const res = data.imageFile
+      ? await api.post("/api/admin/categories/", categoryFormData({
+          name: cleanName,
+          slug: cleanSlug,
+          description: data.description || "",
+          seo_metadata: data.seo_metadata || {},
+          imageFile: data.imageFile,
+        }))
+      : await api.post("/api/admin/categories/", {
+          name: cleanName,
+          slug: cleanSlug,
+          description: data.description || "",
+          is_active: true,
+          seo_metadata: data.seo_metadata || {},
+        });
     if (res?.data && res.data.id) {
       newCat = {
         ...newCat,
@@ -152,6 +225,7 @@ export async function createCategory(data: {
       };
     }
   } catch (err: any) {
+    if (data.imageFile) throw err;
     console.warn("Backend category create endpoint not available or returned error, saved locally:", err?.message);
   }
 
@@ -167,29 +241,42 @@ export async function createCategory(data: {
  */
 export async function updateCategory(
   id: string,
-  data: Partial<CategoryItem>
+  data: Partial<CategoryItem> & { imageFile?: File }
 ): Promise<CategoryItem> {
-  const current = getStoredCategories();
-  const index = current.findIndex((c) => c.id === id || c.slug === id);
+  // The backend PATCH is the source of truth. The localStorage mirror is a cache and
+  // must never be a precondition: an admin opening /admin/products directly has none.
+  const { imageFile, ...fields } = data;
 
-  if (index === -1) {
-    throw new Error("دسته‌بندی مورد نظر یافت نشد.");
-  }
-
-  const updatedItem: CategoryItem = {
-    ...current[index],
-    ...data,
+  const payload = {
+    name: fields.name?.trim() || undefined,
+    slug: fields.slug?.trim() || undefined,
+    description: fields.description?.trim() || undefined,
+    seo_metadata: fields.seo_metadata,
   };
 
-  // Attempt backend PATCH if id is a UUID
   try {
-    await api.patch(`/api/admin/categories/${id}/`, data);
+    if (imageFile) {
+      await api.patch(`/api/admin/categories/${id}/`, categoryFormData({ ...payload, imageFile }));
+    } else {
+      await api.patch(`/api/admin/categories/${id}/`, payload);
+    }
   } catch (err: any) {
+    if (imageFile) throw err;
     console.warn("Backend category patch endpoint returned error, updated locally:", err?.message);
   }
 
-  current[index] = updatedItem;
-  saveCategoriesToStore([...current]);
+  const current = getStoredCategories();
+  const index = current.findIndex((c) => c.id === id || c.slug === id);
+  const updatedItem: CategoryItem =
+    index === -1
+      ? ({ id, ...fields } as CategoryItem)
+      : { ...current[index], ...fields };
+
+  if (index !== -1) {
+    current[index] = updatedItem;
+    saveCategoriesToStore([...current]);
+  }
+
   return updatedItem;
 }
 

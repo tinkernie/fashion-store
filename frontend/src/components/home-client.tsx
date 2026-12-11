@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 import ProductRail, { type RailProduct } from "@/components/home/product-rail";
 import { getDiscountInfo } from "@/lib/price-utils";
 import { api } from "@/lib/api";
-import { getCategories, CategoryItem } from "@/lib/categories";
+import { getCategoriesWithImages, CategoryItem } from "@/lib/categories";
 
 const CollectionsSection = dynamic(
   () => import("@/components/collections-section").then((mod) => mod.CollectionsSection),
@@ -185,6 +185,7 @@ export default function HomeClient({
           id: String(c.id),
           name: c.name || c.title,
           slug: c.slug || String(c.id),
+          image: c.image || null,
         }));
     }
     return [];
@@ -284,7 +285,7 @@ export default function HomeClient({
     const syncData = async () => {
       try {
         const [cats, heroRes, announceRes, catRes, dealRes] = await Promise.allSettled([
-          getCategories(),
+          getCategoriesWithImages(),
           api.get("/api/site-content/hero/"),
           api.get("/api/site-content/announcement/"),
           api.get("/api/products/?ordering=newest&page_size=6"),
@@ -298,6 +299,7 @@ export default function HomeClient({
               id: String(c.id),
               name: c.name || c.title,
               slug: c.slug || String(c.id),
+              image: c.image || null,
             }));
           if (clean.length > 0) {
             setCategories(clean);
@@ -602,7 +604,7 @@ export default function HomeClient({
             disabled={!canScrollCategoriesPrev}
             aria-label="دسته‌بندی‌های قبلی"
             className={cn(
-              "flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-full border shadow-sm backdrop-blur-sm items-center justify-center transition-all duration-200 cursor-pointer",
+              "flex absolute right-0 top-[46px] sm:top-[56px] -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-full border shadow-sm backdrop-blur-sm items-center justify-center transition-all duration-200 cursor-pointer",
               canScrollCategoriesPrev
                 ? "bg-white/95 hover:bg-[#0082CA] text-slate-700 hover:text-white border-sky-200 shadow-md hover:shadow-lg active:scale-95 opacity-100 scale-100 pointer-events-auto"
                 : "opacity-0 scale-75 pointer-events-none invisible"
@@ -620,9 +622,25 @@ export default function HomeClient({
               <Link
                 key={cat.id}
                 href={`/products?category=${encodeURIComponent(cat.slug || cat.name)}`}
-                className="inline-flex items-center justify-center shrink-0 snap-start px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white hover:bg-sky-50 text-slate-700 hover:text-[#0082CA] border border-sky-100 shadow-sm hover:shadow-md hover:border-[#0082CA]/40 text-xs sm:text-sm font-bold transition-all active:scale-[0.97] cursor-pointer"
+                aria-label={`دسته‌بندی ${cat.name}`}
+                className="group flex flex-col items-center gap-2 shrink-0 snap-start w-[84px] sm:w-[104px] py-1 focus-visible:outline-none"
               >
-                {cat.name}
+                <span className="relative block w-[84px] h-[84px] sm:w-[104px] sm:h-[104px] rounded-full overflow-hidden bg-sky-50 border border-sky-100 group-hover:border-[#0082CA] group-focus-visible:ring-2 group-focus-visible:ring-[#0082CA] group-focus-visible:ring-offset-2 transition-[border-color,box-shadow] duration-200 shadow-sm group-hover:shadow-md">
+                  <img
+                    src={cat.image || "/placeholder.webp"}
+                    alt={cat.name}
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/placeholder.webp";
+                    }}
+                  />
+                </span>
+                <span className="min-h-[2rem] text-[11px] sm:text-xs font-bold text-[#0B192C] group-hover:text-[#0082CA] transition-colors text-center line-clamp-2 leading-tight">
+                  {cat.name}
+                </span>
               </Link>
             ))}
           </div>
@@ -633,7 +651,7 @@ export default function HomeClient({
             disabled={!canScrollCategoriesNext}
             aria-label="دسته‌بندی‌های بعدی"
             className={cn(
-              "flex absolute left-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-full border shadow-sm backdrop-blur-sm items-center justify-center transition-all duration-200 cursor-pointer",
+              "flex absolute left-0 top-[46px] sm:top-[56px] -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-full border shadow-sm backdrop-blur-sm items-center justify-center transition-all duration-200 cursor-pointer",
               canScrollCategoriesNext
                 ? "bg-white/95 hover:bg-[#0082CA] text-slate-700 hover:text-white border-sky-200 shadow-md hover:shadow-lg active:scale-95 opacity-100 scale-100 pointer-events-auto"
                 : "opacity-0 scale-75 pointer-events-none invisible"

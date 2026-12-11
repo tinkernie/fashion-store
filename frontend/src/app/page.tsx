@@ -14,13 +14,26 @@ export const metadata: Metadata = {
   },
 };
 
+// The public tree carries each category image; flat does not.
+function flattenCategories(
+  nodes: Record<string, unknown>[],
+  parentId: string | null = null
+): Record<string, unknown>[] {
+  return nodes.flatMap((n) => [
+    { ...n, parent_id: parentId },
+    ...(Array.isArray(n.children)
+      ? flattenCategories(n.children as Record<string, unknown>[], String(n.id))
+      : []),
+  ]);
+}
+
 async function getInitialData() {
   const backendUrl = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
   let hero = null;
   let announcement = null;
   let discountSection = null;
-  let categories = [];
+  let categories: Record<string, unknown>[] = [];
   let catalogProducts = [];
   let discountedProducts = [];
   let collections = [];
@@ -31,7 +44,7 @@ async function getInitialData() {
       fetch(`${backendUrl}/api/site-content/hero/`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/site-content/announcement/`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/site-content/discount_section/`, { cache: "no-store", headers }),
-      fetch(`${backendUrl}/api/categories/flat/`, { cache: "no-store", headers }),
+      fetch(`${backendUrl}/api/categories/`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/products/?ordering=newest&page_size=6`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/products/?has_discount=true&ordering=newest&page_size=20`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/collections/`, { cache: "no-store", headers }),
@@ -54,7 +67,8 @@ async function getInitialData() {
 
     if (categoriesRes.status === "fulfilled" && categoriesRes.value.ok) {
       const data = await categoriesRes.value.json();
-      categories = Array.isArray(data) ? data : data.results || [];
+      const roots = Array.isArray(data) ? data : data.results || [];
+      categories = flattenCategories(roots);
     }
 
     if (catalogRes.status === "fulfilled" && catalogRes.value.ok) {

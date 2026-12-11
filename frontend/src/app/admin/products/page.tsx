@@ -205,6 +205,8 @@ export default function AdminProductsPage() {
   const [newCatDesc, setNewCatDesc] = useState("");
   const [newCatMetaTitle, setNewCatMetaTitle] = useState("");
   const [newCatMetaDesc, setNewCatMetaDesc] = useState("");
+  const [newCatImageFile, setNewCatImageFile] = useState<File | null>(null);
+  const [newCatImagePreview, setNewCatImagePreview] = useState("");
   const [isSubmittingCat, setIsSubmittingCat] = useState(false);
 
   // Category Inline Edit State
@@ -214,6 +216,8 @@ export default function AdminProductsPage() {
   const [editCatDesc, setEditCatDesc] = useState("");
   const [editCatMetaTitle, setEditCatMetaTitle] = useState("");
   const [editCatMetaDesc, setEditCatMetaDesc] = useState("");
+  const [editCatImageFile, setEditCatImageFile] = useState<File | null>(null);
+  const [editCatImagePreview, setEditCatImagePreview] = useState("");
 
   const [confirmState, setConfirmState] = useState<{
     isOpen: boolean;
@@ -1082,6 +1086,7 @@ export default function AdminProductsPage() {
         name: newCatName.trim(),
         slug: newCatSlug.trim() || undefined,
         description: newCatDesc.trim() || undefined,
+        imageFile: newCatImageFile || undefined,
         seo_metadata: (newCatMetaTitle || newCatMetaDesc) ? {
           meta_title: newCatMetaTitle.trim() || undefined,
           meta_description: newCatMetaDesc.trim() || undefined,
@@ -1093,6 +1098,8 @@ export default function AdminProductsPage() {
       setNewCatDesc("");
       setNewCatMetaTitle("");
       setNewCatMetaDesc("");
+      setNewCatImageFile(null);
+      setNewCatImagePreview("");
       const updatedCats = await adminApi.getCategories();
       setCategories(updatedCats);
       if (isModalOpen) {
@@ -1113,6 +1120,8 @@ export default function AdminProductsPage() {
     setEditCatDesc(cat.description || "");
     setEditCatMetaTitle(cat.seo_metadata?.meta_title || cat.meta_title || "");
     setEditCatMetaDesc(cat.seo_metadata?.meta_description || cat.meta_description || "");
+    setEditCatImageFile(null);
+    setEditCatImagePreview(cat.image || "");
   };
 
   const handleCancelEditCat = () => {
@@ -1122,6 +1131,8 @@ export default function AdminProductsPage() {
     setEditCatDesc("");
     setEditCatMetaTitle("");
     setEditCatMetaDesc("");
+    setEditCatImageFile(null);
+    setEditCatImagePreview("");
   };
 
   const handleSaveEditCat = async (id: string) => {
@@ -1134,6 +1145,7 @@ export default function AdminProductsPage() {
         name: editCatName.trim(),
         slug: editCatSlug.trim() || undefined,
         description: editCatDesc.trim() || undefined,
+        imageFile: editCatImageFile || undefined,
         seo_metadata: {
           meta_title: editCatMetaTitle.trim() || undefined,
           meta_description: editCatMetaDesc.trim() || undefined,
@@ -2843,6 +2855,22 @@ export default function AdminProductsPage() {
                 />
               </div>
 
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-gray-300">
+                  تصویر دسته‌بندی (دایره‌ای در صفحه اصلی)
+                </label>
+                <MediaUploader
+                  value={newCatImagePreview}
+                  onChange={setNewCatImagePreview}
+                  onFileReady={setNewCatImageFile}
+                  returnFile
+                  cropShape="round"
+                  aspectRatio="square"
+                  label="تصویر دسته‌بندی"
+                  helperText="تصویر انتخابی در قاب دایره‌ای کراپ می‌شود و پس از ذخیره روی صفحه اصلی نمایش داده می‌شود."
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-white/5">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
@@ -2902,6 +2930,16 @@ export default function AdminProductsPage() {
                     <div key={cat.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       {isEditing ? (
                         <div className="flex-1 space-y-2">
+                          <MediaUploader
+                            value={editCatImagePreview}
+                            onChange={setEditCatImagePreview}
+                            onFileReady={setEditCatImageFile}
+                            returnFile
+                            cropShape="round"
+                            aspectRatio="square"
+                            label="تصویر دسته‌بندی"
+                            helperText="برای جایگزینی تصویر، فایل جدید انتخاب کنید."
+                          />
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <Input
                               value={editCatName}

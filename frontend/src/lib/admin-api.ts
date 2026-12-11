@@ -412,6 +412,7 @@ export const adminApi = {
           id: String(c.id),
           name: c.name || c.title || String(c.slug || c.id),
           slug: c.slug || String(c.id),
+          image: c.image || null,
           description: c.description || "",
           is_active: c.is_active !== undefined ? c.is_active : true,
           parent_id: c.parent_id || null,
@@ -433,6 +434,7 @@ export const adminApi = {
     name: string;
     slug?: string;
     description?: string;
+    imageFile?: File;
     seo_metadata?: {
       meta_title?: string;
       meta_description?: string;
