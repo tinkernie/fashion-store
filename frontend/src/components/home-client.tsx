@@ -21,7 +21,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Banner } from "@/components/ui/banner";
 import { cn } from "@/lib/utils";
-import ProductRail from "@/components/home/product-rail";
+import ProductRail, { type RailProduct } from "@/components/home/product-rail";
+import { getDiscountInfo } from "@/lib/price-utils";
 import { api } from "@/lib/api";
 import { getCategories, CategoryItem } from "@/lib/categories";
 
@@ -105,6 +106,7 @@ export default function HomeClient({
   initialDiscountSection,
   initialCategories,
   initialProducts,
+  initialDiscounted,
   initialCollections,
 }: HomeClientProps) {
   // Discount Campaign State
@@ -231,6 +233,14 @@ export default function HomeClient({
     return list;
   });
 
+  // Discounted products for the deals rail. The public list endpoint caps page_size at 20,
+  // so this pool is the 20 newest discounted products, not the whole catalogue.
+  const [discountedProducts, setDiscountedProducts] = useState<RailProduct[]>(() => {
+    if (Array.isArray(initialDiscounted)) return initialDiscounted as RailProduct[];
+    const results = (initialDiscounted as { results?: RailProduct[] } | undefined)?.results;
+    return results || [];
+  });
+
   // Newest Products from DB
   const newestProducts = useMemo(() => {
     return catalogProducts
@@ -250,15 +260,35 @@ export default function HomeClient({
       .slice(0, 6);
   }, [catalogProducts]);
 
+  // Top six by computed discount percentage; the backend has no discount ordering.
+  const dealProducts = useMemo(() => {
+    return [...discountedProducts]
+      .filter((p) => !(p.name || p.title || "").toLowerCase().includes("test"))
+      .map((p) => ({ p, info: getDiscountInfo(p) }))
+      .filter(({ info }) => info.hasDiscount)
+      .sort((a, b) => {
+        if (b.info.discountPercent !== a.info.discountPercent) {
+          return b.info.discountPercent - a.info.discountPercent;
+        }
+        if (b.info.savings !== a.info.savings) return b.info.savings - a.info.savings;
+        const ta = a.p.created_at ? new Date(a.p.created_at).getTime() : 0;
+        const tb = b.p.created_at ? new Date(b.p.created_at).getTime() : 0;
+        return tb - ta;
+      })
+      .slice(0, 6)
+      .map(({ p }) => p);
+  }, [discountedProducts]);
+
   // Client-side background sync for fresh data from backend
   useEffect(() => {
     const syncData = async () => {
       try {
-        const [cats, heroRes, announceRes, catRes] = await Promise.allSettled([
+        const [cats, heroRes, announceRes, catRes, dealRes] = await Promise.allSettled([
           getCategories(),
           api.get("/api/site-content/hero/"),
           api.get("/api/site-content/announcement/"),
           api.get("/api/products/?ordering=newest&page_size=6"),
+          api.get("/api/products/?has_discount=true&ordering=newest&page_size=20"),
         ]);
 
         if (cats.status === "fulfilled" && cats.value?.length > 0) {
@@ -320,6 +350,11 @@ export default function HomeClient({
         if (catRes.status === "fulfilled" && catRes.value?.data) {
           const res = Array.isArray(catRes.value.data) ? catRes.value.data : catRes.value.data.results || [];
           if (res.length > 0) setCatalogProducts(res);
+        }
+
+        if (dealRes.status === "fulfilled" && dealRes.value?.data) {
+          const res = Array.isArray(dealRes.value.data) ? dealRes.value.data : dealRes.value.data.results || [];
+          setDiscountedProducts(res);
         }
       } catch (err) {
         console.warn("Background data sync notice:", err);
@@ -626,6 +661,22 @@ export default function HomeClient({
         emptyTitle="هنوز محصولی ثبت نشده است"
         emptyBody="محصولات جدید به‌زودی به کاتالوگ فروشگاه ماوی اضافه خواهند شد."
       />
+
+      {/* ----------------------------------------------------------------- */}
+      {/* 3.5 DISCOUNTED PRODUCTS RAIL                                      */}
+      {/* ----------------------------------------------------------------- */}
+      {dealProducts.length > 0 && (
+        <ProductRail
+          title="تخفیفات شگفت‌انگیز"
+          subtitle="بیشترین تخفیف‌های این هفته روی استایل‌ها و کالکشن‌های منتخب ماوی"
+          icon={<Percent className="w-4 h-4 text-white" />}
+          iconTone="rose"
+          products={dealProducts}
+          viewAllHref="/products?has_discount=true"
+          viewAllLabel="مشاهده همه تخفیف‌ها"
+          ctaLabel="مشاهده همه تخفیف‌ها"
+        />
+      )}
 
       {/* ----------------------------------------------------------------- */}
       {/* 5.5 CMS DISCOUNT CAMPAIGN PROMOTIONAL BANNER (Above Footer)      */}

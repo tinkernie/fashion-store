@@ -20,6 +20,7 @@ export interface RailProduct {
   image_url?: string;
   category?: string;
   insta_id?: number | string | null;
+  created_at?: string;
   [key: string]: unknown;
 }
 
