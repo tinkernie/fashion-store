@@ -31,7 +31,7 @@ async function getInitialData() {
       fetch(`${backendUrl}/api/site-content/announcement/`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/site-content/discount_section/`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/categories/flat/`, { cache: "no-store", headers }),
-      fetch(`${backendUrl}/api/products/?ordering=newest&page_size=24`, { cache: "no-store", headers }),
+      fetch(`${backendUrl}/api/products/?ordering=newest&page_size=6`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/collections/`, { cache: "no-store", headers }),
     ]);
 

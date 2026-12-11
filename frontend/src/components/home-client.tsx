@@ -247,7 +247,7 @@ export default function HomeClient({
         if (!isNaN(numA) && !isNaN(numB)) return numB - numA;
         return String(b.id || "").localeCompare(String(a.id || ""));
       })
-      .slice(0, 24);
+      .slice(0, 6);
   }, [catalogProducts]);
 
   // Client-side background sync for fresh data from backend
@@ -258,7 +258,7 @@ export default function HomeClient({
           getCategories(),
           api.get("/api/site-content/hero/"),
           api.get("/api/site-content/announcement/"),
-          api.get("/api/products/?ordering=newest&page_size=32"),
+          api.get("/api/products/?ordering=newest&page_size=6"),
         ]);
 
         if (cats.status === "fulfilled" && cats.value?.length > 0) {
@@ -622,7 +622,7 @@ export default function HomeClient({
         subtitle="جدیدترین استایل‌ها و کالکشن‌های مد روز اضافه شده به فروشگاه ماوی"
         icon={<Sparkles className="w-4 h-4 text-white" />}
         products={newestProducts}
-        viewAllHref="/products"
+        viewAllHref="/products?sort=newest"
         emptyTitle="هنوز محصولی ثبت نشده است"
         emptyBody="محصولات جدید به‌زودی به کاتالوگ فروشگاه ماوی اضافه خواهند شد."
       />
