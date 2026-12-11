@@ -43,8 +43,10 @@ import {
 import { toast } from "sonner";
 import { adminApi } from "@/lib/admin-api";
 import { getApiErrorMessage } from "@/lib/error-utils";
+import { COLOR_MAP } from "@/lib/color-utils";
 import MediaUploader from "@/components/admin/media-uploader";
 import MultiMediaUploader from "@/components/admin/multi-media-uploader";
+import ColorPickerField, { type ProductColor } from "@/components/admin/color-picker-field";
 import ProductRelationsManager from "@/components/admin/product-relations-manager";
 import ProductSizeGuideManager from "@/components/admin/product-size-guide-manager";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -95,6 +97,27 @@ function doesProductMatchCategory(product: any, cat: any): boolean {
       (catSlug && (prodCatSlug === catSlug || rawCat === catSlug)) ||
       (catName && (prodCatName === catName || rawCat === catName))
   );
+}
+
+/**
+ * Prefers the structured colours; falls back to the legacy CSV with hexes from COLOR_MAP.
+ * Never derives colours from variant options: OptionValue carries no hex.
+ */
+function hydrateProductColors(product: unknown, csv: string): ProductColor[] {
+  const stored = (product as { metadata?: { colors?: unknown } } | null)?.metadata?.colors;
+  if (Array.isArray(stored)) {
+    return (stored as Array<{ name?: unknown; hex?: unknown }>)
+      .filter((c) => c?.name)
+      .map((c) => ({
+        name: String(c.name).trim(),
+        hex: typeof c.hex === "string" ? c.hex : "",
+      }));
+  }
+  return csv
+    .split(/[,،]/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((name) => ({ name, hex: COLOR_MAP[name] || "" }));
 }
 
 function findMatchingCategory(product: any, categories: any[]): any | undefined {
@@ -162,7 +185,8 @@ export default function AdminProductsPage() {
   const [isSizeGuideModalOpen, setIsSizeGuideModalOpen] = useState(false);
 
   // Clothing Variant Fields for in-modal generator (Task 4)
-  const [clothingColor, setClothingColor] = useState<string>("");
+  const [clothingColors, setClothingColors] = useState<ProductColor[]>([]);
+  const colorNamesCsv = clothingColors.map((c) => c.name).join(", ");
   const [clothingSize, setClothingSize] = useState<string>("");
   const [clothingMaterial, setClothingMaterial] = useState<string>("");
   const [clothingStock, setClothingStock] = useState<string>("5");
@@ -309,7 +333,7 @@ export default function AdminProductsPage() {
     setImageUrl("");
     setImageUrls([]);
     setStatus("active");
-    setClothingColor("");
+    setClothingColors([]);
     setClothingSize("");
     setClothingMaterial("");
     setClothingStock("5");
@@ -372,7 +396,7 @@ export default function AdminProductsPage() {
       if (!extractedMaterial && materialsSet.size > 0) extractedMaterial = Array.from(materialsSet).join("، ");
     }
 
-    setClothingColor(extractedColor);
+    setClothingColors(hydrateProductColors(p, extractedColor));
     setClothingSize(extractedSize);
     setClothingMaterial(extractedMaterial);
 
@@ -755,7 +779,7 @@ export default function AdminProductsPage() {
 
   // Generate Combinatorial Matrix for in-product form (Task 5 & 8: Flexible 1-, 2-, or 3-attributes)
   const handleGenerateClothingVariants = (): VariantItem[] | null => {
-    const colors = clothingColor
+    const colors = colorNamesCsv
       .split(/[,،]/)
       .map((v) => v.trim())
       .filter(Boolean);
@@ -811,6 +835,27 @@ export default function AdminProductsPage() {
     return generated;
   };
 
+  const handleRemoveColorRequest = (color: ProductColor) => {
+    const usage = variantsMatrix.filter((v) =>
+      v.name.split(" / ").map((part) => part.trim()).includes(color.name)
+    ).length;
+
+    const remove = () => setClothingColors((prev) => prev.filter((c) => c.name !== color.name));
+
+    if (usage === 0) {
+      remove();
+      return;
+    }
+
+    setConfirmState({
+      isOpen: true,
+      title: "حذف رنگ",
+      description: `این رنگ در ${usage.toLocaleString("fa-IR")} تنوع استفاده شده است. با حذف آن، آن تنوع‌ها بدون رنگ می‌مانند. ادامه می‌دهید؟`,
+      confirmText: "حذف رنگ",
+      onConfirm: remove,
+    });
+  };
+
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !price) {
@@ -830,7 +875,7 @@ export default function AdminProductsPage() {
 
     // Auto-generate variants if user entered options but forgot to click generate
     let activeMatrix: VariantItem[] = [...variantsMatrix];
-    const hasAnyClothingInput = Boolean(clothingColor.trim() || clothingSize.trim() || clothingMaterial.trim());
+    const hasAnyClothingInput = Boolean(colorNamesCsv.trim() || clothingSize.trim() || clothingMaterial.trim());
     if (hasAnyClothingInput && activeMatrix.length === 0) {
       const generated = handleGenerateClothingVariants();
       if (generated && generated.length > 0) {
@@ -893,12 +938,13 @@ export default function AdminProductsPage() {
         discount_price: finalDiscountPrice ? String(Math.round(finalDiscountPrice)) : null,
         discount_remaining: finalDiscountPercent && finalDiscountPercent > 0 ? finalRemaining : null,
         images: imageUrls,
-        color: clothingColor.trim() || undefined,
+        color: colorNamesCsv.trim() || undefined,
+        colors: clothingColors.length > 0 ? clothingColors : undefined,
         size: clothingSize.trim() || undefined,
         material: clothingMaterial.trim() || undefined,
         specifications: [
           clothingMaterial.trim() && { label: "جنس و متریال", value: clothingMaterial.trim() },
-          clothingColor.trim() && { label: "رنگ‌بندی", value: clothingColor.trim() },
+          colorNamesCsv.trim() && { label: "رنگ‌بندی", value: colorNamesCsv.trim() },
           clothingSize.trim() && { label: "سایزبندی", value: clothingSize.trim() },
           { label: "وزن خالص", value: `${parsedWeight} گرم` },
         ].filter(Boolean),
@@ -940,10 +986,10 @@ export default function AdminProductsPage() {
           const newVariantsToCreate = activeMatrix.filter((vItem) => !vItem.id);
           if (newVariantsToCreate.length > 0) {
             const optionsToCreate: { name: string; values: string[] }[] = [];
-            if (clothingColor.trim()) {
+            if (colorNamesCsv.trim()) {
               optionsToCreate.push({
                 name: "رنگ",
-                values: clothingColor.split(/[,،]+/).map((s) => s.trim()).filter(Boolean),
+                values: colorNamesCsv.split(/[,،]+/).map((s) => s.trim()).filter(Boolean),
               });
             }
             if (clothingSize.trim()) {
@@ -2541,30 +2587,22 @@ export default function AdminProductsPage() {
               </div>
 
               <p className="text-[11px] text-gray-400 leading-relaxed">
-                مقادیر مختلف را با ویرگول (، یا ,) جدا کنید تا ترکیبات تنوع به طور خودکار ساخته شوند.
+                رنگ‌ها را از انتخابگر رنگ اضافه کنید و سایز و جنس را با ویرگول (، یا ,) جدا کنید تا ترکیبات تنوع ساخته شوند.
                 <span className="text-amber-400 font-medium block mt-0.5">
                   ⚠️ الزامی: فیلدهای رنگ، سایز و جنس نباید خالی باشند. در صورت خالی بودن هرکدام، خطا نمایش داده خواهد شد.
                 </span>
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-gray-300 flex items-center gap-1">
-                    <span>رنگ‌ها</span>
-                    <span className="text-rose-400">*</span>
-                  </label>
-                  <Input
-                    value={clothingColor}
-                    onChange={(e) => setClothingColor(e.target.value)}
-                    placeholder="مشکی, سفید, سرمه‌ای"
-                    className={`bg-[#181818] h-10 text-xs text-white rounded-xl ${
-                      (clothingSize || clothingMaterial) && !clothingColor.trim()
-                        ? "border-rose-500/70 focus:border-rose-500"
-                        : "border-white/10"
-                    }`}
-                  />
-                </div>
+              <ColorPickerField
+                value={clothingColors}
+                onChange={setClothingColors}
+                label="رنگ‌ها"
+                required
+                error={Boolean((clothingSize || clothingMaterial) && clothingColors.length === 0)}
+                onRemoveRequest={handleRemoveColorRequest}
+              />
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-gray-300 flex items-center gap-1">
                     <span>سایزها</span>
@@ -2575,7 +2613,7 @@ export default function AdminProductsPage() {
                     onChange={(e) => setClothingSize(e.target.value)}
                     placeholder="S, M, L, XL"
                     className={`bg-[#181818] h-10 text-xs text-white rounded-xl ${
-                      (clothingColor || clothingMaterial) && !clothingSize.trim()
+                      (colorNamesCsv || clothingMaterial) && !clothingSize.trim()
                         ? "border-rose-500/70 focus:border-rose-500"
                         : "border-white/10"
                     }`}
@@ -2592,7 +2630,7 @@ export default function AdminProductsPage() {
                     onChange={(e) => setClothingMaterial(e.target.value)}
                     placeholder="کتان, پنبه‌ای, چرم"
                     className={`bg-[#181818] h-10 text-xs text-white rounded-xl ${
-                      (clothingColor || clothingSize) && !clothingMaterial.trim()
+                      (colorNamesCsv || clothingSize) && !clothingMaterial.trim()
                         ? "border-rose-500/70 focus:border-rose-500"
                         : "border-white/10"
                     }`}
@@ -2629,7 +2667,7 @@ export default function AdminProductsPage() {
                     type="button"
                     onClick={() => {
                       setVariantsMatrix([]);
-                      setClothingColor("");
+                      setClothingColors([]);
                       setClothingSize("");
                       setClothingMaterial("");
                     }}

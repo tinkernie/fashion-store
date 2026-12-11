@@ -278,6 +278,19 @@ export default function ProductDetailClient({
     [product?.size_guide]
   );
 
+  // Colour name -> hex, written by the admin colour picker. Products without it fall
+  // back to the Persian colour map at the swatch.
+  const colorHexByName = useMemo(() => {
+    const map = new Map<string, string>();
+    const stored = product?.metadata?.colors;
+    if (Array.isArray(stored)) {
+      stored.forEach((c: { name?: unknown; hex?: unknown }) => {
+        if (c?.name && typeof c.hex === "string" && c.hex) map.set(String(c.name).trim(), c.hex);
+      });
+    }
+    return map;
+  }, [product?.metadata?.colors]);
+
   const { addItem: addToCart } = useCart();
   const { addItem: addToWishlist, removeItem: removeFromWishlist, isInWishlist } = useWishlist();
   const isSuperuser = useIsSuperuser();
@@ -894,7 +907,7 @@ export default function ProductDetailClient({
                               const val = valItem.value;
                               const isSelected = currentSelectedVal === val;
                               const colorBg =
-                                valItem.extra_data?.hex || (isColorOption ? getColorBackground(val) : null);
+                                colorHexByName.get(val) || (isColorOption ? getColorBackground(val) : null);
 
                               if (isColorOption && colorBg) {
                                 return (
