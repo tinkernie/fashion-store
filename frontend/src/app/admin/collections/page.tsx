@@ -790,7 +790,7 @@ export default function AdminCollectionsPage() {
                 value={heroBanner}
                 onChange={(url) => setHeroBanner(url)}
                 label="آپلود یا درج لینک تصویر بنر کالکشن"
-                aspectRatio="banner"
+                aspectRatio="collection"
               />
             </div>
 

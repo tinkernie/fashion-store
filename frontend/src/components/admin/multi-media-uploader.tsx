@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   UploadCloud,
   Image as ImageIcon,
@@ -13,18 +13,24 @@ import {
   ArrowLeft,
   Trash2,
   Plus,
+  Crop,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { adminApi } from "@/lib/admin-api";
 import { getApiErrorMessage } from "@/lib/error-utils";
+import ImageCropDialog from "@/components/admin/image-crop-dialog";
+import { toSameOriginSrc } from "@/lib/image-utils";
 
 interface MultiMediaUploaderProps {
   values?: string[];
   onChange: (urls: string[]) => void;
   label?: string;
   maxFiles?: number;
+  /** Crop frame of the surface that renders these images. */
+  aspectRatio?: number;
+  cropShape?: "rect" | "round";
 }
 
 export default function MultiMediaUploader({
@@ -32,6 +38,8 @@ export default function MultiMediaUploader({
   onChange,
   label = "تصاویر محصول (گالری چندتایی)",
   maxFiles = 20,
+  aspectRatio = 3 / 4,
+  cropShape = "rect",
 }: MultiMediaUploaderProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -39,6 +47,35 @@ export default function MultiMediaUploader({
   const [activeTab, setActiveTab] = useState<"upload" | "url">("upload");
   const [urlInput, setUrlInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const cropResolverRef = useRef<((file: File | null) => void) | null>(null);
+  const objectUrlsRef = useRef<string[]>([]);
+
+  const createObjectUrl = (file: File) => {
+    const url = URL.createObjectURL(file);
+    objectUrlsRef.current.push(url);
+    return url;
+  };
+
+  // Object URLs are page-lifetime allocations; release them with the component.
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+
+  /** Opens the cropper and resolves with the exported file, or null when skipped. */
+  const askCrop = (source: File | string) =>
+    new Promise<File | null>((resolve) => {
+      cropResolverRef.current = resolve;
+      setCropSrc(typeof source === "string" ? toSameOriginSrc(source) : createObjectUrl(source));
+    });
+
+  const settleCrop = (file: File | null) => {
+    const resolve = cropResolverRef.current;
+    cropResolverRef.current = null;
+    setCropSrc(null);
+    resolve?.(file);
+  };
 
   const handleFilesSelect = async (files?: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
@@ -78,25 +115,36 @@ export default function MultiMediaUploader({
     const newUploadedUrls: string[] = [];
     let completedCount = 0;
 
+    // Cropped one at a time so the progress counter stays truthful.
     for (const file of validFiles) {
-      try {
-        const res = await adminApi.uploadImage(file);
-        const uploadedUrl = res.image_url || res.url;
-        if (uploadedUrl) {
-          newUploadedUrls.push(uploadedUrl);
-        }
-      } catch (e: any) {
-        console.error(`Upload failed for ${file.name}:`, e);
-        toast.error(getApiErrorMessage(e, `خطا در بارگذاری فایل ${file.name}`));
-      } finally {
-        completedCount++;
-        setUploadProgress({ current: completedCount, total: validFiles.length });
+      const extension = file.name.split(".").pop()?.toLowerCase() || "";
+      const isHeic =
+        extension === "heic" || extension === "heif" || file.type === "image/heic" || file.type === "image/heif";
+
+      let toUpload: File | null = file;
+      if (isHeic) {
+        toast.info("کراپ برای این فرمت پشتیبانی نمی‌شود؛ تصویر بدون تغییر آپلود شد.");
+      } else {
+        toUpload = await askCrop(file);
       }
+
+      if (toUpload) {
+        try {
+          const res = await adminApi.uploadImage(toUpload);
+          const uploadedUrl = res.image_url || res.url;
+          if (uploadedUrl) newUploadedUrls.push(uploadedUrl);
+        } catch (e: any) {
+          console.error(`Upload failed for ${file.name}:`, e);
+          toast.error(getApiErrorMessage(e, `خطا در بارگذاری فایل ${file.name}`));
+        }
+      }
+
+      completedCount++;
+      setUploadProgress({ current: completedCount, total: validFiles.length });
     }
 
     if (newUploadedUrls.length > 0) {
-      const updated = [...values, ...newUploadedUrls];
-      onChange(updated);
+      onChange([...values, ...newUploadedUrls]);
       toast.success(`${newUploadedUrls.length} تصویر با موفقیت آپلود شد.`);
     }
 
@@ -104,6 +152,31 @@ export default function MultiMediaUploader({
     setUploadProgress(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
+    }
+  };
+
+  const handleRecrop = async (index: number) => {
+    const current = values[index];
+    if (!current) return;
+
+    const cropped = await askCrop(current);
+    if (!cropped) return;
+
+    setIsUploading(true);
+    try {
+      const res = await adminApi.uploadImage(cropped);
+      const uploadedUrl = res.image_url || res.url;
+      if (uploadedUrl) {
+        // Replace in place so order and the primary flag survive a re-crop.
+        const next = [...values];
+        next[index] = uploadedUrl;
+        onChange(next);
+        toast.success("تصویر جدید جایگزین شد.");
+      }
+    } catch (e: unknown) {
+      toast.error(getApiErrorMessage(e, "خطا در جایگزینی تصویر"));
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -341,6 +414,20 @@ export default function MultiMediaUploader({
                       </span>
                     </div>
 
+                    {/* Re-crop this image in place */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRecrop(idx);
+                      }}
+                      className="absolute bottom-2 right-2 p-1.5 rounded-lg bg-black/70 hover:bg-black text-white backdrop-blur-md transition-colors opacity-90 hover:opacity-100 z-10"
+                      title="کراپ مجدد این تصویر"
+                      aria-label={`کراپ مجدد تصویر شماره ${idx + 1}`}
+                    >
+                      <Crop className="w-3.5 h-3.5" />
+                    </button>
+
                     {/* Delete button (top right overlay on non-primary, or corner) */}
                     <button
                       type="button"
@@ -414,6 +501,16 @@ export default function MultiMediaUploader({
           </div>
         </div>
       )}
+
+      <ImageCropDialog
+        open={cropSrc !== null}
+        src={cropSrc}
+        aspect={aspectRatio}
+        cropShape={cropShape}
+        title="کراپ تصویر محصول"
+        onCancel={() => settleCrop(null)}
+        onConfirm={async (file) => settleCrop(file)}
+      />
     </div>
   );
 }

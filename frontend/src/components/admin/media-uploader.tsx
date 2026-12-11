@@ -7,15 +7,28 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { adminApi } from "@/lib/admin-api";
 import { getApiErrorMessage } from "@/lib/error-utils";
+import ImageCropDialog from "@/components/admin/image-crop-dialog";
+import { toSameOriginSrc } from "@/lib/image-utils";
 
 interface MediaUploaderProps {
   value?: string;
   onChange: (url: string) => void;
   label?: string;
   helperText?: string;
-  aspectRatio?: "square" | "portrait" | "banner";
+  aspectRatio?: "square" | "portrait" | "banner" | "collection";
   requiredLandscape?: boolean;
+  cropShape?: "rect" | "round";
+  /** Hand the cropped File back instead of uploading it (Django ImageField surfaces). */
+  returnFile?: boolean;
+  onFileReady?: (file: File) => void;
 }
+
+const ASPECT_VALUES = {
+  square: 1,
+  portrait: 3 / 4,
+  banner: 16 / 9,
+  collection: 4 / 3,
+} as const;
 
 interface ImageDimensionMeta {
   width: number;
@@ -31,14 +44,32 @@ export default function MediaUploader({
   helperText,
   aspectRatio = "portrait",
   requiredLandscape,
+  cropShape = "rect",
+  returnFile = false,
+  onFileReady,
 }: MediaUploaderProps) {
   const isBannerMode = aspectRatio === "banner" || requiredLandscape === true;
+  const cropAspect = ASPECT_VALUES[aspectRatio];
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<"upload" | "url">("upload");
   const [urlInput, setUrlInput] = useState(value || "");
   const [imageMeta, setImageMeta] = useState<ImageDimensionMeta | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const objectUrlsRef = useRef<string[]>([]);
+
+  const createObjectUrl = (file: File) => {
+    const url = URL.createObjectURL(file);
+    objectUrlsRef.current.push(url);
+    return url;
+  };
+
+  // Object URLs are page-lifetime allocations; release them with the component.
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
 
   // Helper to inspect image dimensions from either File or URL
   const inspectDimensions = useCallback((src: string | File): Promise<ImageDimensionMeta> => {
@@ -86,39 +117,14 @@ export default function MediaUploader({
     }
   }, [value, inspectDimensions]);
 
-  const handleFileSelect = async (file?: File) => {
-    if (!file) return;
-
-    // Validate type & size (supports iPhone HEIC/HEIF and standard web formats)
-    const isImage = file.type?.startsWith("image/") ||
-      ["jpg", "jpeg", "png", "webp", "heic", "heif"].includes(file.name.split(".").pop()?.toLowerCase() || "");
-    if (!isImage) {
-      toast.error("لطفاً فقط فایل تصویری (JPG, PNG, WEBP یا HEIC آیفون) انتخاب نمایید.");
+  const uploadFile = async (file: File) => {
+    if (returnFile) {
+      onFileReady?.(file);
+      const previewUrl = createObjectUrl(file);
+      onChange(previewUrl);
+      setUrlInput(previewUrl);
+      setImageMeta(null);
       return;
-    }
-    if (file.size > 20 * 1024 * 1024) {
-      toast.error("حجم فایل نباید بیش از ۲۰ مگابایت باشد.");
-      return;
-    }
-
-    // Dimension & orientation inspection
-    try {
-      const meta = await inspectDimensions(file);
-      if (isBannerMode && !meta.isLandscape) {
-        toast.error("تصویر بنر باید افقی (Landscape) باشد. تصاویر عمودی یا مربعی برای بنر مجاز نیستند.");
-        if (fileInputRef.current) fileInputRef.current.value = "";
-        return;
-      }
-
-      if (isBannerMode && (meta.ratio < 1.4 || meta.ratio > 2.3)) {
-        toast.info(
-          `تصویر افقی تایید شد (${meta.width}×${meta.height}). برای بهترین نمایش، نسبت استاندارد ۱۶:۹ پیشنهاد می‌شود.`
-        );
-      }
-
-      setImageMeta(meta);
-    } catch {
-      // If client dimension reading fails, still allow proceed to backend validation
     }
 
     setIsUploading(true);
@@ -153,6 +159,58 @@ export default function MediaUploader({
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
+  };
+
+  const handleFileSelect = async (file?: File) => {
+    if (!file) return;
+
+    // Validate type & size (supports iPhone HEIC/HEIF and standard web formats)
+    const isImage = file.type?.startsWith("image/") ||
+      ["jpg", "jpeg", "png", "webp", "heic", "heif"].includes(file.name.split(".").pop()?.toLowerCase() || "");
+    if (!isImage) {
+      toast.error("لطفاً فقط فایل تصویری (JPG, PNG, WEBP یا HEIC آیفون) انتخاب نمایید.");
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error("حجم فایل نباید بیش از ۲۰ مگابایت باشد.");
+      return;
+    }
+
+    // Browsers cannot draw HEIC into a canvas: upload it untouched rather than block.
+    const extension = file.name.split(".").pop()?.toLowerCase() || "";
+    if (extension === "heic" || extension === "heif" || file.type === "image/heic" || file.type === "image/heif") {
+      toast.info("کراپ برای این فرمت پشتیبانی نمی‌شود؛ تصویر بدون تغییر آپلود شد.");
+      await uploadFile(file);
+      return;
+    }
+
+    // Cropping fixes orientation, so an off-ratio banner is a hint, not a rejection.
+    try {
+      const meta = await inspectDimensions(file);
+      setImageMeta(meta);
+      if (isBannerMode && !meta.isLandscape) {
+        toast.info("این تصویر افقی نیست. با کراپ ۱۶:۹ می‌توانید بخش افقی مورد نظر را انتخاب کنید.");
+      }
+    } catch {
+      // If client dimension reading fails, still allow cropping to proceed
+    }
+
+    setCropSrc(createObjectUrl(file));
+  };
+
+  const closeCrop = () => {
+    setCropSrc(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleCropConfirm = async (file: File) => {
+    await uploadFile(file);
+    closeCrop();
+  };
+
+  const handleCropExisting = () => {
+    if (!value) return;
+    setCropSrc(toSameOriginSrc(value));
   };
 
   const handleUrlChange = async (newUrl: string) => {
@@ -298,6 +356,17 @@ export default function MediaUploader({
                   >
                     تغییر تصویر
                   </Button>
+                  {!returnFile && (
+                    <Button
+                      type="button"
+                      onClick={handleCropExisting}
+                      disabled={isUploading}
+                      variant="outline"
+                      className="h-8 px-3 text-xs border-white/10 bg-white/5 text-white hover:bg-white/10 rounded-xl cursor-pointer"
+                    >
+                      کراپ تصویر
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     onClick={() => {
@@ -413,6 +482,19 @@ export default function MediaUploader({
           )}
         </div>
       )}
+
+      <ImageCropDialog
+        open={cropSrc !== null}
+        src={cropSrc}
+        aspect={cropAspect}
+        cropShape={cropShape}
+        title={cropShape === "round" ? "کراپ تصویر دسته‌بندی" : "کراپ تصویر"}
+        onCancel={() => {
+          closeCrop();
+          toast.info("کراپ لغو شد؛ تغییری ذخیره نشد.");
+        }}
+        onConfirm={handleCropConfirm}
+      />
     </div>
   );
 }
