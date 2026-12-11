@@ -466,7 +466,13 @@ export default function AdminDashboardPage() {
                   size="sm"
                   className="h-9 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-bold flex items-center gap-1.5 shadow-md shadow-amber-400/20 cursor-pointer"
                 >
-                  <Link href={`/admin/products?search=${searchedProduct.insta_id}`}>
+                  <Link
+                    href={
+                      searchedProduct.id
+                        ? `/admin/products?edit=${searchedProduct.id}`
+                        : `/admin/products?search=${searchedProduct.insta_id}`
+                    }
+                  >
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>ویرایش در پنل</span>
                   </Link>

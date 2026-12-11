@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   ShoppingBag,
@@ -120,6 +120,11 @@ export default function AdminProductsPage() {
   // Edit / Create Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
+  const [isOpeningProduct, setIsOpeningProduct] = useState(false);
+  // Deep link (/admin/products?edit=<uuid>): guard against Strict Mode's double mount
+  // and remember the modal was opened from the URL so closing can clean it up.
+  const deepLinkHandledRef = useRef(false);
+  const openedViaDeepLinkRef = useRef(false);
 
   // Form Fields
   const [title, setTitle] = useState("");
@@ -239,8 +244,6 @@ export default function AdminProductsPage() {
   };
 
   useEffect(() => {
-    loadCatalogData();
-
     const handleCatsUpdated = (e: any) => {
       if (e.detail && Array.isArray(e.detail)) {
         setCategories(e.detail);
@@ -412,6 +415,53 @@ export default function AdminProductsPage() {
     }
     setIsModalOpen(true);
   };
+
+  // Deep-link entry point: fetch the single product instead of paging the whole catalogue.
+  const openProductById = async (id: string) => {
+    setIsOpeningProduct(true);
+    try {
+      // Categories only feed the <select>; handleOpenEdit falls back to product.category_id.
+      const [product, cats] = await Promise.all([
+        adminApi.getProduct(id),
+        adminApi.getCategories().catch(() => []),
+      ]);
+      if (Array.isArray(cats) && cats.length > 0) setCategories(cats);
+      handleOpenEdit(product);
+    } catch (err: any) {
+      toast.error(getApiErrorMessage(err, "خطا در باز کردن محصول برای ویرایش"));
+    } finally {
+      setIsOpeningProduct(false);
+      loadCatalogData(); // warm the list behind the modal
+    }
+  };
+
+  const clearEditParam = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("edit");
+    window.history.replaceState({}, "", url.toString());
+  };
+
+  // Runs once on mount: ?edit=<uuid> opens that product directly, ?search=<code> filters the list.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get("edit");
+    const searchCode = params.get("search");
+
+    if (searchCode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location is client-only; this runs once after hydration
+      setSearchQuery(searchCode);
+    }
+
+    if (editId) {
+      // Strict Mode mounts twice; the deep link must fetch the product once.
+      if (deepLinkHandledRef.current) return;
+      deepLinkHandledRef.current = true;
+      openedViaDeepLinkRef.current = true;
+      void openProductById(editId);
+    } else {
+      void loadCatalogData();
+    }
+  }, []);
 
   // Open Dedicated Options & Variants Manager
   const handleOpenVariantManager = async (product: any) => {
@@ -1397,6 +1447,15 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Products Table */}
+      {isOpeningProduct ? (
+        <div
+          className="bg-[#111111] border border-white/10 rounded-3xl py-16 flex items-center justify-center gap-3 text-gray-300 text-xs font-bold"
+          role="status"
+        >
+          <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+          در حال باز کردن محصول...
+        </div>
+      ) : (
       <div className="bg-[#111111] border border-white/10 rounded-3xl overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
@@ -1678,6 +1737,7 @@ export default function AdminProductsPage() {
           </table>
         </div>
       </div>
+      )}
 
       {/* --- Options & Variants Manager Modal --- */}
       <Dialog open={isVariantModalOpen} onOpenChange={setIsVariantModalOpen}>
@@ -2229,6 +2289,10 @@ export default function AdminProductsPage() {
         open={isModalOpen}
         onOpenChange={(open) => {
           if (!open && (isCategoryModalOpen || isSizeGuideModalOpen)) return;
+          if (!open && openedViaDeepLinkRef.current) {
+            openedViaDeepLinkRef.current = false;
+            clearEditParam();
+          }
           setIsModalOpen(open);
         }}
       >
