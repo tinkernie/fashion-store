@@ -1,5 +1,8 @@
+import ipaddress
 import os
+import socket
 import uuid
+from pathlib import Path
 from urllib.parse import urlparse
 
 from django.conf import settings
@@ -10,6 +13,54 @@ from rest_framework import serializers
 
 MAX_BANNER_BYTES = 10 * 1024 * 1024
 ALLOWED_BANNER_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
+REMOTE_TIMEOUT = (5, 10)
+
+
+def _is_valid_image_content(content: bytes) -> bool:
+    """Check image magic bytes instead of trusting a URL or extension."""
+    if not content:
+        return False
+    if content.startswith(b"\xff\xd8\xff"):
+        return True
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return True
+    if content[:6] in (b"GIF87a", b"GIF89a"):
+        return True
+    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return True
+    if len(content) >= 12 and content[4:8] == b"ftyp":
+        brand = content[8:12]
+        if brand in (b"avif", b"avis", b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1"):
+            return True
+    return False
+
+
+def _validate_remote_host(url: str) -> None:
+    """Reject non-HTTPS URLs and hosts that resolve to non-public IPs."""
+    parsed = urlparse(url)
+    if parsed.scheme != "https":
+        raise serializers.ValidationError("Only HTTPS image URLs are allowed.")
+    hostname = parsed.hostname
+    if not hostname:
+        raise serializers.ValidationError("Enter a valid image URL or upload a file.")
+    try:
+        port = parsed.port or 443
+    except ValueError:
+        raise serializers.ValidationError("Enter a valid image URL or upload a file.")
+    try:
+        infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    except (socket.gaierror, OSError):
+        raise serializers.ValidationError("Image URL host could not be resolved.")
+    if not infos:
+        raise serializers.ValidationError("Image URL host could not be resolved.")
+    for _family, _socktype, _proto, _canonname, sockaddr in infos:
+        raw_ip = str(sockaddr[0]).split("%", 1)[0]
+        try:
+            ip = ipaddress.ip_address(raw_ip)
+        except ValueError:
+            raise serializers.ValidationError("Image URL host resolved to an invalid address.")
+        if not ip.is_global:
+            raise serializers.ValidationError("Image URL must point to a public internet host.")
 
 
 def _banner_name_from_url(path: str) -> str:
@@ -36,46 +87,65 @@ def resolve_banner_url(url: str):
 
     media_prefix = getattr(settings, "MEDIA_URL", "/media_libm/")
     if path.startswith(media_prefix):
-        local = os.path.join(
-            str(getattr(settings, "MEDIA_ROOT", "")), path[len(media_prefix):].lstrip("/")
-        )
-        if not os.path.isfile(local):
+        media_root = Path(getattr(settings, "MEDIA_ROOT", "")).resolve()
+        relative = path[len(media_prefix):].lstrip("/")
+        if "\x00" in relative:
+            raise serializers.ValidationError("Enter a valid image URL or upload a file.")
+        try:
+            local = (media_root / relative).resolve()
+            local.relative_to(media_root)
+        except (OSError, ValueError):
+            raise serializers.ValidationError("Image URL is outside the media directory.")
+        if not local.is_file():
             raise serializers.ValidationError("Image URL does not match any stored media file.")
-        if os.path.getsize(local) > MAX_BANNER_BYTES:
+        if local.stat().st_size > MAX_BANNER_BYTES:
             raise serializers.ValidationError("Image file is too large (max 10 MB).")
         try:
-            with open(local, "rb") as fh:
-                content = fh.read()
+            content = local.read_bytes()
         except OSError:
             raise serializers.ValidationError("Image file could not be read.")
         if not content:
             raise serializers.ValidationError("Image file is empty.")
+        if not _is_valid_image_content(content):
+            raise serializers.ValidationError("Stored file is not a valid image.")
         return ContentFile(content, name=_banner_name_from_url(path))
 
-    if parsed.scheme not in ("http", "https"):
-        raise serializers.ValidationError("Enter a valid image URL or upload a file.")
+    _validate_remote_host(url)
     import requests
 
     try:
-        resp = requests.get(url, timeout=10, stream=True)
+        with requests.get(
+            url,
+            timeout=REMOTE_TIMEOUT,
+            stream=True,
+            allow_redirects=False,
+        ) as resp:
+            if resp.status_code != 200:
+                raise serializers.ValidationError("Image URL could not be downloaded.")
+            content_type = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if not content_type.startswith("image/"):
+                raise serializers.ValidationError("URL does not point to an image file.")
+            length = resp.headers.get("Content-Length")
+            if length and length.isdigit() and int(length) > MAX_BANNER_BYTES:
+                raise serializers.ValidationError("Image file is too large (max 10 MB).")
+            chunks = []
+            total = 0
+            for chunk in resp.iter_content(chunk_size=64 * 1024):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > MAX_BANNER_BYTES:
+                    raise serializers.ValidationError("Image file is too large (max 10 MB).")
+                chunks.append(chunk)
+            content = b"".join(chunks)
+    except serializers.ValidationError:
+        raise
     except Exception:
         raise serializers.ValidationError("Image URL could not be downloaded.")
-    if resp.status_code != 200:
-        raise serializers.ValidationError("Image URL could not be downloaded.")
-    content_type = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-    if not content_type.startswith("image/"):
-        raise serializers.ValidationError("URL does not point to an image file.")
-    length = resp.headers.get("Content-Length")
-    if length and length.isdigit() and int(length) > MAX_BANNER_BYTES:
-        raise serializers.ValidationError("Image file is too large (max 10 MB).")
-    try:
-        content = resp.content
-    except Exception:
-        raise serializers.ValidationError("Image URL could not be downloaded.")
-    if len(content) > MAX_BANNER_BYTES:
-        raise serializers.ValidationError("Image file is too large (max 10 MB).")
     if not content:
         raise serializers.ValidationError("Downloaded image is empty.")
+    if not _is_valid_image_content(content):
+        raise serializers.ValidationError("URL does not point to a valid image file.")
     return ContentFile(content, name=_banner_name_from_url(path))
 
 
@@ -135,18 +205,29 @@ class CollectionDetailSerializer(serializers.Serializer):
     def get_products(self, obj):
         if hasattr(obj, "product_links"):
             results = []
-            links = obj.product_links.select_related(
-                "product", "product__category"
-            ).prefetch_related(
-                "product__variants", "product__variants__inventory"
-            ).order_by("position", "id")
+            links = sorted(
+                obj.product_links.all(),
+                key=lambda link: (link.position, str(link.id)),
+            )
+            product_image_map = {}
+            try:
+                from media_libm.selectors import MediaSelector
+
+                product_image_map = MediaSelector.get_main_image_map_for_products(
+                    [link.product for link in links]
+                )
+            except Exception:
+                product_image_map = {}
             for link in links:
                 p = link.product
                 price = "0"
-                if hasattr(p, "variants"):
-                    first_v = p.variants.filter(deleted_at__isnull=True).first()
-                    if first_v:
-                        price = str(first_v.price)
+                variants = [
+                    v for v in p.variants.all()
+                    if getattr(v, "deleted_at", None) is None
+                ]
+                if variants:
+                    first_v = variants[0]
+                    price = str(first_v.price)
                 if price == "0" and p.metadata and "price" in p.metadata:
                     price = str(p.metadata["price"])
                 
@@ -156,13 +237,7 @@ class CollectionDetailSerializer(serializers.Serializer):
                 elif p.metadata and "imageUrl" in p.metadata:
                     image_url = p.metadata["imageUrl"]
                 else:
-                    try:
-                        from media_libm.selectors import MediaSelector
-                        main_img = MediaSelector.get_main_image_for_product(p)
-                        if main_img and main_img.get("url"):
-                            image_url = main_img["url"]
-                    except Exception:
-                        pass
+                    image_url = product_image_map.get(p.id, "")
 
                 category_data = None
                 if getattr(p, "category", None):
@@ -191,7 +266,7 @@ class CollectionDetailSerializer(serializers.Serializer):
 
                 stock_quantity = 0
                 try:
-                    for v in p.variants.all():
+                    for v in variants:
                         if getattr(v, "is_placeholder", False):
                             continue
                         inv = getattr(v, "inventory", None)

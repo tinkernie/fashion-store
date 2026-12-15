@@ -113,6 +113,10 @@ class Order(BaseModel):
     client_reference = models.CharField(
         max_length=64, null=True, blank=True, unique=True
     )
+    # Online checkout retry key, scoped to the authenticated user.
+    idempotency_key = models.CharField(
+        max_length=64, null=True, blank=True, db_index=True
+    )
     # Optional phone typed at the counter for anonymous purchases.
     customer_phone = models.CharField(max_length=15, blank=True, default="")
     order_number = models.CharField(max_length=30, unique=True, editable=False)
@@ -173,6 +177,16 @@ class Order(BaseModel):
     class Meta:
         db_table = "order"
         ordering = ["-placed_at"]
+        indexes = [
+            models.Index(fields=["status", "-placed_at"], name="order_status_placed_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "idempotency_key"],
+                condition=models.Q(idempotency_key__isnull=False),
+                name="uq_order_user_idempotency_key",
+            ),
+        ]
 
     def __str__(self):
         return f"Order {self.order_number} ({self.get_status_display()})"

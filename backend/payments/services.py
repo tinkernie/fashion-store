@@ -8,14 +8,13 @@ from .gateways.registry import GATEWAYS
 from orders.models import Order
 from orders.repositories import OrderRepository
 from .models import Payment
+from .sanitization import sanitize_gateway_payload
 
 class PaymentService:
-    @transaction.atomic
     def initiate_payment(self, user, order_id: str, gateway: str = 'zarinpal', request=None) -> dict:
-        from orders.selectors import OrderSelector
-        # H5/H10: lock order to prevent double payment race
-        # Support lookup by either internal UUID or human-readable order_number
+        # Phase 1: short transaction locks and validates only database state.
         import uuid
+
         is_uuid = False
         try:
             uuid.UUID(str(order_id))
@@ -23,61 +22,76 @@ class PaymentService:
         except (ValueError, AttributeError):
             pass
 
-        try:
-            if is_uuid:
-                order = Order.objects.select_for_update().get(id=str(order_id))
-            else:
-                order = Order.objects.select_for_update().get(order_number=str(order_id))
-        except Order.DoesNotExist:
-            raise BusinessException("Order not found.")
-        if order.user_id != user.id and not user.is_staff:
-            raise BusinessException("Order not found.")
-        if order.status not in [Order.Status.AWAITING_PAYMENT, Order.Status.PENDING]:
-            raise BusinessException("Order cannot be paid in its current status.")
-        if gateway not in GATEWAYS:
-            raise BusinessException(f"Unknown gateway: {gateway}")
+        with transaction.atomic():
+            try:
+                if is_uuid:
+                    order = Order.objects.select_for_update().get(id=str(order_id))
+                else:
+                    order = Order.objects.select_for_update().get(order_number=str(order_id))
+            except Order.DoesNotExist:
+                raise BusinessException("Order not found.", code="order_not_found", status_code=404)
+            if order.user_id != user.id and not user.is_staff:
+                raise BusinessException("Order not found.", code="order_not_found", status_code=404)
+            if order.status not in [Order.Status.AWAITING_PAYMENT, Order.Status.PENDING]:
+                raise BusinessException(
+                    "Order cannot be paid in its current status.",
+                    code="invalid_order_status",
+                    status_code=409,
+                )
+            if gateway not in GATEWAYS:
+                raise BusinessException(f"Unknown gateway: {gateway}")
+            if order.payments.filter(status=Payment.Status.SUCCEEDED).exists():
+                raise BusinessException(
+                    "Order already has a successful payment.",
+                    code="already_paid",
+                    status_code=409,
+                )
+            amount_toman = int(round(float(order.total))) if order.total is not None else 0
+            if amount_toman <= 0:
+                raise BusinessException("Invalid order amount.")
+            payment = PaymentRepository.create_payment(order, user, str(amount_toman), gateway)
+            payment_id = payment.id
+            order_id_value = order.id
 
-        # Check for existing successful payment atomically (locked order)
-        if order.payments.filter(status=Payment.Status.SUCCEEDED).exists():
-            raise BusinessException("Order already has a successful payment.")
-
-        # H10 + Toman integer: amount must be integer Tomans for Shaparak/ZarinPal
-        amount_toman = int(round(float(order.total))) if order.total is not None else 0
-        if amount_toman <= 0:
-            raise BusinessException("Invalid order amount.")
-        # Store as string integer for DecimalField compatibility
-        payment = PaymentRepository.create_payment(order, user, str(amount_toman), gateway)
-        # Gateway payload must be integer
-        # payload = {"amount": amount_toman, ...} handled in gateway
-
-        # Call gateway to initiate transaction
+        # Phase 2: outbound HTTP call happens with no database row locks held.
         gateway_cls = GATEWAYS.get(gateway)
         if not gateway_cls:
             raise BusinessException(f"Unknown gateway: {gateway}")
         gw = gateway_cls()
-        result = gw.create_transaction(payment, order, request=request)
+        try:
+            result = gw.create_transaction(payment, order, request=request)
+        except Exception:
+            with transaction.atomic():
+                failed = Payment.objects.select_for_update().filter(id=payment_id).first()
+                if failed:
+                    failed.status = Payment.Status.FAILED
+                    failed.save(update_fields=["status", "updated_at"])
+            raise
 
-        # Update payment with gateway result inside same transaction
-        update_fields = {
-            'status': result['status'],
-            'gateway_reference': result.get('gateway_reference'),
-            'raw_response': result['raw_response'],
-        }
-        if result.get('authority'):
-            update_fields['authority'] = result['authority']
-        PaymentRepository.update_payment(payment, **update_fields)
+        # Phase 3: persist the gateway result in a second short transaction.
+        with transaction.atomic():
+            payment = Payment.objects.select_for_update().get(id=payment_id)
+            order = Order.objects.select_for_update().get(id=order_id_value)
+            update_fields = {
+                'status': result['status'],
+                'gateway_reference': result.get('gateway_reference'),
+                'raw_response': sanitize_gateway_payload(result['raw_response']),
+            }
+            if result.get('authority'):
+                update_fields['authority'] = result['authority']
+            PaymentRepository.update_payment(payment, **update_fields)
 
-        if result['status'] == Payment.Status.SUCCEEDED:
-            # Transition order to PAID inside same atomic
-            from orders.services import OrderService
-            # Use same transaction - transition_status has its own atomic (nested savepoint)
-            order_service = OrderService()
-            order_service.transition_status(str(order.id), Order.Status.PAID, note='Payment succeeded')
-            # Link payment to order - refresh order
-            order.refresh_from_db()
-            order.payment = payment
-            order.save(update_fields=["payment", "updated_at"])
-            payment.refresh_from_db()
+            if result['status'] == Payment.Status.SUCCEEDED:
+                from orders.services import OrderService
+
+                order_service = OrderService()
+                order_service.transition_status(
+                    str(order.id), Order.Status.PAID, note='Payment succeeded'
+                )
+                order.refresh_from_db()
+                order.payment = payment
+                order.save(update_fields=["payment", "updated_at"])
+                payment.refresh_from_db()
 
         return self._serialize_payment(payment)
 
@@ -107,7 +121,11 @@ class PaymentService:
         if payment is None:
             payment = Payment.objects.select_for_update().filter(gateway_reference=result['gateway_reference']).first()
         if not payment:
-            raise BusinessException("Payment not found for this reference.")
+            raise BusinessException(
+                "Payment not found for this reference.",
+                code="payment_not_found",
+                status_code=404,
+            )
 
         # H10: fix inverted logic - check before update, idempotent handling
         was_succeeded = payment.status == Payment.Status.SUCCEEDED
@@ -115,8 +133,8 @@ class PaymentService:
 
         update_fields = {
             'status': result['status'],
-            'raw_response': result['raw_response'],
-            'callback_data': request_data,
+            'raw_response': sanitize_gateway_payload(result['raw_response']),
+            'callback_data': sanitize_gateway_payload(request_data),
         }
         if result.get('gateway_reference'):
             update_fields['gateway_reference'] = result['gateway_reference']

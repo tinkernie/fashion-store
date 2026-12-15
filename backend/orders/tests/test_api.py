@@ -19,7 +19,7 @@ class TestUserEndpoints:
         client.force_authenticate(user=user)
         resp = client.get("/api/orders/")
         assert resp.status_code == 200
-        assert len(resp.data) == 1
+        assert len(resp.data["results"]) == 1
 
     def test_checkout_empty_cart_fails(self):
         user = User.objects.create_user("09121111111", "pass")
@@ -71,8 +71,8 @@ class TestAdminEndpoints:
         client.force_authenticate(user=admin)
         resp = client.get("/api/admin/orders/")
         assert resp.status_code == 200
-        assert len(resp.data) >= 1
-        found = next((o for o in resp.data if o["id"] == str(order.id)), None)
+        assert len(resp.data["results"]) >= 1
+        found = next((o for o in resp.data["results"] if o["id"] == str(order.id)), None)
         assert found is not None
         assert found["customer_name"] == "علی رضایی"
         assert found["customer_phone"] == "09351234567"

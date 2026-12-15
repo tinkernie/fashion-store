@@ -259,7 +259,7 @@ class TestPosInvoiceCompletion:
         )
         listing = client.get("/api/admin/orders/")
         assert listing.status_code == 200
-        found = next(o for o in listing.data if o["id"] == sale["id"])
+        found = next(o for o in listing.data["results"] if o["id"] == sale["id"])
         assert found["channel"] == "pos"
         assert found["customer_phone"] == "09121234567"
         assert found["customer_name"] == "مشتری حضوری"

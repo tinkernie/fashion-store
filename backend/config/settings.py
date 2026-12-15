@@ -42,6 +42,7 @@ if not _SECRET_KEY and not DEBUG:
         "Set it in the server-side .env, e.g. openssl rand -base64 60."
     )
 SECRET_KEY = _SECRET_KEY or "dev-only-insecure-key"
+SECRET_KEY_FALLBACKS = _env_list("SECRET_KEY_FALLBACKS")
 
 _HOSTS = _env_list("ALLOWED_HOSTS")
 if not _HOSTS and not DEBUG:
@@ -58,6 +59,12 @@ CORS_ALLOWED_ORIGINS = _env_list(
     "CORS_ALLOWED_ORIGINS",
     "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001",
 )
+
+# CORS safety: credentialed wildcard CORS is never valid.
+if CORS_ALLOW_ALL_ORIGINS and CORS_ALLOW_CREDENTIALS:
+    raise ImproperlyConfigured(
+        "CORS_ALLOW_ALL_ORIGINS cannot be True while CORS_ALLOW_CREDENTIALS is True."
+    )
 
 # Security flags - production values arrive via .env (see .env.example)
 SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", False)
@@ -121,6 +128,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "core.middleware.SecurityHeadersMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -161,7 +169,17 @@ else:
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
             "CONN_MAX_AGE": int(os.environ.get("POSTGRES_CONN_MAX_AGE", "60")),
             "CONN_HEALTH_CHECKS": True,
-            "OPTIONS": {"options": "-c timezone=UTC"},
+            "OPTIONS": {
+                "options": (
+                    "-c timezone=UTC -c statement_timeout="
+                    + str(int(os.environ.get("DB_STATEMENT_TIMEOUT_MS", "15000")))
+                ),
+                **(
+                    {"sslmode": os.environ["DB_SSLMODE"]}
+                    if os.environ.get("DB_SSLMODE")
+                    else {}
+                ),
+            },
             "TEST": {"NAME": os.environ.get("POSTGRES_TEST_DB", "test_luxe_db")},
         }
     }
@@ -172,11 +190,20 @@ AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
 # JWT - long-lived for OTP (2-day browser-close survival via 30d refresh)
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
+    "CHECK_REVOKE_TOKEN": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# Password hashing: Argon2 first, PBKDF2 kept for existing hashes.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
 
 # DRF
 REST_FRAMEWORK = {
@@ -223,6 +250,7 @@ REST_FRAMEWORK.update({
         "auth": "30/minute",
         "payment": "60/minute",
         "payment_callback": "120/minute",
+        "payment_callback_authority": "10/minute",
         "analytics": "120/minute",
     },
 })
@@ -230,10 +258,15 @@ REST_FRAMEWORK.update({
 # --- Payments / Zarinpal PG v4 ---
 # Sandbox host is safe for development; set ZARINPAL_SANDBOX=false on the server.
 ZARINPAL_MERCHANT_ID = os.environ.get("ZARINPAL_MERCHANT_ID", "")
-ZARINPAL_SANDBOX = os.environ.get("ZARINPAL_SANDBOX", "True").lower() in ("true", "1", "yes")
+ZARINPAL_SANDBOX = os.environ.get(
+    "ZARINPAL_SANDBOX", "True" if DEBUG else "False"
+).lower() in ("true", "1", "yes")
 ZARINPAL_CURRENCY = os.environ.get("ZARINPAL_CURRENCY", "IRT")
 # Frontend route the browser lands on after the gateway return (backend 302).
 ZARINPAL_RETURN_PATH = os.environ.get("ZARINPAL_RETURN_PATH", "/payment-result")
+PAYMENT_CALLBACK_AUTHORITY_RATE = int(os.environ.get("PAYMENT_CALLBACK_AUTHORITY_RATE", "10"))
+CIRCUIT_BREAKER_FAILURE_THRESHOLD = int(os.environ.get("CIRCUIT_BREAKER_FAILURE_THRESHOLD", "5"))
+CIRCUIT_BREAKER_RECOVERY_SECONDS = int(os.environ.get("CIRCUIT_BREAKER_RECOVERY_SECONDS", "60"))
 
 
 
@@ -260,6 +293,11 @@ CACHES = {
         "KEY_PREFIX": "luxe",
         "TIMEOUT": 3600,  # 1h default for related/filters
     }
+}
+# Throttling uses a non-swallowing alias so Redis errors fail closed.
+CACHES["throttle"] = {
+    **CACHES["default"],
+    "OPTIONS": {**CACHES["default"]["OPTIONS"], "IGNORE_EXCEPTIONS": False},
 }
 # Sessions via cache (faster than DB, shared across workers)
 SESSION_ENGINE = "django.contrib.sessions.backends.cache"
@@ -333,10 +371,13 @@ SECURE_BROWSER_XSS_FILTER = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
 # Preload only makes sense while HSTS itself is live (see SECURE_HSTS_SECONDS).
 SECURE_HSTS_PRELOAD = _env_bool("SECURE_HSTS_PRELOAD", SECURE_HSTS_SECONDS > 0)
+SECURE_REFERRER_POLICY = "same-origin"
+DEFAULT_CHARSET = "utf-8"
 from corsheaders.defaults import default_headers
 
 CORS_ALLOW_HEADERS = list(default_headers) + [
     "x-cart-session-key",
+    "idempotency-key",
 ]
 
 # Internationalization
@@ -360,6 +401,10 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Cache headers for product/category APIs (CDN friendly)
 CACHE_MIDDLEWARE_SECONDS = 300
+import logging as _logging
+
+_settings_logger = _logging.getLogger(__name__)
+
 # Observability - Sentry (optional, set SENTRY_DSN env to enable)
 SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
 if SENTRY_DSN:
@@ -368,22 +413,36 @@ if SENTRY_DSN:
         from sentry_sdk.integrations.django import DjangoIntegration
         sentry_sdk.init(dsn=SENTRY_DSN, integrations=[DjangoIntegration()], traces_sample_rate=0.1, send_default_pii=False)
     except Exception:
-        pass
+        _settings_logger.warning("Sentry initialization failed", exc_info=True)
+elif not DEBUG:
+    _settings_logger.warning("SENTRY_DSN is empty while DEBUG=False; error monitoring is disabled")
 
+_HANDLER_FORMATTER = "simple" if DEBUG else "json"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "request_id": {"()": "core.middleware.RequestIDFilter"},
+    },
     "formatters": {
-        "json": {"format": '{"time":"%(asctime)s","level":"%(levelname)s","name":"%(name)s","msg":%(message)s}', "class": "logging.Formatter"},
-        "simple": {"format": "%(levelname)s %(name)s %(message)s"},
+        "json": {"()": "core.logging.JSONFormatter"},
+        "simple": {"format": "%(levelname)s %(name)s %(request_id)s %(message)s"},
     },
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "simple"},
-        "access": {"class": "logging.StreamHandler", "formatter": "simple"},
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": _HANDLER_FORMATTER,
+            "filters": ["request_id"],
+        },
+        "access": {
+            "class": "logging.StreamHandler",
+            "formatter": _HANDLER_FORMATTER,
+            "filters": ["request_id"],
+        },
     },
     "loggers": {
         "audit": {"handlers": ["console"], "level": "INFO", "propagate": False},
-        "access": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "access": {"handlers": ["access"], "level": "INFO", "propagate": False},
         "django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False},
         "celery": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
@@ -393,13 +452,14 @@ LOGGING = {
 # Media persistence: local disk in dev, S3 when USE_S3=True (redeploys wipe local disk)
 USE_S3 = os.environ.get("USE_S3", "False").lower() in ("true", "1", "yes")
 if USE_S3:
-    DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
+    STORAGES["default"] = {"BACKEND": "storages.backends.s3boto3.S3Boto3Storage"}
     AWS_ACCESS_KEY_ID = os.environ["AWS_ACCESS_KEY_ID"]
     AWS_SECRET_ACCESS_KEY = os.environ["AWS_SECRET_ACCESS_KEY"]
     AWS_STORAGE_BUCKET_NAME = os.environ["AWS_STORAGE_BUCKET_NAME"]
     AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "us-east-1")
     AWS_S3_FILE_OVERWRITE = False
-    AWS_DEFAULT_ACL = "public-read"
+    # Default ACL stays private/bucket-controlled; no public-read default.
+    AWS_DEFAULT_ACL = os.environ.get("AWS_DEFAULT_ACL") or None
     AWS_S3_CUSTOM_DOMAIN = os.environ.get("AWS_S3_CUSTOM_DOMAIN", "") or None
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@luxe.com")
@@ -448,6 +508,9 @@ OTP_LENGTH = int(os.environ.get("OTP_LENGTH", "5"))
 OTP_EXPIRY_SECONDS = int(os.environ.get("OTP_EXPIRY_SECONDS", "360"))
 OTP_RESEND_SECONDS = int(os.environ.get("OTP_RESEND_SECONDS", "120"))
 OTP_MAX_ATTEMPTS = int(os.environ.get("OTP_MAX_ATTEMPTS", "5"))
+# Per-account password login lockout (cache-backed, independent of IP throttle).
+LOGIN_MAX_FAILED_ATTEMPTS = int(os.environ.get("LOGIN_MAX_FAILED_ATTEMPTS", "5"))
+LOGIN_LOCKOUT_SECONDS = int(os.environ.get("LOGIN_LOCKOUT_SECONDS", "900"))
 # Admin quick user creation: shared initial password for in-person customers.
 # Override in .env if the owner ever wants a different initial password.
 QUICK_CREATE_PASSWORD = os.environ.get("QUICK_CREATE_PASSWORD", "12345")
@@ -463,6 +526,26 @@ if not DEBUG and FRONTEND_URL.startswith("http://"):
     import warnings
 
     warnings.warn("FRONTEND_URL should use https:// in production", RuntimeWarning)
+
+# Fail closed in production for insecure host/TLS configuration unless explicitly
+# overridden for a controlled environment (ALLOW_INSECURE_PRODUCTION=True).
+ALLOW_INSECURE_PRODUCTION = _env_bool("ALLOW_INSECURE_PRODUCTION", False)
+if not DEBUG and not ALLOW_INSECURE_PRODUCTION:
+    _production_errors = []
+    if "*" in ALLOWED_HOSTS:
+        _production_errors.append("ALLOWED_HOSTS must not contain '*'")
+    if not SECURE_SSL_REDIRECT:
+        _production_errors.append("SECURE_SSL_REDIRECT must be True")
+    if SECURE_HSTS_SECONDS <= 0:
+        _production_errors.append("SECURE_HSTS_SECONDS must be greater than 0")
+    if not SESSION_COOKIE_SECURE:
+        _production_errors.append("SESSION_COOKIE_SECURE must be True")
+    if not CSRF_COOKIE_SECURE:
+        _production_errors.append("CSRF_COOKIE_SECURE must be True")
+    if _production_errors:
+        raise ImproperlyConfigured(
+            "Insecure production configuration: " + "; ".join(_production_errors)
+        )
 
 TEMPLATES = [
     {

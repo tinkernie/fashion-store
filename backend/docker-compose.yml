@@ -2,10 +2,11 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    stop_grace_period: 30s
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-luxe_db}
       POSTGRES_USER: ${POSTGRES_USER:-luxe_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -19,13 +20,17 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
-    ports:
-      - "6379:6379"
+    stop_grace_period: 30s
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    command: >
+      sh -c 'redis-server --appendonly yes --maxmemory 256mb
+      --maxmemory-policy allkeys-lru --requirepass "$$REDIS_PASSWORD"'
+    # Internal service network only. Do not publish Redis to the host.
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -35,13 +40,19 @@ services:
   backend:
     build: .
     restart: unless-stopped
-    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3
+    stop_grace_period: 30s
+    command: >
+      gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3
+      --timeout 30 --graceful-timeout 30 --max-requests 1000
+      --max-requests-jitter 100
     env_file:
       - .env
     environment:
       POSTGRES_HOST: postgres
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CACHE_REDIS_URL: redis://redis:6379/1
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      CACHE_REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/1
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/1
     ports:
       - "8000:8000"
     depends_on:
@@ -53,13 +64,16 @@ services:
   worker:
     build: .
     restart: unless-stopped
+    stop_grace_period: 30s
     command: celery -A config worker -l info -Q default,sms,inventory,media
     env_file:
       - .env
     environment:
       POSTGRES_HOST: postgres
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CACHE_REDIS_URL: redis://redis:6379/1
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      CACHE_REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/1
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/1
     depends_on:
       postgres:
         condition: service_healthy
@@ -69,13 +83,16 @@ services:
   beat:
     build: .
     restart: unless-stopped
+    stop_grace_period: 30s
     command: celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
     env_file:
       - .env
     environment:
       POSTGRES_HOST: postgres
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CACHE_REDIS_URL: redis://redis:6379/1
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      CACHE_REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/1
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/1
     depends_on:
       postgres:
         condition: service_healthy
@@ -85,11 +102,12 @@ services:
   flower:
     build: .
     restart: unless-stopped
+    stop_grace_period: 30s
     command: celery -A config flower --port=5555
     env_file:
       - .env
     environment:
-      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
     ports:
       - "127.0.0.1:5555:5555"
     depends_on:

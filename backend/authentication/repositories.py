@@ -50,9 +50,11 @@ class OtpRepository:
         from .models import OtpCode
 
         expires_at = timezone.now() + timedelta(seconds=settings.OTP_EXPIRY_SECONDS)
+        salt = OtpCode.generate_salt()
         return OtpCode.objects.create(
             phone_number=phone_number,
-            code_hash=OtpCode.hash_code(raw_code),
+            code_hash=OtpCode.hash_code(raw_code, salt),
+            salt=salt,
             purpose=purpose,
             expires_at=expires_at,
             max_attempts=settings.OTP_MAX_ATTEMPTS,

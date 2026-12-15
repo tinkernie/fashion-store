@@ -48,9 +48,25 @@ class AdminAnalyticsViewSet(viewsets.GenericViewSet):
         )
         return Response(result)
 
+    @staticmethod
+    def _parse_limit(request, default, maximum):
+        raw = request.query_params.get('limit', default)
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            return None
+        if value < 1:
+            return None
+        return min(value, maximum)
+
     @action(detail=False, methods=['get'])
     def popular_products(self, request):
-        limit = int(request.query_params.get('limit', 10))
+        limit = self._parse_limit(request, 10, 100)
+        if limit is None:
+            return Response(
+                {"detail": "limit must be a positive integer."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         result = self.service.get_popular_products(limit)
         return Response(result)
 
@@ -63,6 +79,11 @@ class AdminAnalyticsViewSet(viewsets.GenericViewSet):
     def events(self, request):
         type_filter = request.query_params.get('type')
         user_id = request.query_params.get('user_id')
-        limit = int(request.query_params.get('limit', 100))
+        limit = self._parse_limit(request, 100, 500)
+        if limit is None:
+            return Response(
+                {"detail": "limit must be a positive integer."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         result = self.service.get_recent_events(type=type_filter, user_id=user_id, limit=limit)
         return Response(result)

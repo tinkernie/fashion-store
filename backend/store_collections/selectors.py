@@ -4,6 +4,20 @@ from django.db import models
 from .models import Collection, CollectionProduct
 
 
+def _product_links_prefetch():
+    from variants.models import Variant
+
+    link_qs = (
+        CollectionProduct.objects.select_related("product", "product__category")
+        .prefetch_related(
+            Prefetch("product__variants", queryset=Variant.objects.filter(deleted_at__isnull=True)),
+            "product__variants__inventory",
+        )
+        .order_by("position", "id")
+    )
+    return Prefetch("product_links", queryset=link_qs)
+
+
 class CollectionSelector:
     @staticmethod
     def get_visible_collections() -> list[Collection]:
@@ -20,7 +34,7 @@ class CollectionSelector:
                 | models.Q(published_until__gte=now)
             )
             .order_by("-priority", "-created_at")
-            .prefetch_related("product_links__product")
+            .prefetch_related(_product_links_prefetch())
         )
 
     @staticmethod
@@ -39,7 +53,7 @@ class CollectionSelector:
                 models.Q(published_until__isnull=True)
                 | models.Q(published_until__gte=now)
             )
-            .prefetch_related("product_links__product")
+            .prefetch_related(_product_links_prefetch())
             .first()
         )
 
@@ -47,7 +61,7 @@ class CollectionSelector:
     def get_collection_by_id(collection_id) -> Collection or None:
         return (
             Collection.objects.filter(id=collection_id)
-            .prefetch_related("product_links__product")
+            .prefetch_related(_product_links_prefetch())
             .first()
         )
 
@@ -55,5 +69,5 @@ class CollectionSelector:
     def get_all_collections_admin() -> list[Collection]:
         return (
             Collection.objects.filter(deleted_at__isnull=True)
-            .prefetch_related("product_links__product")
+            .prefetch_related(_product_links_prefetch())
         )

@@ -1,5 +1,6 @@
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.base import ContentFile
+from django.db import transaction
 from .repositories import MediaRepository
 from .selectors import MediaSelector
 from .tasks import generate_thumbnails
@@ -33,9 +34,10 @@ class MediaService:
             caption=caption,
             position=position,
         )
-        # If image, trigger async thumbnail generation
+        # If image, trigger async thumbnail generation after DB commit.
         if media_type == 'image':
-            generate_thumbnails.delay(str(media.id))
+            media_id = str(media.id)
+            transaction.on_commit(lambda: generate_thumbnails.delay(media_id))
         return self._serialize(media)
 
     def update_media(self, media_id: str, data: dict) -> dict:
@@ -60,6 +62,34 @@ class MediaService:
             if media and media.content_type == content_type and media.object_id == obj.id:
                 MediaRepository.update_media(media, position=position)
         return {"message": "Media reordered."}
+
+    @staticmethod
+    def _sniff_signature(file):
+        """Return the detected media family from the file magic bytes."""
+        try:
+            file.seek(0)
+            header = file.read(32)
+            file.seek(0)
+        except Exception:
+            return None
+        if not header:
+            return None
+        if header.startswith(b"\xff\xd8\xff"):
+            return "jpeg"
+        if header.startswith(b"\x89PNG\r\n\x1a\n"):
+            return "png"
+        if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+            return "webp"
+        if len(header) >= 8 and header[4:8] == b"ftyp":
+            brand = header[8:12] if len(header) >= 12 else b""
+            if brand in (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"heif"):
+                return "heif"
+            if brand in (b"avif", b"avis"):
+                return "avif"
+            return "mp4"
+        if header.startswith(b"\x1a\x45\xdf\xa3"):
+            return "webm"
+        return None
 
     def _validate_file(self, file, media_type):
         import os
@@ -86,6 +116,25 @@ class MediaService:
             raise BusinessException(f"Unsupported video format. Allowed: {', '.join(self.ALLOWED_VIDEO_EXTENSIONS)}")
         if file.size > self.MAX_FILE_SIZE_MB * 1024 * 1024:
             raise BusinessException(f"File too large. Maximum size: {self.MAX_FILE_SIZE_MB}MB")
+
+        signature = self._sniff_signature(file)
+        image_map = {
+            "jpg": "jpeg",
+            "jpeg": "jpeg",
+            "png": "png",
+            "webp": "webp",
+            "heic": "heif",
+            "heif": "heif",
+        }
+        if media_type == 'image':
+            expected = image_map.get(ext)
+            if expected != signature:
+                raise BusinessException("File content does not match its image format.")
+        elif media_type == 'video':
+            if ext == 'mp4' and signature != 'mp4':
+                raise BusinessException("File content does not match its video format.")
+            if ext == 'webm' and signature != 'webm':
+                raise BusinessException("File content does not match its video format.")
 
     def _serialize(self, media) -> dict:
         return {

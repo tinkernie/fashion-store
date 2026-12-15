@@ -39,3 +39,55 @@ class MediaSelector:
                 'thumbnail': first.metadata.get('thumbnail'),
             }
         return None
+
+    @staticmethod
+    def get_main_image_map_for_products(products) -> dict:
+        """Bulk variant of get_main_image_for_product: product_id -> image URL."""
+        from products.models import Product
+
+        products = list(products)
+        if not products:
+            return {}
+        product_ids = [p.id for p in products if getattr(p, "id", None)]
+        if not product_ids:
+            return {}
+
+        first_options = {}
+        for option in (
+            ProductOption.objects.filter(
+                product_id__in=product_ids, deleted_at__isnull=True
+            )
+            .order_by("display_order", "id")
+            .only("id", "product_id")
+        ):
+            first_options.setdefault(option.product_id, option)
+
+        image_map = {}
+        option_ids = [opt.id for opt in first_options.values()]
+        if option_ids:
+            option_ct = ContentType.objects.get_for_model(ProductOption)
+            option_media = Media.objects.filter(
+                content_type=option_ct,
+                object_id__in=option_ids,
+                deleted_at__isnull=True,
+            ).order_by("position")
+            media_by_option = {}
+            for media in option_media:
+                media_by_option.setdefault(media.object_id, media)
+            for product_id, option in first_options.items():
+                media = media_by_option.get(option.id)
+                if media and media.file:
+                    image_map[product_id] = media.file.url
+
+        missing = [pid for pid in product_ids if pid not in image_map]
+        if missing:
+            product_ct = ContentType.objects.get_for_model(Product)
+            product_media = Media.objects.filter(
+                content_type=product_ct,
+                object_id__in=missing,
+                deleted_at__isnull=True,
+            ).order_by("position")
+            for media in product_media:
+                if media.object_id not in image_map and media.file:
+                    image_map[media.object_id] = media.file.url
+        return image_map

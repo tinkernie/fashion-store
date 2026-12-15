@@ -2,7 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework.throttling import ScopedRateThrottle
+from core.throttling import FailClosedScopedRateThrottle as ScopedRateThrottle
 from rest_framework.views import APIView
 from django.conf import settings
 from django.http import HttpResponseRedirect
@@ -10,6 +10,33 @@ from urllib.parse import urlencode
 from common.exceptions import BusinessException
 from .services import PaymentService
 from .serializers import InitiatePaymentSerializer
+
+
+def _callback_authority(data) -> str:
+    lowered = {str(k).lower(): v for k, v in dict(data or {}).items()}
+    return str(lowered.get("authority") or lowered.get("aauthority") or "unknown")[:128]
+
+
+def _enforce_authority_rate_limit(gateway: str, data) -> None:
+    from django.core.cache import cache
+
+    authority = _callback_authority(data)
+    limit = int(getattr(settings, "PAYMENT_CALLBACK_AUTHORITY_RATE", 10))
+    key = f"payment:callback:{gateway}:{authority}"
+    try:
+        attempts = int(cache.get(key, 0) or 0)
+        if attempts >= limit:
+            raise BusinessException(
+                "Too many payment callback attempts. Try again later.",
+                code="callback_rate_limited",
+                status_code=429,
+            )
+        cache.set(key, attempts + 1, 60)
+    except BusinessException:
+        raise
+    except Exception:
+        pass
+
 
 class PaymentViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated]
@@ -35,14 +62,22 @@ class CallbackViewSet(viewsets.GenericViewSet):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "payment_callback"
 
-    @action(detail=False, methods=['post'], url_path=r'(?P<gateway>[\w-]+)')
+    @action(detail=False, methods=['get', 'post'], url_path=r'(?P<gateway>[\w-]+)')
     def callback(self, request, gateway=None):
         # H10: gateway allowlist is enforced in service, but also validate path param length
         if gateway and len(gateway) > 30:
             return Response({"detail": "Invalid gateway"}, status=status.HTTP_400_BAD_REQUEST)
+        data = {**request.query_params.dict(), **dict(request.data or {})}
+        _enforce_authority_rate_limit(gateway, data)
         service = PaymentService()
-        result = service.verify_callback(gateway, request.data)
-        return Response(result)
+        result = service.verify_callback(gateway, data)
+        payment = result.get('payment') or {}
+        # Unauthenticated callers only get the minimum status fields.
+        return Response({
+            'message': 'Callback processed.',
+            'status': payment.get('status'),
+            'gateway_reference': payment.get('gateway_reference'),
+        })
 
 
 class PaymentCallbackResultView(APIView):
@@ -68,6 +103,7 @@ class PaymentCallbackResultView(APIView):
             return HttpResponseRedirect(self._redirect_url(status='invalid_gateway'))
         try:
             data = dict(request.query_params.items())
+            _enforce_authority_rate_limit(gateway, data)
             result = PaymentService().verify_callback(gateway, data)
         except BusinessException:
             return HttpResponseRedirect(self._redirect_url(status='error'))

@@ -2,6 +2,9 @@
 import os
 from celery import Celery
 from celery.schedules import crontab
+from celery.signals import before_task_publish, task_postrun, task_prerun
+
+from core.context import get_request_id, reset_request_id, set_request_id
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
@@ -10,6 +13,38 @@ app = Celery("config")
 # e.g. CELERY_BROKER_URL, CELERY_RESULT_BACKEND, CELERY_TASK_ALWAYS_EAGER
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
+
+
+@before_task_publish.connect
+def attach_request_id_to_headers(headers=None, **kwargs):
+    """Carry the HTTP request correlation id into the Celery task message."""
+    if headers is not None:
+        headers["request_id"] = get_request_id()
+
+
+@task_prerun.connect
+def restore_request_id_for_task(task=None, **kwargs):
+    request = getattr(task, "request", None)
+    headers = getattr(request, "headers", None) or {}
+    request_id = headers.get("request_id") if isinstance(headers, dict) else None
+    if not request_id:
+        request_id = getattr(request, "request_id", None) or getattr(
+            request, "correlation_id", None
+        )
+    token = set_request_id(request_id or "-")
+    if task is not None:
+        task._request_id_token = token
+
+
+@task_postrun.connect
+def reset_request_id_for_task(task=None, **kwargs):
+    token = getattr(task, "_request_id_token", None) if task is not None else None
+    if token is not None:
+        try:
+            reset_request_id(token)
+        except Exception:
+            pass
+        task._request_id_token = None
 
 # Beat Schedule — two required periodic tasks (spec):
 # 1) expire_reservations_task / release_expired_reservations — every 5 min

@@ -1,4 +1,5 @@
 import uuid
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -109,3 +110,47 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.phone_number
+
+
+class AuditLog(UUIDPrimaryKeyMixin, models.Model):
+    """Append-only record of admin mutations on sensitive domain models."""
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="audit_logs",
+    )
+    action = models.CharField(max_length=16)
+    model_name = models.CharField(max_length=100, db_index=True)
+    object_id = models.CharField(max_length=64, db_index=True)
+    changes = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = "audit_log"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["model_name", "object_id"], name="audit_model_object_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.action} {self.model_name}#{self.object_id}"
+
+
+class FeatureFlag(models.Model):
+    """Database-backed rollout switch cached by common.feature_flags."""
+
+    key = models.CharField(max_length=100, unique=True)
+    is_enabled = models.BooleanField(default=False)
+    description = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "feature_flag"
+        ordering = ["key"]
+
+    def __str__(self):
+        return f"{self.key}={'on' if self.is_enabled else 'off'}"

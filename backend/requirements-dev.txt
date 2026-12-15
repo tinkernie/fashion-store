@@ -1,0 +1,12 @@
+-r requirements.txt
+
+# Dev/test only
+pytest==8.4.2
+pytest-django==4.11.1
+pytest-mock==3.14.0
+freezegun==1.5.1
+factory-boy==3.3.3
+black==25.11.0
+ruff==0.14.8
+mypy==1.19.1
+pre-commit==4.3.0

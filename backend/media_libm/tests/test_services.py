@@ -9,11 +9,16 @@ from common.exceptions import BusinessException
 
 @pytest.mark.django_db
 class TestMediaService:
-    def test_upload_image(self, mocker):
-        mocker.patch('media_libm.tasks.generate_thumbnails.delay')
+    def test_upload_image(self, monkeypatch):
+        monkeypatch.setattr('media_libm.services.generate_thumbnails.delay', lambda *a, **k: None)
         option = ProductOptionFactory()
         service = MediaService()
-        file = SimpleUploadedFile('test.jpg', b'file_content', content_type='image/jpeg')
+        png = (
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+            b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\xcf"
+            b"\xc0\xf0\x1f\x00\x05\x00\x01\xff\x89\x99=\x1d\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+        file = SimpleUploadedFile('test.png', png, content_type='image/png')
         result = service.upload_media(option, file, 'image', alt_text='Test')
         assert result['media_type'] == 'image'
         assert result['url'] is not None

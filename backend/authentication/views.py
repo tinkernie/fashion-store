@@ -13,7 +13,7 @@ from .serializers import (
     ChangePasswordSerializer,
 )
 
-from rest_framework.throttling import ScopedRateThrottle
+from core.throttling import FailClosedScopedRateThrottle as ScopedRateThrottle
 
 
 class RegisterView(generics.CreateAPIView):

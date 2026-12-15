@@ -2,7 +2,7 @@ from rest_framework import viewsets, status, mixins
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from rest_framework.throttling import ScopedRateThrottle
+from core.throttling import FailClosedScopedRateThrottle as ScopedRateThrottle
 from django.contrib.auth import get_user_model
 from .services import UserService
 from .selectors import UserSelector

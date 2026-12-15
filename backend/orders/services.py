@@ -60,8 +60,15 @@ class OrderService:
     def create_order_from_cart(
         self, user, shipping_address: dict = None, billing_address: dict = None,
         session_key: str = None, address_id: str = None,
-        shipping_method: str = "pishtaz",
+        shipping_method: str = "pishtaz", idempotency_key: str = None,
     ) -> dict:
+        idempotency_key = (idempotency_key or "").strip() or None
+        if idempotency_key:
+            existing = Order.objects.filter(
+                user=user, idempotency_key=idempotency_key
+            ).first()
+            if existing:
+                return self._serialize_order(existing)
         is_pickup = shipping_method == "pickup"
         address = None
         if is_pickup:
@@ -246,6 +253,7 @@ class OrderService:
 
         order_data = {
             "order_number": order_number,
+            "idempotency_key": idempotency_key,
             "status": Order.Status.PENDING,
             "subtotal": subtotal,
             "coupon": coupon,
@@ -329,7 +337,7 @@ class OrderService:
             else:
                 order = Order.objects.select_for_update().get(order_number=order_id)
         except Order.DoesNotExist:
-            raise BusinessException("Order not found.")
+            raise BusinessException("Order not found.", code="order_not_found", status_code=404)
 
         status_alias_map = {
             "processing": Order.Status.PACKING,
@@ -349,7 +357,9 @@ class OrderService:
 
         if not is_admin_bypass and normalized_status not in allowed_next:
             raise BusinessException(
-                f"Cannot transition from {order.status} to {new_status}. Allowed: {allowed_next}"
+                f"Cannot transition from {order.status} to {new_status}. Allowed: {allowed_next}",
+                code="invalid_status_transition",
+                status_code=409,
             )
 
         new_status = normalized_status
@@ -366,6 +376,7 @@ class OrderService:
             order.delivered_at = timezone.now()
 
         old_status = order.status
+        order._audit_actor = actor
         OrderRepository.update_status(order, new_status, note=note)
         order.save(update_fields=["status", "cancelled_at", "paid_at", "shipped_at", "delivered_at", "updated_at"])
 
@@ -391,7 +402,7 @@ class OrderService:
     def get_order_by_number(self, order_number: str, user=None) -> dict:
         order = OrderSelector.get_order_by_id(order_number) or OrderSelector.get_order_by_number(order_number)
         if not order or (user and order.user_id != user.id and not user.is_staff):
-            raise BusinessException("Order not found.")
+            raise BusinessException("Order not found.", code="order_not_found", status_code=404)
         return self._serialize_order(order)
 
     def _release_order_inventory(self, order: Order):
@@ -415,15 +426,37 @@ class OrderService:
 
     def _serialize_order(self, order: Order) -> dict:
         items = []
-        for item in order.items.all():
+        order_items = list(order.items.all())
+        products_needing_media = {}
+        for item in order_items:
             snap = dict(item.product_snapshot) if isinstance(item.product_snapshot, dict) else {}
             if not snap.get("image") or not snap.get("title"):
                 product = None
                 if item.variant and item.variant.product:
                     product = item.variant.product
-                elif item.product_id:
-                    from products.models import Product
-                    product = Product.objects.filter(id=item.product_id).first()
+                elif getattr(item, "product", None):
+                    product = item.product
+                if product is not None:
+                    products_needing_media[product.id] = product
+        image_map = {}
+        if products_needing_media:
+            try:
+                from media_libm.selectors import MediaSelector
+
+                image_map = MediaSelector.get_main_image_map_for_products(
+                    products_needing_media.values()
+                )
+            except Exception:
+                image_map = {}
+
+        for item in order_items:
+            snap = dict(item.product_snapshot) if isinstance(item.product_snapshot, dict) else {}
+            if not snap.get("image") or not snap.get("title"):
+                product = None
+                if item.variant and item.variant.product:
+                    product = item.variant.product
+                elif getattr(item, "product", None):
+                    product = item.product
 
                 if product:
                     if not snap.get("title"):
@@ -433,17 +466,7 @@ class OrderService:
                         if product.metadata and isinstance(product.metadata, dict):
                             img = product.metadata.get("image_url") or product.metadata.get("imageUrl") or product.metadata.get("image") or ""
                         if not img:
-                            try:
-                                from media_libm.selectors import MediaSelector
-                                m = MediaSelector.get_main_image_for_product(product)
-                                if m and isinstance(m, dict) and m.get("url"):
-                                    img = m["url"]
-                                if not img:
-                                    media = MediaSelector.get_media_for_object(product)
-                                    if media:
-                                        img = media[0].file.url
-                            except Exception:
-                                pass
+                            img = image_map.get(product.id, "")
                         snap["image"] = img
 
             items.append(
@@ -458,7 +481,12 @@ class OrderService:
 
         payments_data = []
         try:
-            for p in order.payments.all().order_by("-created_at"):
+            payments = sorted(
+                order.payments.all(),
+                key=lambda p: p.created_at,
+                reverse=True,
+            )
+            for p in payments:
                 payments_data.append(
                     {
                         "id": str(p.id),

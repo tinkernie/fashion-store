@@ -81,6 +81,8 @@ class AdminMediaViewSet(viewsets.GenericViewSet):
         try:
             ct = ContentType.objects.get(model=content_type)
             model_class = ct.model_class()
+            if model_class is None:
+                raise ContentType.DoesNotExist
             obj = model_class.objects.filter(id=object_id).first()
         except ContentType.DoesNotExist:
             return Response({"detail": "Invalid content_type."}, status=status.HTTP_400_BAD_REQUEST)
@@ -117,8 +119,17 @@ class AdminMediaViewSet(viewsets.GenericViewSet):
         object_id = request.data.get('object_id')
         if not content_type or not object_id:
             return Response({"detail": "content_type and object_id required."}, status=status.HTTP_400_BAD_REQUEST)
-        ct = ContentType.objects.get(model=content_type)
-        obj = ct.model_class().objects.filter(id=object_id).first()
+        try:
+            ct = ContentType.objects.get(model=content_type)
+            model_class = ct.model_class()
+            if model_class is None:
+                raise ContentType.DoesNotExist
+            obj = model_class.objects.filter(id=object_id).first()
+        except ContentType.DoesNotExist:
+            return Response(
+                {"detail": "Invalid content_type."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         if not obj:
             return Response({"detail": "Object not found."}, status=status.HTTP_404_NOT_FOUND)
         result = self.service.reorder_media(obj, serializer.validated_data['ordered_ids'])

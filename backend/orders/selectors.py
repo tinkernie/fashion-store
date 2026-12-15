@@ -7,7 +7,17 @@ class OrderSelector:
     def get_user_orders(user) -> list[Order]:
         return (
             Order.objects.filter(user=user)
-            .prefetch_related(Prefetch("items", queryset=OrderItem.objects.all()))
+            .select_related("user", "address")
+            .prefetch_related(
+                Prefetch(
+                    "items",
+                    queryset=OrderItem.objects.select_related(
+                        "variant__product", "product"
+                    ),
+                ),
+                "status_history",
+                "payments",
+            )
             .order_by("-placed_at")
         )
 
@@ -19,7 +29,16 @@ class OrderSelector:
         return (
             Order.objects.filter(order_number=order_number)
             .select_related("user", "address")
-            .prefetch_related(Prefetch("items", queryset=OrderItem.objects.all()), "status_history")
+            .prefetch_related(
+                Prefetch(
+                    "items",
+                    queryset=OrderItem.objects.select_related(
+                        "variant__product", "product"
+                    ),
+                ),
+                "status_history",
+                "payments",
+            )
             .first()
         )
 
@@ -40,7 +59,14 @@ class OrderSelector:
                 Order.objects.filter(id=order_id)
                 .select_related("user", "address")
                 .prefetch_related(
-                    Prefetch("items", queryset=OrderItem.objects.all()), "status_history"
+                    Prefetch(
+                        "items",
+                        queryset=OrderItem.objects.select_related(
+                            "variant__product", "product"
+                        ),
+                    ),
+                    "status_history",
+                    "payments",
                 )
                 .first()
             )
@@ -51,7 +77,14 @@ class OrderSelector:
             Order.objects.filter(order_number=order_id)
             .select_related("user", "address")
             .prefetch_related(
-                Prefetch("items", queryset=OrderItem.objects.all()), "status_history"
+                Prefetch(
+                    "items",
+                    queryset=OrderItem.objects.select_related(
+                        "variant__product", "product"
+                    ),
+                ),
+                "status_history",
+                "payments",
             )
             .first()
         )
@@ -60,6 +93,15 @@ class OrderSelector:
     def get_all_orders() -> list[Order]:
         return (
             Order.objects.select_related("user", "address")
-            .prefetch_related(Prefetch("items", queryset=OrderItem.objects.all()))
+            .prefetch_related(
+                Prefetch(
+                    "items",
+                    queryset=OrderItem.objects.select_related(
+                        "variant__product", "product"
+                    ),
+                ),
+                "status_history",
+                "payments",
+            )
             .order_by("-placed_at")
         )

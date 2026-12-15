@@ -3,6 +3,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
+from common.exceptions import BusinessException
 from .services import CartService
 from .serializers import (
     CartAddItemSerializer,
@@ -24,7 +25,22 @@ class CartViewSet(viewsets.GenericViewSet):
             or (request.data.get("session_key") if hasattr(request, "data") and isinstance(request.data, dict) else None)
         )
         if client_key:
-            return str(client_key)
+            raw_key = str(client_key).strip()
+            try:
+                parsed = uuid.UUID(raw_key)
+            except (ValueError, AttributeError, TypeError):
+                raise BusinessException(
+                    "Invalid cart session key.",
+                    code="invalid_cart_session_key",
+                    status_code=400,
+                )
+            if parsed.version != 4 or str(parsed) != raw_key.lower():
+                raise BusinessException(
+                    "Invalid cart session key.",
+                    code="invalid_cart_session_key",
+                    status_code=400,
+                )
+            return str(parsed)
 
         if not request.session.session_key:
             request.session.save()

@@ -152,6 +152,7 @@ class UserService:
             raise BusinessException(
                 "You cannot deactivate your own account.", code="self_deactivate"
             )
+        user._audit_actor = requested_by
         UserRepository.deactivate_user(user)
         return {"message": f"User {user.phone_number} deactivated."}
 
@@ -159,6 +160,7 @@ class UserService:
         user = UserSelector.get_user_by_id(user_id)
         if not user:
             raise BusinessException("User not found.", code="not_found")
+        user._audit_actor = requested_by
         UserRepository.activate_user(user)
         return {"message": f"User {user.phone_number} activated."}
 
@@ -174,6 +176,7 @@ class UserService:
                 "You cannot deactivate your own account.",
                 code="self_deactivate",
             )
+        user._audit_actor = requested_by
         return UserRepository.update_user(user, **update_data)
 
 class AddressService:

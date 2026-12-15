@@ -120,13 +120,70 @@ class AuthService:
         data["message"] = "User registered successfully."
         return data
 
+    @staticmethod
+    def _login_fail_key(phone_number: str) -> str:
+        return f"login:failed:{phone_number}"
+
+    @staticmethod
+    def _login_lock_key(phone_number: str) -> str:
+        return f"login:locked:{phone_number}"
+
+    def _ensure_login_not_locked(self, phone_number: str) -> None:
+        from django.core.cache import cache
+
+        try:
+            if cache.get(self._login_lock_key(phone_number)):
+                raise BusinessException(
+                    "Too many failed login attempts. Try again later.",
+                    code="account_locked",
+                    status_code=429,
+                )
+        except BusinessException:
+            raise
+        except Exception:
+            pass
+
+    def _record_login_failure(self, phone_number: str) -> None:
+        from django.core.cache import cache
+
+        max_attempts = int(getattr(settings, "LOGIN_MAX_FAILED_ATTEMPTS", 5))
+        lockout_seconds = int(getattr(settings, "LOGIN_LOCKOUT_SECONDS", 900))
+        try:
+            key = self._login_fail_key(phone_number)
+            attempts = int(cache.get(key, 0) or 0) + 1
+            if attempts >= max_attempts:
+                cache.set(self._login_lock_key(phone_number), 1, lockout_seconds)
+                cache.delete(key)
+                raise BusinessException(
+                    "Too many failed login attempts. Try again later.",
+                    code="account_locked",
+                    status_code=429,
+                )
+            cache.set(key, attempts, lockout_seconds)
+        except BusinessException:
+            raise
+        except Exception:
+            pass
+
+    def _clear_login_failures(self, phone_number: str) -> None:
+        from django.core.cache import cache
+
+        try:
+            cache.delete(self._login_fail_key(phone_number))
+            cache.delete(self._login_lock_key(phone_number))
+        except Exception:
+            pass
+
     def login_user(self, phone_number: str, password: str) -> dict:
         phone_number = PhoneValidator.validate(phone_number)
+        self._ensure_login_not_locked(phone_number)
         user = UserSelector.get_user_by_phone(phone_number)
         if not user or not user.has_usable_password() or not user.check_password(password):
+            self._record_login_failure(phone_number)
             raise BusinessException("Invalid credentials.", code="invalid_credentials")
         if not user.is_active:
             raise BusinessException("Account is not active.", code="inactive_account")
+        self._clear_login_failures(phone_number)
         return _issue_tokens(user)
 
     # --- OTP passwordless (signup + reset via sms.ir verify) ---

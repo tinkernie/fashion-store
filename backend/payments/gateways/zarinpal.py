@@ -6,7 +6,9 @@ import requests
 from django.conf import settings
 from django.urls import reverse
 from common.exceptions import BusinessException
+from core.circuit_breaker import CircuitBreaker, CircuitBreakerOpen
 from payments.selectors import PaymentSelector
+from payments.sanitization import sanitize_gateway_payload
 
 SANDBOX_HOST = "sandbox.zarinpal.com"
 PRODUCTION_HOST = "payment.zarinpal.com"
@@ -20,6 +22,8 @@ _VERIFIED_CODES = (100, 101)
 
 class ZarinpalGateway:
     """Zarinpal PG v4 gateway (sandbox toggle via settings.ZARINPAL_SANDBOX)."""
+
+    circuit_breaker = CircuitBreaker("zarinpal")
 
     def _api_base(self) -> str:
         host = SANDBOX_HOST if getattr(settings, "ZARINPAL_SANDBOX", True) else PRODUCTION_HOST
@@ -53,14 +57,15 @@ class ZarinpalGateway:
             },
         }
         try:
-            response = requests.post(
+            response = self.circuit_breaker.call(
+                requests.post,
                 f"{base}/pg/v4/payment/request.json",
                 json=payload,
                 timeout=15,
             )
             response.raise_for_status()
             body = response.json()
-        except (requests.RequestException, OSError):
+        except (requests.RequestException, OSError, CircuitBreakerOpen):
             raise BusinessException(
                 "Payment initiation failed. Please try again.",
                 code="zarinpal_unreachable",
@@ -102,7 +107,8 @@ class ZarinpalGateway:
             return {"authority": authority, "gateway_reference": None, "status": "failed", "raw_response": raw}
         base = self._api_base()
         try:
-            response = requests.post(
+            response = self.circuit_breaker.call(
+                requests.post,
                 f"{base}/pg/v4/payment/verify.json",
                 json={
                     "merchant_id": self._merchant_id(),
@@ -113,11 +119,18 @@ class ZarinpalGateway:
             )
             response.raise_for_status()
             body = response.json()
-        except (requests.RequestException, OSError):
+        except (requests.RequestException, OSError, CircuitBreakerOpen):
             raise BusinessException("Payment verification failed. Try again shortly.", code="zarinpal_verify_unreachable")
         data = body.get("data") or {}
         code = data.get("code")
-        raw["verify"] = {"code": code, "ref_id": data.get("ref_id"), "card_pan": data.get("card_pan"), "fee": data.get("fee")}
+        raw["verify"] = sanitize_gateway_payload(
+            {
+                "code": code,
+                "ref_id": data.get("ref_id"),
+                "card_pan": data.get("card_pan"),
+                "fee": data.get("fee"),
+            }
+        )
         succeeded = code in _VERIFIED_CODES
         ref_id = data.get("ref_id")
         return {

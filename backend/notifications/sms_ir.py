@@ -3,10 +3,20 @@ import logging
 import requests
 from django.conf import settings
 
+from core.circuit_breaker import CircuitBreaker, CircuitBreakerOpen
+
 logger = logging.getLogger(__name__)
 
 BASE = "https://api.sms.ir/v1"
 TIMEOUT = 10
+SMS_CIRCUIT = CircuitBreaker("sms_ir")
+
+
+def _post(url, **kwargs):
+    try:
+        return SMS_CIRCUIT.call(requests.post, url, **kwargs)
+    except CircuitBreakerOpen as exc:
+        raise RuntimeError(f"sms.ir circuit open: {exc}") from exc
 
 
 def _headers():
@@ -19,7 +29,7 @@ def _headers():
 
 def send_verify(mobile: str, template_id: int, parameters: list[dict]) -> dict:
     """POST /send/verify - service line, bypasses blacklist. Returns data dict."""
-    resp = requests.post(
+    resp = _post(
         f"{BASE}/send/verify",
         json={"mobile": mobile, "templateId": int(template_id), "parameters": parameters},
         headers=_headers(),
@@ -32,7 +42,7 @@ def send_verify(mobile: str, template_id: int, parameters: list[dict]) -> dict:
 
 
 def send_bulk(line_number, message_text: str, mobiles: list[str]) -> dict:
-    resp = requests.post(
+    resp = _post(
         f"{BASE}/send/bulk",
         json={
             "lineNumber": int(line_number) if str(line_number).isdigit() else line_number,
@@ -49,7 +59,12 @@ def send_bulk(line_number, message_text: str, mobiles: list[str]) -> dict:
 
 
 def get_credit():
-    resp = requests.get(f"{BASE}/credit", headers=_headers(), timeout=TIMEOUT)
+    try:
+        resp = SMS_CIRCUIT.call(
+            requests.get, f"{BASE}/credit", headers=_headers(), timeout=TIMEOUT
+        )
+    except CircuitBreakerOpen as exc:
+        raise RuntimeError(f"sms.ir circuit open: {exc}") from exc
     payload = resp.json() if resp.content else {}
     if resp.status_code != 200 or payload.get("status") != 1:
         raise RuntimeError(f"sms.ir credit failed: {payload}")

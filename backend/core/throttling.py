@@ -17,10 +17,19 @@ present it in ``X-Internal-SSR-Secret`` to be exempt (defense in depth against
 another local process abusing the bypass).
 """
 
+import logging
+import logging
 import secrets
 
 from django.conf import settings
-from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
+from django.core.cache import caches
+from rest_framework.throttling import (
+    AnonRateThrottle,
+    ScopedRateThrottle,
+    UserRateThrottle,
+)
+
+logger = logging.getLogger(__name__)
 
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 LOOPBACK_ADDRESSES = ("127.0.0.1", "::1")
@@ -56,7 +65,30 @@ def is_ssr_exempt_request(request):
     return secrets.compare_digest(provided, secret)
 
 
-class SSRSafeAnonRateThrottle(AnonRateThrottle):
+def get_throttle_cache():
+    """Use the non-swallowing throttle cache alias when it is configured."""
+    try:
+        return caches[getattr(settings, "THROTTLE_CACHE_ALIAS", "throttle")]
+    except Exception:
+        return caches["default"]
+
+
+class FailClosedThrottleMixin:
+    """Deny requests when the throttle backend raises an error."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.cache = get_throttle_cache()
+
+    def allow_request(self, request, view):
+        try:
+            return super().allow_request(request, view)
+        except Exception:
+            logger.exception("Throttle backend error; denying request")
+            return False
+
+
+class SSRSafeAnonRateThrottle(FailClosedThrottleMixin, AnonRateThrottle):
     """``AnonRateThrottle`` that exempts direct loopback safe reads (SSR)."""
 
     def allow_request(self, request, view):
@@ -65,7 +97,7 @@ class SSRSafeAnonRateThrottle(AnonRateThrottle):
         return super().allow_request(request, view)
 
 
-class SSRSafeUserRateThrottle(UserRateThrottle):
+class SSRSafeUserRateThrottle(FailClosedThrottleMixin, UserRateThrottle):
     """``UserRateThrottle`` that never bills anonymous or SSR traffic.
 
     DRF's ``UserRateThrottle.get_cache_key`` falls back to the client IP for
@@ -101,3 +133,7 @@ class CatalogReadAnonRateThrottle(SSRSafeAnonRateThrottle):
     """
 
     scope = "catalog_read"
+
+
+class FailClosedScopedRateThrottle(FailClosedThrottleMixin, ScopedRateThrottle):
+    """Scoped throttle that fails closed when its cache backend is down."""
