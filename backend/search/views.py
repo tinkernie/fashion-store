@@ -35,6 +35,12 @@ class SearchViewSet(viewsets.GenericViewSet):
             filters['exclude_discounted'] = data['exclude_discounted']
         if data.get('has_discount') not in (None, ''):
             filters['has_discount'] = data.get('has_discount')
+        if 'in_stock' in data:
+            filters['in_stock'] = data['in_stock']
+        if data.get('size') not in (None, ''):
+            filters['size'] = data['size']
+        if data.get('code') not in (None, ''):
+            filters['code'] = data['code']
 
         service = SearchService()
         result = service.search(

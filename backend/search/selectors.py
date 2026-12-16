@@ -108,6 +108,62 @@ class SearchSelector:
                         )
                         qs = qs.filter(Q(Exists(matching_variants)))
 
+            # Size filter (top-level ?size=M or ?size=M,L)
+            size = filters.get('size')
+            if size:
+                if isinstance(size, (list, tuple)):
+                    size_values = [str(v).strip() for v in size if str(v).strip()]
+                else:
+                    size_values = [v.strip() for v in str(size).split(',') if v.strip()]
+                if size_values:
+                    value_q = Q()
+                    for val in size_values:
+                        value_q |= Q(variantoption__option_value__value__iexact=val)
+                    name_q = (
+                        Q(variantoption__option__name__iexact='size')
+                        | Q(variantoption__option__name__iexact='سایز')
+                    )
+                    matching_size_variants = Variant.objects.filter(
+                        product=OuterRef('pk'),
+                        status=Variant.Status.PUBLISHED,
+                        deleted_at__isnull=True,
+                        variantoption__option_value__deleted_at__isnull=True,
+                    ).filter(name_q & value_q)
+                    qs = qs.filter(Exists(matching_size_variants))
+
+            # In-stock filter: at least one published variant has stock.
+            if 'in_stock' in filters and filters['in_stock'] is not None:
+                in_stock = filters['in_stock']
+                if isinstance(in_stock, str):
+                    in_stock = in_stock.strip().lower() in ('true', '1', 'yes')
+                in_stock_variants = Variant.objects.filter(
+                    product=OuterRef('pk'),
+                    status=Variant.Status.PUBLISHED,
+                    deleted_at__isnull=True,
+                    inventory__available_quantity__gt=0,
+                    inventory__deleted_at__isnull=True,
+                )
+                has_stock = Exists(in_stock_variants)
+                if in_stock:
+                    qs = qs.filter(has_stock)
+                else:
+                    qs = qs.filter(~has_stock)
+
+            # Code lookup: product insta_id / variant SKU or barcode.
+            code = filters.get('code')
+            if code not in (None, ''):
+                code = str(code).strip()
+                if code:
+                    code_q = (
+                        Q(variants__sku__iexact=code, variants__deleted_at__isnull=True)
+                        | Q(variants__barcode__iexact=code, variants__deleted_at__isnull=True)
+                    )
+                    try:
+                        code_q |= Q(insta_id=int(code))
+                    except (TypeError, ValueError):
+                        pass
+                    qs = qs.filter(code_q).distinct()
+
         # Annotate for price ordering and price range display
         qs = qs.annotate(
             min_price=Min('variants__price',
