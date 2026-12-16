@@ -14,7 +14,7 @@ class CategoryRepository:
 
     @staticmethod
     def update_category(category: Category, **fields) -> Category:
-        allowed = {"name", "slug", "description", "image", "is_active", "parent"}
+        allowed = {"name", "slug", "description", "image", "seo_metadata", "is_active", "parent"}
         for key, value in fields.items():
             if key in allowed:
                 setattr(category, key, value)

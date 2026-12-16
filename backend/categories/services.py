@@ -24,6 +24,7 @@ class CategoryService:
                 slug=slug,
                 description=data.get("description", ""),
                 image=data.get("image", None),
+                seo_metadata=data.get("seo_metadata", {}) or {},
                 is_active=data.get("is_active", True),
                 parent=parent,
             )
@@ -82,11 +83,19 @@ class CategoryService:
         return {"message": f"Category '{category.name}' deactivated."}
 
     def _serialize_category(self, category) -> dict:
+        image = None
+        try:
+            if category.image:
+                image = category.image.url
+        except ValueError:
+            image = None
         return {
             "id": str(category.id),
             "name": category.name,
             "slug": category.slug,
             "description": category.description,
+            "image": image,
+            "seo_metadata": category.seo_metadata or {},
             "is_active": category.is_active,
             "parent_id": str(category.parent_id) if category.parent_id else None,
         }

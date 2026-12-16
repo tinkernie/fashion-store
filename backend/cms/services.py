@@ -181,6 +181,8 @@ class CMSService:
                 "titles": {"fa": "آخرین مقالات", "en": "Latest Posts", "ar": "أحدث المقالات"},
                 "max_items": 4,
             }
+        elif key == "search_chips":
+            return {"items": []}
         return {}
 
     def get_site_content(self, key: str) -> dict:

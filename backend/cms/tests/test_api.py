@@ -1,7 +1,9 @@
 import pytest
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from rest_framework.test import APIClient
 from rest_framework import status
-from django.contrib.auth import get_user_model
+from common.tests.factories import UserFactory
 from .factories import PageFactory, SiteContentFactory
 
 User = get_user_model()
@@ -29,9 +31,10 @@ class TestPublicAPI:
         assert resp.data['homepage']['hero'] == 'Luxury'
 
 
+@pytest.mark.django_db
 class TestAdminAPI:
     def test_create_page_as_admin(self):
-        admin = User.objects.create_superuser('admin@test.com', 'pass')
+        admin = UserFactory(is_staff=True, is_superuser=True)
         client = APIClient()
         client.force_authenticate(user=admin)
         resp = client.post('/api/v1/admin/cms/pages/', {
@@ -40,7 +43,7 @@ class TestAdminAPI:
         assert resp.status_code == 201
 
     def test_update_site_content(self):
-        admin = User.objects.create_superuser('admin@test.com', 'pass')
+        admin = UserFactory(is_staff=True, is_superuser=True)
         SiteContentFactory(key='footer', content={'links': []})
         client = APIClient()
         client.force_authenticate(user=admin)
@@ -49,3 +52,44 @@ class TestAdminAPI:
         }, format='json')
         assert resp.status_code == 200
         assert resp.data['footer']['links'] == ['/about']
+
+    def test_save_search_chips_inside_header_from_frontend(self):
+        cache.delete('cms:site:header')
+        admin = UserFactory(is_staff=True, is_superuser=True)
+        client = APIClient()
+        client.force_authenticate(user=admin)
+        payload = {
+            'logo_text': 'MAVI',
+            'menu_items': [{'label': 'Home'}],
+            'search_chips': {'items': [{'category_id': 'cat-1', 'label': 'Dresses'}]},
+        }
+        resp = client.post('/api/admin/cms/site-content/', {
+            'key': 'header',
+            'content': payload,
+        }, format='json')
+        assert resp.status_code == 201
+
+        cache.delete('cms:site:header')
+        public = APIClient().get('/api/site-content/header/')
+        content = public.data['header']
+        assert content['logo_text'] == 'MAVI'
+        assert content['menu_items'] == [{'label': 'Home'}]
+        assert content['search_chips']['items'][0]['category_id'] == 'cat-1'
+
+    def test_search_chips_key_is_supported_natively(self):
+        cache.delete('cms:site:search_chips')
+        client = APIClient()
+        public = client.get('/api/site-content/search_chips/')
+        assert public.status_code == 200
+        assert public.data['search_chips'] == {'items': []}
+
+        admin = UserFactory(is_staff=True, is_superuser=True)
+        client.force_authenticate(user=admin)
+        resp = client.post('/api/admin/cms/site-content/', {
+            'key': 'search_chips',
+            'content': {'items': [{'category_id': 'cat-2', 'label': 'Shoes'}]},
+        }, format='json')
+        assert resp.status_code == 201
+        cache.delete('cms:site:search_chips')
+        public = APIClient().get('/api/site-content/search_chips/')
+        assert public.data['search_chips']['items'][0]['label'] == 'Shoes'

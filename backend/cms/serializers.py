@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 ALLOWED_BLOCK_TYPES = ("hero", "text", "product_grid", "team", "faq", "banner", "gallery")
 
-ALLOWED_SITE_KEYS = ("homepage", "hero", "header", "footer", "announcement", "discount_section", "homepage_blog_section")
+ALLOWED_SITE_KEYS = ("homepage", "hero", "header", "footer", "announcement", "discount_section", "homepage_blog_section", "search_chips")
 
 
 def validate_page_blocks(content):

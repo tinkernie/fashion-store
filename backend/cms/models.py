@@ -43,13 +43,23 @@ class SiteContent(BaseModel):
     ANNOUNCEMENT = "announcement"
     DISCOUNT_SECTION = "discount_section"
     HOMEPAGE_BLOG_SECTION = "homepage_blog_section"
+    SEARCH_CHIPS = "search_chips"
 
-    ALLOWED_KEYS = (HOMEPAGE, HERO, HEADER, FOOTER, ANNOUNCEMENT, DISCOUNT_SECTION, HOMEPAGE_BLOG_SECTION)
+    ALLOWED_KEYS = (
+        HOMEPAGE,
+        HERO,
+        HEADER,
+        FOOTER,
+        ANNOUNCEMENT,
+        DISCOUNT_SECTION,
+        HOMEPAGE_BLOG_SECTION,
+        SEARCH_CHIPS,
+    )
 
     key = models.CharField(
         max_length=100,
         db_index=True,
-        help_text="One of: homepage, hero, header, footer, announcement, discount_section, homepage_blog_section",
+        help_text="One of: homepage, hero, header, footer, announcement, discount_section, homepage_blog_section, search_chips",
     )
     content = models.JSONField(default=dict, blank=True)
 

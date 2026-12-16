@@ -4,6 +4,7 @@ from rest_framework import status
 from django.contrib.auth import get_user_model
 from .factories import ProductFactory
 from categories.tests.factories import CategoryFactory
+from common.tests.factories import UserFactory
 
 User = get_user_model()
 
@@ -36,6 +37,34 @@ class TestPublicAPI:
         assert resp.status_code == 200
         assert resp.data["title"] == "Nice Jacket"
 
+    def test_has_discount_newest_page_size_contract(self):
+        cat = CategoryFactory(slug="deal-cat")
+        discounted = ProductFactory(
+            category=cat, status="published", discount_percent=20, discount_price=800,
+            metadata={"price": "1000"},
+        )
+        ProductFactory(category=cat, status="published")
+        client = APIClient()
+        resp = client.get("/api/products/", {
+            "has_discount": "true",
+            "ordering": "newest",
+            "page_size": "6",
+        })
+        assert resp.status_code == 200
+        assert len(resp.data["results"]) <= 6
+        ids = [str(p["id"]) for p in resp.data["results"]]
+        assert str(discounted.id) in ids
+
+    def test_pdp_returns_metadata_colors(self):
+        product = ProductFactory(
+            slug="color-swatch-product",
+            status="published",
+            metadata={"colors": [{"name": "زرشکی", "hex": "#800020"}]},
+        )
+        resp = APIClient().get(f"/api/products/{product.slug}/")
+        assert resp.status_code == 200
+        assert resp.data["metadata"]["colors"][0] == {"name": "زرشکی", "hex": "#800020"}
+
 
 @pytest.mark.django_db
 class TestAdminAPI:
@@ -61,6 +90,32 @@ class TestAdminAPI:
             {"title": "Belt", "slug": "belt", "category_id": "some-id"},
         )
         assert resp.status_code == 401
+
+    def test_admin_deep_link_get_and_color_metadata_create(self):
+        admin = UserFactory(is_staff=True, is_superuser=True)
+        cat = CategoryFactory(name="Colors", slug="colors")
+        client = APIClient()
+        client.force_authenticate(user=admin)
+        resp = client.post(
+            "/api/admin/products/",
+            {
+                "title": "Swatch Shirt",
+                "slug": "swatch-shirt",
+                "category_id": str(cat.id),
+                "price": 1000,
+                "discount_percent": 20,
+                "discount_price": 800,
+                "metadata": {"color": "زرشکی", "colors": [{"name": "زرشکی", "hex": "#800020"}]},
+            },
+            format="json",
+        )
+        assert resp.status_code == 201
+        product_id = resp.data["id"]
+        detail = client.get(f"/api/admin/products/{product_id}/")
+        assert detail.status_code == 200
+        assert detail.data["metadata"]["colors"] == [{"name": "زرشکی", "hex": "#800020"}]
+        assert detail.data["discount_percent"] == 20
+        assert int(detail.data["discount_price"]) == 800
 
     def test_patch_product_reorders_images(self):
         admin = User.objects.create_superuser("09122222222", "pass")
