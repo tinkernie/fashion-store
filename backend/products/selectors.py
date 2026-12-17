@@ -1,9 +1,56 @@
 from django.core.cache import cache
 from django.db.models import Q, Prefetch, Avg, Count, Min, Max, Case, When, F, Value, IntegerField, Exists, OuterRef
-from .models import Product, RelatedProduct
+from .models import Product, ProductSetItem, RelatedProduct
+
+
+def set_items_prefetch():
+    """Prefetch for ProductSetItem rows with public linked-product data.
+
+    Filters public visibility and prefetches images, published variants,
+    inventory and option rows so serialization causes no N+1 queries.
+    """
+    from variants.models import Variant, VariantOption
+    from .models import ProductImage
+
+    variant_qs = (
+        Variant.objects.filter(
+            deleted_at__isnull=True,
+            status=Variant.Status.PUBLISHED,
+        )
+        .select_related("inventory")
+        .prefetch_related(
+            Prefetch(
+                "variantoption_set",
+                queryset=VariantOption.objects.select_related("option", "option_value"),
+            )
+        )
+    )
+    image_qs = ProductImage.objects.filter(deleted_at__isnull=True).order_by("position")
+    row_qs = (
+        ProductSetItem.objects.filter(
+            linked_product__status=Product.Status.PUBLISHED,
+            linked_product__deleted_at__isnull=True,
+            linked_product__category__is_active=True,
+        )
+        .select_related("linked_product", "linked_product__category")
+        .prefetch_related(
+            Prefetch("linked_product__images", queryset=image_qs),
+            Prefetch("linked_product__variants", queryset=variant_qs),
+        )
+        .order_by("sort_order", "created_at")
+    )
+    return Prefetch("set_items", queryset=row_qs)
 
 
 class ProductSelector:
+    @staticmethod
+    def get_set_items(product):
+        """Ordered public set-item rows for one product (visibility filtered)."""
+        prefetched = getattr(product, "_prefetched_objects_cache", {}) or {}
+        if "set_items" in prefetched:
+            return list(product.set_items.all())
+        return list(set_items_prefetch().queryset.filter(product=product))
+
     @staticmethod
     def _annotate_reviews(qs):
         """Annotate approved, non-deleted review stats to avoid N+1."""
@@ -186,7 +233,7 @@ class ProductSelector:
                 category__is_active=True,  # ensure category is visible
             )
             .select_related("category")
-            .prefetch_related("collections", "images")
+            .prefetch_related("collections", "images", set_items_prefetch())
         )
         # Apply common filters with is_admin=False to enforce published default
         qs = ProductSelector._apply_common_filters(qs, filters, is_admin=False)
@@ -203,7 +250,7 @@ class ProductSelector:
                 category__is_active=True,
             )
             .select_related("category")
-            .prefetch_related("collections", "images")
+            .prefetch_related("collections", "images", set_items_prefetch())
         )
         qs = ProductSelector._annotate_reviews(qs)
         return qs.first()
@@ -213,7 +260,7 @@ class ProductSelector:
         qs = (
             Product.objects.filter(id=product_id, deleted_at__isnull=True)
             .select_related("category")
-            .prefetch_related("collections", "images")
+            .prefetch_related("collections", "images", set_items_prefetch())
         )
         qs = ProductSelector._annotate_reviews(qs)
         return qs.first()
@@ -233,7 +280,7 @@ class ProductSelector:
                 category__is_active=True,
             )
             .select_related("category")
-            .prefetch_related("collections", "images")
+            .prefetch_related("collections", "images", set_items_prefetch())
         )
         qs = ProductSelector._annotate_reviews(qs)
         return qs.first()
@@ -243,7 +290,7 @@ class ProductSelector:
         qs = (
             Product.objects.filter(deleted_at__isnull=True)
             .select_related("category")
-            .prefetch_related("collections", "images")
+            .prefetch_related("collections", "images", set_items_prefetch())
         )
         qs = ProductSelector._apply_common_filters(qs, filters, is_admin=True)
         qs = ProductSelector._annotate_reviews(qs)

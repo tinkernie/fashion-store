@@ -29,6 +29,10 @@ class ProductService:
     def create_product(self, data: dict) -> dict:
         from django.db import IntegrityError
 
+        set_items = data.pop("set_items", None)
+        if set_items is not None:
+            ProductSetItemService().validate_items(set_items)
+
         slug = data.get("slug")
         # Active-scope check (any status: drafts count too). Soft-deleted
         # slugs are reusable and pass this check.
@@ -122,6 +126,9 @@ class ProductService:
         except Exception:
             pass
 
+        if set_items is not None:
+            ProductSetItemService().set_items(product, set_items)
+
         # Invalidate product list caches
         self._purge_product_view_caches()
         return self._serialize(product)
@@ -130,6 +137,9 @@ class ProductService:
         product = ProductSelector.get_product_by_id(product_id)
         if not product:
             raise BusinessException("Product not found.")
+        set_items = data.pop("set_items", None)
+        if set_items is not None:
+            ProductSetItemService().validate_items(set_items, source_product=product)
         # Check slug uniqueness if changed (any active status; deleted reusable)
         from django.db import IntegrityError
 
@@ -247,6 +257,9 @@ class ProductService:
 
         if images is not None and isinstance(images, list):
             self._save_product_images(updated, images)
+
+        if set_items is not None:
+            ProductSetItemService().set_items(updated, set_items)
 
         self._purge_product_view_caches()
         return self._serialize(updated)
@@ -659,7 +672,170 @@ class ProductService:
                 {"id": str(c.id), "slug": c.slug, "name": c.name}
                 for c in product.collections.all()
             ],
+            "set_items": ProductSetItemService.serialize_admin(product),
         }
+
+
+MAX_SET_ITEMS = 8
+
+
+class ProductSetItemService:
+    """Bidirectional "items in this look" links, max 8 per product.
+
+    Rows are stored in both directions. Replacing the links of A removes the
+    reverse rows for dropped targets and adds reverse rows for new targets in
+    the same transaction. Both the source list and every target product are
+    checked against MAX_SET_ITEMS.
+    """
+
+    @staticmethod
+    def _normalize(items) -> list:
+        if items is None:
+            return []
+        if not isinstance(items, (list, tuple)):
+            raise BusinessException("set_items must be a list.")
+        normalized = []
+        seen = set()
+        for index, item in enumerate(items):
+            if isinstance(item, dict):
+                raw_id = item.get("product_id") or item.get("id")
+                raw_order = item.get("sort_order", index)
+            else:
+                raw_id = item
+                raw_order = index
+            try:
+                import uuid as _uuid
+
+                product_id = _uuid.UUID(str(raw_id))
+            except (TypeError, ValueError, AttributeError):
+                raise BusinessException(f"Invalid linked product id: {raw_id!r}.")
+            if str(product_id) in seen:
+                raise BusinessException("Duplicate linked product in set_items.")
+            seen.add(str(product_id))
+            if raw_order is None:
+                raw_order = index
+            try:
+                sort_order = int(raw_order)
+            except (TypeError, ValueError):
+                raise BusinessException("sort_order must be an integer.")
+            if sort_order < 0:
+                raise BusinessException("sort_order must be zero or positive.")
+            normalized.append({"product_id": product_id, "sort_order": sort_order})
+        if len(normalized) > MAX_SET_ITEMS:
+            raise BusinessException(
+                f"A product can have at most {MAX_SET_ITEMS} set items."
+            )
+        return normalized
+
+    def validate_items(self, items, source_product=None) -> list:
+        normalized = self._normalize(items)
+        if source_product is not None:
+            for entry in normalized:
+                if entry["product_id"] == source_product.id:
+                    raise BusinessException("A product cannot link to itself.")
+        ids = [entry["product_id"] for entry in normalized]
+        if ids:
+            found = set(
+                str(pid)
+                for pid in Product.objects.filter(
+                    id__in=ids, deleted_at__isnull=True
+                ).values_list("id", flat=True)
+            )
+            missing = [str(pid) for pid in ids if str(pid) not in found]
+            if missing:
+                raise BusinessException(
+                    "Linked product not found: " + ", ".join(missing) + "."
+                )
+        return normalized
+
+    @transaction.atomic
+    def set_items(self, product, items) -> list:
+        from .models import ProductSetItem
+        from .repositories import ProductSetItemRepository
+
+        normalized = self.validate_items(items, source_product=product)
+        source = (
+            Product.objects.select_for_update()
+            .filter(id=product.id, deleted_at__isnull=True)
+            .first()
+        )
+        if not source:
+            raise BusinessException("Product not found.")
+        target_ids = [entry["product_id"] for entry in normalized]
+        targets = {
+            p.id: p
+            for p in Product.objects.select_for_update()
+            .filter(id__in=target_ids, deleted_at__isnull=True)
+            .order_by("id")
+        }
+        missing = [str(pid) for pid in target_ids if pid not in targets]
+        if missing:
+            raise BusinessException(
+                "Linked product not found: " + ", ".join(missing) + "."
+            )
+
+        existing = {
+            row.linked_product_id: row
+            for row in ProductSetItem.objects.select_for_update().filter(
+                product_id=source.id
+            )
+        }
+        new_ids = {entry["product_id"] for entry in normalized}
+
+        # Remove dropped links on both sides.
+        for old_target_id in set(existing) - new_ids:
+            ProductSetItemRepository.delete_pair(source.id, old_target_id)
+            ProductSetItemRepository.delete_pair(old_target_id, source.id)
+
+        for entry in normalized:
+            target_id = entry["product_id"]
+            sort_order = entry["sort_order"]
+            row = existing.get(target_id)
+
+            # Ensure the reverse row exists and respects the target's limit.
+            reverse = ProductSetItemRepository.get_pair(target_id, source.id)
+            if reverse is None:
+                count = ProductSetItemRepository.count_for_product(target_id)
+                if count >= MAX_SET_ITEMS:
+                    target = targets[target_id]
+                    raise BusinessException(
+                        f"Linked product '{target.title}' already has the "
+                        f"maximum of {MAX_SET_ITEMS} set items."
+                    )
+                max_order = ProductSetItemRepository.max_sort_order(target_id)
+                reverse_order = 0 if max_order is None else max_order + 1
+                ProductSetItemRepository.create_pair(
+                    target_id, source.id, reverse_order
+                )
+
+            if row is None:
+                ProductSetItemRepository.create_pair(source.id, target_id, sort_order)
+            elif row.sort_order != sort_order:
+                ProductSetItemRepository.update_sort_order(row, sort_order)
+
+        ProductService._purge_product_view_caches()
+        return self.serialize_admin(source)
+
+    @staticmethod
+    def serialize_admin(product) -> list:
+        from .models import ProductSetItem
+
+        rows = (
+            ProductSetItem.objects.filter(product=product)
+            .select_related("linked_product")
+            .order_by("sort_order", "created_at")
+        )
+        return [
+            {
+                "id": str(row.linked_product_id),
+                "product_id": str(row.linked_product_id),
+                "title": row.linked_product.title,
+                "name": row.linked_product.title,
+                "slug": row.linked_product.slug,
+                "sort_order": row.sort_order,
+            }
+            for row in rows
+        ]
 
 
 def invalidate_related_caches(product_id) -> None:

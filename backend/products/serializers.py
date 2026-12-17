@@ -233,6 +233,36 @@ class ProductImageSerializer(serializers.ModelSerializer):
         return obj.image_url or ""
 
 
+class SetItemInputField(serializers.Field):
+    """Accept [{product_id, sort_order}] or an ordered list of product ids."""
+
+    def to_internal_value(self, data):
+        if not isinstance(data, list):
+            raise serializers.ValidationError("set_items must be a list.")
+        if len(data) > 8:
+            raise serializers.ValidationError("A product can have at most 8 set items.")
+        cleaned = []
+        for index, item in enumerate(data):
+            if isinstance(item, dict):
+                raw_id = item.get("product_id") or item.get("id")
+                raw_order = item.get("sort_order", index)
+            else:
+                raw_id = item
+                raw_order = index
+            product_id = serializers.UUIDField().to_internal_value(raw_id)
+            try:
+                sort_order = int(raw_order if raw_order is not None else index)
+            except (TypeError, ValueError):
+                raise serializers.ValidationError("sort_order must be an integer.")
+            if sort_order < 0:
+                raise serializers.ValidationError("sort_order must be zero or positive.")
+            cleaned.append({"product_id": str(product_id), "sort_order": sort_order})
+        return cleaned
+
+    def to_representation(self, value):
+        return value
+
+
 class ProductCreateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=300)
     slug = serializers.SlugField(allow_unicode=True, required=False, allow_blank=True)
@@ -250,6 +280,7 @@ class ProductCreateSerializer(serializers.Serializer):
     )
     seo_metadata = serializers.JSONField(required=False, default=dict)
     metadata = serializers.JSONField(required=False, default=dict)
+    set_items = SetItemInputField(required=False)
 
     def validate(self, attrs):
         if attrs.get("status") == "active":
@@ -279,6 +310,7 @@ class ProductUpdateSerializer(serializers.Serializer):
     )
     seo_metadata = serializers.JSONField(required=False)
     metadata = serializers.JSONField(required=False)
+    set_items = SetItemInputField(required=False)
 
     def validate(self, attrs):
         if attrs.get("status") == "active":
@@ -389,6 +421,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
     is_discount_active = serializers.SerializerMethodField()
     related_products = serializers.SerializerMethodField()
     complete_look = serializers.SerializerMethodField()
+    set_items = serializers.SerializerMethodField()
     seo_schema = serializers.SerializerMethodField()
     meta_title = serializers.SerializerMethodField()
     meta_description = serializers.SerializerMethodField()
@@ -406,7 +439,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "status", "seo_metadata", "metadata", "collections", "variants",
             "average_rating", "reviews_count",
             "discount_percent", "discount_price", "discount_expires_at", "is_discount_active",
-            "related_products", "complete_look", "seo_schema",
+            "related_products", "complete_look", "set_items", "seo_schema",
             "meta_title", "meta_description", "canonical_url", "breadcrumbs", "og_image", "hreflang",
             "size_guide",
             "created_at", "updated_at",
@@ -601,6 +634,130 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             return RelatedProductCardSerializer(complete, many=True, context=self.context).data
         except Exception:
             return []
+
+    def get_set_items(self, product):
+        # Single-product payloads carry the linked look items; list endpoints
+        # stay lean unless explicitly requested.
+        if self.context.get("include_related") is False and not self.context.get(
+            "include_set_items"
+        ):
+            return []
+        from .selectors import ProductSelector
+
+        rows = ProductSelector.get_set_items(product)
+        return [self._serialize_set_item(row) for row in rows]
+
+    @staticmethod
+    def _linked_variants(linked):
+        cached = getattr(linked, "_prefetched_objects_cache", {}) or {}
+        if "variants" in cached:
+            return list(linked.variants.all())
+        from django.db.models import Prefetch
+        from variants.models import Variant, VariantOption
+
+        qs = (
+            Variant.objects.filter(
+                product=linked,
+                deleted_at__isnull=True,
+                status=Variant.Status.PUBLISHED,
+            )
+            .select_related("inventory")
+            .prefetch_related(
+                Prefetch(
+                    "variantoption_set",
+                    queryset=VariantOption.objects.select_related(
+                        "option", "option_value"
+                    ),
+                )
+            )
+        )
+        return list(qs)
+
+    @staticmethod
+    def _linked_image(linked):
+        cached = getattr(linked, "_prefetched_objects_cache", {}) or {}
+        if "images" in cached:
+            images = list(linked.images.all())
+        else:
+            images = list(
+                linked.images.filter(deleted_at__isnull=True).order_by("position")
+            )
+        cover = None
+        for img in images:
+            if img.is_cover and img.url:
+                cover = img
+                break
+        if cover is None:
+            for img in images:
+                if img.url:
+                    cover = img
+                    break
+        if cover is not None:
+            return cover.url
+        meta = linked.metadata or {}
+        return meta.get("image_url") or meta.get("imageUrl") or ""
+
+    def _serialize_set_item(self, row):
+        linked = row.linked_product
+        image = self._linked_image(linked)
+        active_discount = bool(getattr(linked, "is_discount_active", False))
+        product_discount_price = (
+            int(linked.discount_price)
+            if active_discount and linked.discount_price is not None
+            else None
+        )
+
+        variant_rows = []
+        product_price = None
+        for variant in self._linked_variants(linked):
+            inv = getattr(variant, "inventory", None) if hasattr(variant, "inventory") else None
+            available = inv.available_quantity if inv else 0
+            reserved = inv.reserved_quantity if inv else 0
+            in_stock = max(available - reserved, 0) > 0
+            price = int(round(float(variant.price))) if variant.price is not None else 0
+            if product_price is None:
+                product_price = price
+            options = [
+                {
+                    "option_id": str(item.option_id),
+                    "option_name": item.option.name,
+                    "value_id": str(item.option_value_id),
+                    "value": item.option_value.value,
+                }
+                for item in variant.variantoption_set.all()
+            ]
+            variant_rows.append({
+                "id": str(variant.id),
+                "sku": variant.sku,
+                "price": price,
+                "discount_price": product_discount_price,
+                "available_quantity": available,
+                "in_stock": in_stock,
+                "options": options,
+            })
+
+        if product_price is None:
+            meta = linked.metadata or {}
+            try:
+                product_price = int(round(float(meta.get("price", 0))))
+            except (TypeError, ValueError):
+                product_price = 0
+        in_stock = any(v["in_stock"] for v in variant_rows)
+
+        return {
+            "id": str(linked.id),
+            "name": linked.title,
+            "title": linked.title,
+            "slug": linked.slug,
+            "main_image": image,
+            "thumbnail": image,
+            "price": product_price,
+            "discount_price": product_discount_price,
+            "discount_percent": linked.discount_percent if active_discount else None,
+            "in_stock": in_stock,
+            "sort_order": row.sort_order,
+            "variants": variant_rows,
+        }
 
     def get_seo_schema(self, product):
         try:
