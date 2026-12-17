@@ -254,11 +254,14 @@ export async function updateCategory(
     seo_metadata: fields.seo_metadata,
   };
 
+  let serverFields: Partial<CategoryItem> = {};
   try {
-    if (imageFile) {
-      await api.patch(`/api/admin/categories/${id}/`, categoryFormData({ ...payload, imageFile }));
-    } else {
-      await api.patch(`/api/admin/categories/${id}/`, payload);
+    const res = imageFile
+      ? await api.patch(`/api/admin/categories/${id}/`, categoryFormData({ ...payload, imageFile }))
+      : await api.patch(`/api/admin/categories/${id}/`, payload);
+    if (res?.data && res.data.id) {
+      // Write responses carry the persisted seo_metadata and resolved image URL.
+      serverFields = res.data;
     }
   } catch (err: any) {
     if (imageFile) throw err;
@@ -269,8 +272,8 @@ export async function updateCategory(
   const index = current.findIndex((c) => c.id === id || c.slug === id);
   const updatedItem: CategoryItem =
     index === -1
-      ? ({ id, ...fields } as CategoryItem)
-      : { ...current[index], ...fields };
+      ? ({ id, ...fields, ...serverFields } as CategoryItem)
+      : { ...current[index], ...fields, ...serverFields };
 
   if (index !== -1) {
     current[index] = updatedItem;

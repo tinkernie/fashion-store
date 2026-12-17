@@ -47,6 +47,8 @@ const STATUS_TABS = [
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
+  const [ordersCount, setOrdersCount] = useState(0);
+  const [ordersPage, setOrdersPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [activeStatusTab, setActiveStatusTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -57,15 +59,13 @@ export default function AdminOrdersPage() {
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [transitionNote, setTransitionNote] = useState("");
 
-  useEffect(() => {
-    loadOrders();
-  }, []);
-
-  const loadOrders = async () => {
+  const loadOrders = async (page: number) => {
     setIsLoading(true);
     try {
-      const data = await adminApi.getOrders();
+      const { orders: data, count } = await adminApi.getOrdersPage(page);
       setOrders(data);
+      setOrdersCount(count);
+      setOrdersPage(page);
     } catch (e) {
       console.error("Error fetching admin orders:", e);
       toast.error(getApiErrorMessage(e, "خطا در دریافت لیست سفارشات"));
@@ -73,6 +73,12 @@ export default function AdminOrdersPage() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadOrders(1);
+  }, []);
+
+  const ordersTotalPages = Math.max(1, Math.ceil(ordersCount / 50));
 
   const handleOpenDetails = async (order: any) => {
     setSelectedOrder(order);
@@ -378,6 +384,34 @@ export default function AdminOrdersPage() {
           </table>
         </div>
       </div>
+
+      {/* Pagination */}
+      {ordersTotalPages > 1 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-gray-400">
+          <span>
+            صفحه {ordersPage.toLocaleString("fa-IR")} از {ordersTotalPages.toLocaleString("fa-IR")} —{" "}
+            {ordersCount.toLocaleString("fa-IR")} سفارش
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={ordersPage <= 1 || isLoading}
+              onClick={() => loadOrders(ordersPage - 1)}
+              className="h-9 px-4 rounded-xl bg-[#111111] border border-white/10 text-gray-300 hover:text-white hover:bg-white/5 font-bold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+            >
+              قبلی
+            </button>
+            <button
+              type="button"
+              disabled={ordersPage >= ordersTotalPages || isLoading}
+              onClick={() => loadOrders(ordersPage + 1)}
+              className="h-9 px-4 rounded-xl bg-[#111111] border border-white/10 text-gray-300 hover:text-white hover:bg-white/5 font-bold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+            >
+              بعدی
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* --- Order Details & Lifecycle Modal --- */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>

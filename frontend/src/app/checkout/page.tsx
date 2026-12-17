@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -51,6 +51,18 @@ export default function CheckoutPage() {
   const [mounted, setMounted] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoadingOrder, setIsLoadingOrder] = useState(false);
+  // Reused across retries of the same submit so a timed-out request returns the
+  // existing order instead of creating a duplicate.
+  const idempotencyKeyRef = useRef<string | null>(null);
+  const getCheckoutIdempotencyKey = () => {
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+    }
+    return idempotencyKeyRef.current;
+  };
   const [couponCodeInput, setCouponCodeInput] = useState("");
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
   const [paymentGateway, setPaymentGateway] = useState<"zarinpal">("zarinpal");
@@ -208,7 +220,10 @@ export default function CheckoutPage() {
           session_key: guestKey,
         },
         {
-          headers: guestKey ? { "X-Cart-Session-Key": guestKey } : {},
+          headers: {
+            ...(guestKey ? { "X-Cart-Session-Key": guestKey } : {}),
+            "Idempotency-Key": getCheckoutIdempotencyKey(),
+          },
         }
       );
 

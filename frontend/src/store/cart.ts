@@ -43,6 +43,8 @@ interface CartStore {
 }
 
 const GUEST_KEY_STORAGE = 'guest_cart_session_key';
+// Backend rejects any cart session key that is not a UUIDv4.
+const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const generateUUID = () => {
   if (typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID) {
@@ -63,7 +65,7 @@ export const useCart = create<CartStore>((set, get) => ({
   getGuestSessionKey: () => {
     if (typeof window === 'undefined') return '';
     let key = localStorage.getItem(GUEST_KEY_STORAGE);
-    if (!key) {
+    if (!key || !UUID_V4_RE.test(key)) {
       key = generateUUID();
       localStorage.setItem(GUEST_KEY_STORAGE, key);
     }

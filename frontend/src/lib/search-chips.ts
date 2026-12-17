@@ -1,12 +1,11 @@
 import { api } from "@/lib/api";
 import { getCategories, type CategoryItem } from "@/lib/categories";
 
-// The backend CMS whitelist (cms/models.py, cms/serializers.py) does not include
-// "search_chips". Until it does, the config is namespaced inside an allowed key.
-// Migration: set CHIPS_HOST_KEY = "search_chips" and drop the namespace once the
-// backend adds the key. Nothing else changes.
-export const CHIPS_HOST_KEY = "header";
-export const CHIPS_NAMESPACE = "search_chips";
+// Native CMS key (backend cms/models.py ALLOWED_KEYS). Older installs stored
+// the config inside the "header" key; reads fall back to that until re-saved.
+export const CHIPS_HOST_KEY = "search_chips";
+const LEGACY_HOST_KEY = "header";
+const LEGACY_NAMESPACE = "search_chips";
 
 export interface SearchChip {
   slug: string;
@@ -18,15 +17,29 @@ export interface ChipConfigItem {
   label?: string;
 }
 
+function parseItems(data: unknown): { items: ChipConfigItem[] } | null {
+  const content = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  const cfg = content?.items && typeof content.items === "object" ? (content as { items?: unknown }) : null;
+  if (!cfg || !Array.isArray(cfg.items)) return null;
+  return { items: cfg.items as ChipConfigItem[] };
+}
+
 /** Reads the raw { items } config, or null when absent/unreachable. */
 export async function fetchChipConfig(): Promise<{ items: ChipConfigItem[] } | null> {
   try {
     const res = await api.get(`/api/site-content/${CHIPS_HOST_KEY}/`);
     const data = res.data as Record<string, unknown> | null;
-    const content = (data?.[CHIPS_HOST_KEY] ?? data) as Record<string, unknown> | null;
-    const cfg = content?.[CHIPS_NAMESPACE] as { items?: unknown } | undefined;
-    if (!cfg || !Array.isArray(cfg.items)) return null;
-    return { items: cfg.items as ChipConfigItem[] };
+    const native = parseItems(data?.[CHIPS_HOST_KEY] ?? data);
+    if (native) return native;
+  } catch {
+    // fall through to legacy lookup
+  }
+
+  try {
+    const res = await api.get(`/api/site-content/${LEGACY_HOST_KEY}/`);
+    const data = res.data as Record<string, unknown> | null;
+    const content = (data?.[LEGACY_HOST_KEY] ?? data) as Record<string, unknown> | null;
+    return parseItems(content?.[LEGACY_NAMESPACE]);
   } catch {
     return null;
   }

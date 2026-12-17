@@ -454,9 +454,15 @@ export const adminApi = {
   },
 
   // Orders
+  async getOrdersPage(page = 1, pageSize = 50): Promise<{ orders: any[]; count: number }> {
+    const res = await api.get(`/api/admin/orders/?page=${page}&page_size=${pageSize}`);
+    if (Array.isArray(res.data)) return { orders: res.data, count: res.data.length };
+    const orders = res.data.results || [];
+    return { orders, count: res.data.count ?? orders.length };
+  },
   async getOrders(): Promise<any[]> {
-    const res = await api.get('/api/admin/orders/');
-    return Array.isArray(res.data) ? res.data : res.data.results || [];
+    const { orders } = await this.getOrdersPage(1, 100);
+    return orders;
   },
   async getOrder(orderId: string): Promise<any> {
     const res = await api.get(`/api/admin/orders/${orderId}/`);

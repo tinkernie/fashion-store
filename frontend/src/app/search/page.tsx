@@ -135,6 +135,7 @@ function SearchContent() {
   const minPriceParam = searchParams.get("min_price") || "";
   const maxPriceParam = searchParams.get("max_price") || "";
   const inStockParam = searchParams.get("in_stock") === "true";
+  const codeParam = searchParams.get("code") || "";
   const sortParam = searchParams.get("sort") || "newest";
   const hasDiscountParam = searchParams.get("has_discount") || "";
   const selectedOptionsParam = searchParams.get("options")
@@ -161,6 +162,7 @@ function SearchContent() {
   const [minPrice, setMinPrice] = useState(minPriceParam);
   const [maxPrice, setMaxPrice] = useState(maxPriceParam);
   const [inStockOnly, setInStockOnly] = useState(inStockParam);
+  const [codeInput, setCodeInput] = useState(codeParam);
   const [selectedSort, setSelectedSort] = useState(sortParam);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string[]>>(selectedOptionsParam);
 
@@ -173,13 +175,14 @@ function SearchContent() {
     setMinPrice(minPriceParam);
     setMaxPrice(maxPriceParam);
     setInStockOnly(inStockParam);
+    setCodeInput(codeParam);
     setSelectedSort(sortParam);
     setSelectedOptions(
       searchParams.get("options")
         ? JSON.parse(searchParams.get("options") || "{}")
         : {}
     );
-  }, [searchParams, queryParam, categoryParam, minPriceParam, maxPriceParam, inStockParam, sortParam]);
+  }, [searchParams, queryParam, categoryParam, minPriceParam, maxPriceParam, inStockParam, codeParam, sortParam]);
 
   // Ensure category facets are always available and synced with admin
   useEffect(() => {
@@ -262,9 +265,15 @@ function SearchContent() {
 
       if (Object.keys(selectedOptionsParam).length > 0) {
         params.set("options", JSON.stringify(selectedOptionsParam));
-        // Flatten size for direct query matching
-        if (selectedOptionsParam["سایز"] && selectedOptionsParam["سایز"].length > 0) {
-          params.set("size", selectedOptionsParam["سایز"].join(","));
+        // Top-level size filter matches size options by either name, case-insensitively.
+        const sizeValues = Object.entries(selectedOptionsParam as Record<string, string[]>)
+          .filter(([name]) => {
+            const lower = name.toLowerCase();
+            return lower === "size" || lower === "سایز";
+          })
+          .flatMap(([, values]) => (Array.isArray(values) ? values : []));
+        if (sizeValues.length > 0) {
+          params.set("size", sizeValues.join(","));
         }
       }
       params.set("page", String(currentPage));
@@ -348,6 +357,8 @@ function SearchContent() {
     setSelectedCategory("");
     setMinPrice("");
     setMaxPrice("");
+    setInStockOnly(false);
+    setCodeInput("");
     setSelectedSort("newest");
     setSelectedOptions({});
     setCurrentPage(1);
@@ -377,6 +388,7 @@ function SearchContent() {
     (selectedCategory ? 1 : 0) +
     (minPrice || maxPrice ? 1 : 0) +
     (inStockOnly ? 1 : 0) +
+    (codeParam ? 1 : 0) +
     Object.values(selectedOptions).reduce((acc, v) => acc + v.length, 0);
 
   const formatPrice = (val?: string | number) => {
@@ -495,6 +507,59 @@ function SearchContent() {
         >
           اعمال فیلتر قیمت
         </Button>
+      </div>
+
+      {/* In-stock filter */}
+      <div className="space-y-3 pt-4 border-t border-sky-100">
+        <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
+          موجودی
+        </h4>
+        <button
+          type="button"
+          aria-pressed={inStockOnly}
+          onClick={() => {
+            const next = !inStockOnly;
+            setInStockOnly(next);
+            applyFiltersToUrl({ in_stock: next ? "true" : null, page: "1" });
+          }}
+          className={`w-full flex items-center justify-between h-10 px-3 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
+            inStockOnly
+              ? "bg-[#0082CA] text-white border-[#0082CA] shadow-sm"
+              : "bg-sky-50/60 text-slate-600 border-sky-200 hover:border-[#0082CA] hover:text-[#0082CA]"
+          }`}
+        >
+          <span>فقط کالاهای موجود</span>
+          {inStockOnly && <Check className="w-3.5 h-3.5" />}
+        </button>
+      </div>
+
+      {/* Product code filter */}
+      <div className="space-y-3 pt-4 border-t border-sky-100">
+        <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
+          کد کالا
+        </h4>
+        <div className="flex gap-2">
+          <Input
+            type="text"
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                applyFiltersToUrl({ code: codeInput.trim() || null, page: "1" });
+              }
+            }}
+            placeholder="اینستا آیدی، SKU یا بارکد"
+            dir="ltr"
+            className="h-9 text-xs bg-white border-sky-200 rounded-xl text-slate-800 font-mono"
+          />
+          <Button
+            type="button"
+            onClick={() => applyFiltersToUrl({ code: codeInput.trim() || null, page: "1" })}
+            className="h-9 px-3 shrink-0 text-xs bg-[#0082CA] hover:bg-[#006CA8] text-white font-bold rounded-xl cursor-pointer"
+          >
+            جستجو
+          </Button>
+        </div>
       </div>
 
       {/* Dynamic Options Filters (Size only - Color filter removed) */}

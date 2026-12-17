@@ -71,6 +71,8 @@ const errorMap: Record<string, string> = {
   "Password confirmation does not match.": "تکرار رمز عبور با رمز عبور مطابقت ندارد.",
   "Name is required.": "وارد کردن نام الزامی است.",
   "Too many attempts.": "تعداد دفعات تلاش بیش از حد مجاز است. لطفاً کمی صبر کنید.",
+  "Too many failed login attempts. Try again later.": "تلاش‌های ناموفق ورود بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.",
+  "account_locked": "تلاش‌های ناموفق ورود بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.",
   "otp_locked": "حساب یا کد پیامکی به دلیل تلاش‌های مکرر موقتاً مسدود شده است.",
   "otp_expired": "کد تأیید پیامک‌شده منقضی شده است. لطفاً کد جدید درخواست دهید.",
   "invalid_otp": "کد تأیید پیامکی وارد شده نادرست است.",
@@ -91,6 +93,8 @@ const errorMap: Record<string, string> = {
   "Product is not available.": "این محصول در دسترس نیست.",
   "Variant not available.": "این تنوع کالا در حال حاضر در دسترس نیست.",
   "No user or session provided.": "شناسه سبد خرید نامعتبر است.",
+  "Invalid cart session key.": "شناسه سبد خرید نامعتبر است. لطفاً صفحه را بازخوانی کنید.",
+  "invalid_cart_session_key": "شناسه سبد خرید نامعتبر است. لطفاً صفحه را بازخوانی کنید.",
   "Cannot adjust reservation": "امکان رزرو موجودی این کالا برای شما وجود ندارد.",
   "Item is out of stock": "موجودی این کالا به پایان رسیده است.",
   "Reservation has expired.": "مهلت رزرو موجودی این کالا به پایان رسیده است.",
@@ -101,6 +105,8 @@ const errorMap: Record<string, string> = {
 
   // Orders & Payment
   "Order not found.": "سفارش مورد نظر یافت نشد.",
+  "order_not_found": "سفارش مورد نظر یافت نشد.",
+  "invalid_status_transition": "تغییر وضعیت سفارش از وضعیت فعلی مجاز نیست.",
   "Payment failed.": "عملیات پرداخت ناموفق بود.",
   "payment_failed": "عملیات پرداخت با خطا مواجه شد.",
   "Order already paid.": "این سفارش قبلاً پرداخت شده است.",

@@ -30,7 +30,6 @@ import { getApiErrorMessage } from "@/lib/error-utils";
 import MediaUploader from "@/components/admin/media-uploader";
 import {
   CHIPS_HOST_KEY,
-  CHIPS_NAMESPACE,
   fetchChipConfig,
   type ChipConfigItem,
 } from "@/lib/search-chips";
@@ -113,7 +112,7 @@ export default function AdminCMSPage() {
     max_items: 3,
   });
 
-  // Search chips live inside the allowed "header" CMS key (see lib/search-chips.ts).
+  // Search chips have their own CMS key (see lib/search-chips.ts).
   const [chipCategories, setChipCategories] = useState<ChipCategoryOption[]>([]);
   const [chipItems, setChipItems] = useState<ChipConfigItem[]>([]);
   const [chipFilter, setChipFilter] = useState("");
@@ -247,10 +246,7 @@ export default function AdminCMSPage() {
   const saveChips = async () => {
     setIsSavingChips(true);
     try {
-      // Read-modify-write: posting only our namespace would wipe logo_text / menu_items.
-      const current = await adminApi.getSiteContent(CHIPS_HOST_KEY);
-      const merged = { ...(current ?? {}), [CHIPS_NAMESPACE]: { items: chipItems } };
-      await adminApi.updateSiteContent(CHIPS_HOST_KEY, merged);
+      await adminApi.updateSiteContent(CHIPS_HOST_KEY, { items: chipItems });
       toast.success("چیپ‌های محبوب جستجو ذخیره شد");
     } catch (e) {
       toast.error(getApiErrorMessage(e, "خطا در ذخیره چیپ‌های جستجو"));

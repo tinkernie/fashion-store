@@ -142,6 +142,8 @@ export default function ProfilePage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [orders, setOrders] = useState<any[]>([]);
+  const [ordersTotal, setOrdersTotal] = useState(0);
+  const [ordersPage, setOrdersPage] = useState(1);
   const [orderFilter, setOrderFilter] = useState<"all" | "active" | "delivered" | "cancelled">("all");
   const [userProfile, setUserProfile] = useState<any>(null);
   const [addresses, setAddresses] = useState<UserAddress[]>([]);
@@ -217,10 +219,12 @@ export default function ProfilePage() {
         }
 
         if (ordersRes.status === "fulfilled") {
-          const fetchedOrders = Array.isArray(ordersRes.value.data)
-            ? ordersRes.value.data
-            : ordersRes.value.data.results || [];
+          const ordersData = ordersRes.value.data;
+          const fetchedOrders = Array.isArray(ordersData)
+            ? ordersData
+            : ordersData.results || [];
           setOrders(fetchedOrders);
+          setOrdersTotal(Array.isArray(ordersData) ? ordersData.length : ordersData.count ?? fetchedOrders.length);
         }
 
         if (addressesRes.status === "fulfilled") {
@@ -258,6 +262,22 @@ export default function ProfilePage() {
       setBirthDate(userProfile.birth_date);
     }
   }, [userProfile?.birth_date]);
+
+  const ORDERS_PAGE_SIZE = 20;
+  const ordersTotalPages = Math.max(1, Math.ceil(ordersTotal / ORDERS_PAGE_SIZE));
+
+  const loadOrdersPage = async (page: number) => {
+    try {
+      const res = await api.get(`/api/orders/?page=${page}&page_size=${ORDERS_PAGE_SIZE}`);
+      const data = res.data;
+      const list = Array.isArray(data) ? data : data.results || [];
+      setOrders(list);
+      setOrdersTotal(Array.isArray(data) ? data.length : data.count ?? list.length);
+      setOrdersPage(page);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "خطا در دریافت لیست سفارش‌ها"));
+    }
+  };
 
   const handleRemoveStockAlert = async (alertId: string) => {
     setIsRemovingAlertId(alertId);
@@ -687,7 +707,7 @@ export default function ProfilePage() {
             {/* Quick Stats Grid */}
             <div className="grid grid-cols-3 gap-2 py-4 border-y border-sky-100 mb-6 text-center">
               <div>
-                <span className="text-base font-black text-slate-900">{orders.length.toLocaleString("fa-IR")}</span>
+                <span className="text-base font-black text-slate-900">{ordersTotal.toLocaleString("fa-IR")}</span>
                 <span className="text-[10px] text-slate-400 block">سفارش‌ها</span>
               </div>
               <div>
@@ -738,7 +758,7 @@ export default function ProfilePage() {
                     id: "orders",
                     title: "سفارش‌های من",
                     icon: <Package className="w-4 h-4" />,
-                    badge: `(${orders.length.toLocaleString("fa-IR")})`,
+                    badge: `(${ordersTotal.toLocaleString("fa-IR")})`,
                   },
                   {
                     id: "wishlist",
@@ -935,6 +955,36 @@ export default function ProfilePage() {
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {ordersTotalPages > 1 && (
+                <div className="flex items-center justify-between gap-3 pt-2 text-xs text-slate-500">
+                  <span>
+                    صفحه {ordersPage.toLocaleString("fa-IR")} از {ordersTotalPages.toLocaleString("fa-IR")}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={ordersPage <= 1}
+                      onClick={() => loadOrdersPage(ordersPage - 1)}
+                      className="h-10 px-4 rounded-xl border-sky-200 text-slate-700 hover:bg-sky-50 font-bold text-xs disabled:opacity-40"
+                    >
+                      <ArrowRight className="w-3.5 h-3.5" />
+                      قبلی
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={ordersPage >= ordersTotalPages}
+                      onClick={() => loadOrdersPage(ordersPage + 1)}
+                      className="h-10 px-4 rounded-xl border-sky-200 text-slate-700 hover:bg-sky-50 font-bold text-xs disabled:opacity-40"
+                    >
+                      بعدی
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
                 </div>
               )}
             </TabsContent>
