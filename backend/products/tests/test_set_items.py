@@ -243,6 +243,53 @@ class TestSetItemsValidation:
             product=source, linked_product=target
         ).exists()
 
+    def test_create_with_full_reverse_target_rolls_back_product(self):
+        from products.models import Product
+
+        full = ProductFactory(slug="create-full-target")
+        others = [ProductFactory(slug=f"create-full-other-{i}") for i in range(8)]
+        _link(full, others)
+        before_total = Product.all_objects.count()
+        client = _admin_client()
+
+        resp = client.post(
+            "/api/admin/products/",
+            {
+                "title": "Should Roll Back",
+                "slug": "rollback-create-product",
+                "category_id": str(full.category_id),
+                "set_items": [str(full.id)],
+            },
+            format="json",
+        )
+        assert resp.status_code == 400
+        assert Product.all_objects.count() == before_total
+        assert not Product.all_objects.filter(slug="rollback-create-product").exists()
+        assert not Variant.objects.filter(sku="rollback-create-product-DEFAULT").exists()
+        assert not ProductSetItem.objects.filter(
+            product__slug="rollback-create-product"
+        ).exists()
+        assert not ProductSetItem.objects.filter(
+            linked_product__slug="rollback-create-product"
+        ).exists()
+
+    def test_update_with_full_reverse_target_rolls_back_fields(self):
+        full = ProductFactory(slug="update-full-target")
+        others = [ProductFactory(slug=f"update-full-other-{i}") for i in range(8)]
+        _link(full, others)
+        source = ProductFactory(slug="update-rollback-source", title="Original Title")
+        client = _admin_client()
+
+        resp = client.patch(
+            f"/api/admin/products/{source.id}/",
+            {"title": "Changed Title", "set_items": [str(full.id)]},
+            format="json",
+        )
+        assert resp.status_code == 400
+        source.refresh_from_db()
+        assert source.title == "Original Title"
+        assert not ProductSetItem.objects.filter(product=source).exists()
+
     def test_unpublished_and_soft_deleted_linked_products_are_hidden(self):
         source = ProductFactory(slug="hide-source")
         draft = ProductFactory(slug="hide-draft", status="draft")

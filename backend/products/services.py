@@ -27,6 +27,10 @@ def allocate_insta_id() -> int:
 
 class ProductService:
     def create_product(self, data: dict) -> dict:
+        with transaction.atomic():
+            return self._create_product(data)
+
+    def _create_product(self, data: dict) -> dict:
         from django.db import IntegrityError
 
         set_items = data.pop("set_items", None)
@@ -129,11 +133,15 @@ class ProductService:
         if set_items is not None:
             ProductSetItemService().set_items(product, set_items)
 
-        # Invalidate product list caches
-        self._purge_product_view_caches()
+        # Invalidate product list caches only after the transaction commits.
+        transaction.on_commit(self._purge_product_view_caches)
         return self._serialize(product)
 
     def update_product(self, product_id, data: dict) -> dict:
+        with transaction.atomic():
+            return self._update_product(product_id, data)
+
+    def _update_product(self, product_id, data: dict) -> dict:
         product = ProductSelector.get_product_by_id(product_id)
         if not product:
             raise BusinessException("Product not found.")
@@ -261,7 +269,7 @@ class ProductService:
         if set_items is not None:
             ProductSetItemService().set_items(updated, set_items)
 
-        self._purge_product_view_caches()
+        transaction.on_commit(self._purge_product_view_caches)
         return self._serialize(updated)
 
     def _save_product_images(self, product, images: list):
@@ -813,7 +821,7 @@ class ProductSetItemService:
             elif row.sort_order != sort_order:
                 ProductSetItemRepository.update_sort_order(row, sort_order)
 
-        ProductService._purge_product_view_caches()
+        transaction.on_commit(ProductService._purge_product_view_caches)
         return self.serialize_admin(source)
 
     @staticmethod
