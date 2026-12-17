@@ -75,10 +75,10 @@ if [ "$SCOPE" != "frontend" ]; then
   done
   # --- 5. internal health probe (pre-public) ------------------------
   if $DRY_RUN; then
-    log "DRY-RUN: curl -fsS http://127.0.0.1:8000/api/schema/ -o /dev/null"
+    log "DRY-RUN: curl -fsS http://127.0.0.1:8000/ready/ -o /dev/null"
   else
     for attempt in 1 2 3 4 5; do
-      if curl -fsS http://127.0.0.1:8000/api/schema/ -o /dev/null; then
+      if curl -fsS http://127.0.0.1:8000/ready/ -o /dev/null; then
         log "backend healthy"
         break
       fi
