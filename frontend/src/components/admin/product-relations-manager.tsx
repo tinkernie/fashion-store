@@ -5,6 +5,7 @@ import Image from "next/image";
 import {
   Sparkles,
   Layers,
+  Boxes,
   Plus,
   Trash2,
   ArrowUp,
@@ -40,9 +41,11 @@ interface ProductRelationsManagerProps {
 interface RelationItem {
   id: string;
   title: string;
+  name?: string;
   price?: number | string;
   image_url?: string;
   imageUrl?: string;
+  images?: string[];
   category?: string;
   category_name?: string;
   position?: number;
@@ -56,7 +59,7 @@ export default function ProductRelationsManager({
   allProducts,
   onSaved,
 }: ProductRelationsManagerProps) {
-  const [activeTab, setActiveTab] = useState<"complete_look" | "suggested">("complete_look");
+  const [activeTab, setActiveTab] = useState<"complete_look" | "suggested" | "set_items">("complete_look");
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isAutoFilling, setIsAutoFilling] = useState(false);
@@ -65,6 +68,8 @@ export default function ProductRelationsManager({
   const [lookItems, setLookItems] = useState<RelationItem[]>([]);
   // Suggested Related State (Max 8)
   const [relatedItems, setRelatedItems] = useState<RelationItem[]>([]);
+  // Set Items State (bidirectional look links, Max 8)
+  const [setItems, setSetItems] = useState<RelationItem[]>([]);
 
   // Search filter for available products
   const [searchQuery, setSearchQuery] = useState("");
@@ -75,6 +80,7 @@ export default function ProductRelationsManager({
     } else {
       setLookItems([]);
       setRelatedItems([]);
+      setSetItems([]);
       setSearchQuery("");
     }
   }, [isOpen, product?.id]);
@@ -83,9 +89,10 @@ export default function ProductRelationsManager({
     if (!product?.id) return;
     setIsLoading(true);
     try {
-      const [lookRes, relRes] = await Promise.allSettled([
+      const [lookRes, relRes, setRes] = await Promise.allSettled([
         adminApi.getCompleteLook(product.id),
         adminApi.getRelatedProducts(product.id),
+        adminApi.getSetItems(product.id),
       ]);
 
       if (lookRes.status === "fulfilled") {
@@ -97,6 +104,18 @@ export default function ProductRelationsManager({
           (item: any) => String(item.id) !== String(product.id)
         );
         setRelatedItems(filtered);
+      }
+      if (setRes.status === "fulfilled") {
+        setSetItems(
+          (setRes.value || [])
+            .filter((item) => String(item.id) !== String(product.id))
+            .map((item) => ({
+              id: String(item.id),
+              title: item.title || item.name || "",
+              price: item.price,
+              image_url: item.main_image || item.thumbnail || undefined,
+            }))
+        );
       }
     } catch (err) {
       toast.error(getApiErrorMessage(err, "خطا در دریافت لیست محصولات مرتبط."));
@@ -252,10 +271,72 @@ export default function ProductRelationsManager({
     }
   };
 
+  const handleAddSetItem = (candidate: RelationItem) => {
+    if (setItems.length >= 8) {
+      toast.error("حداکثر ۸ قلم برای اقلام تصویر مجاز است.");
+      return;
+    }
+    if (setItems.some((it) => String(it.id) === String(candidate.id))) {
+      toast.warning("این محصول قبلاً به اقلام تصویر اضافه شده است.");
+      return;
+    }
+    setSetItems((prev) => [
+      ...prev,
+      {
+        id: String(candidate.id),
+        title: candidate.title || candidate.name || "",
+        price: candidate.price,
+        image_url: candidate.image_url || candidate.imageUrl || candidate.images?.[0],
+      },
+    ]);
+  };
+
+  const handleMoveSetItem = (index: number, direction: "up" | "down") => {
+    const targetIdx = direction === "up" ? index - 1 : index + 1;
+    if (targetIdx < 0 || targetIdx >= setItems.length) return;
+    const updated = [...setItems];
+    const [moved] = updated.splice(index, 1);
+    updated.splice(targetIdx, 0, moved);
+    setSetItems(updated);
+  };
+
+  const handleSaveSetItems = async () => {
+    if (!product?.id) return;
+    setIsSaving(true);
+    try {
+      const payload = setItems.map((item, index) => ({
+        product_id: String(item.id),
+        sort_order: index,
+      }));
+      const saved = await adminApi.updateSetItems(product.id, payload);
+      // Server returns the admin shape without images; keep local thumbnails, adopt server order.
+      const byId = new Map(setItems.map((it) => [String(it.id), it]));
+      setSetItems(
+        saved.map((item) => {
+          const id = String(item.product_id || item.id);
+          return (
+            byId.get(id) || {
+              id,
+              title: item.title || item.name || "",
+              image_url: item.main_image || item.thumbnail || undefined,
+            }
+          );
+        })
+      );
+      toast.success("اقلام تصویر ذخیره شد.");
+      if (onSaved) onSaved();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "خطا در ذخیره اقلام تصویر."));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const activeItems =
+    activeTab === "complete_look" ? lookItems : activeTab === "suggested" ? relatedItems : setItems;
+
   // Candidates list excluding current product and items already in current tab
-  const activeIds = new Set(
-    (activeTab === "complete_look" ? lookItems : relatedItems).map((it) => String(it.id))
-  );
+  const activeIds = new Set(activeItems.map((it) => String(it.id)));
   if (product?.id) activeIds.add(String(product.id));
 
   const filteredCandidates = allProducts.filter((p) => {
@@ -324,6 +405,22 @@ export default function ProductRelationsManager({
                   {relatedItems.length}/۸
                 </span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("set_items")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  activeTab === "set_items"
+                    ? "bg-amber-400 text-black shadow-md font-black"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Boxes className="w-3.5 h-3.5" />
+                اقلام تصویر
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20 text-current">
+                  {setItems.length}/۸
+                </span>
+              </button>
             </div>
           </div>
         </DialogHeader>
@@ -346,12 +443,20 @@ export default function ProductRelationsManager({
                   حداکثر سقف مجاز <strong className="text-white">۶ قلم کالا</strong> است.
                 </div>
               </div>
-            ) : (
+            ) : activeTab === "suggested" ? (
               <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 flex items-start gap-3">
                 <Layers className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
                 <div className="text-xs text-blue-300/90 leading-relaxed">
                   <p className="font-bold text-blue-200">بخش پیشنهادات مرتبط (Suggested Products):</p>
                   آیتم‌های ذخیره‌شده در اسلایدر محصولات مشابه نمایش داده می‌شوند (حداکثر سقف <strong className="text-white">۸ قلم کالا</strong>). می‌توانید آیتم‌ها را دستی انتخاب نمایید یا با دکمه «تکمیل هوشمند پیشنهادها»، فضاهای خالی را با تحلیل هوشمند سیستم تکمیل کنید.
+                </div>
+              </div>
+            ) : (
+              <div className="bg-sky-500/10 border border-sky-500/20 rounded-xl p-4 flex items-start gap-3">
+                <Boxes className="w-4 h-4 text-sky-400 mt-0.5 shrink-0" />
+                <div className="text-xs text-sky-300/90 leading-relaxed">
+                  <p className="font-bold text-sky-200">بخش اقلام تصویر (Set Items):</p>
+                  این اقلام در بخش «اقلام همراه در تصویر» صفحه محصول نمایش داده می‌شوند. اتصال دوطرفه است؛ با افزودن یک محصول به این لیست، این محصول هم به لیست اقلام تصویر آن محصول اضافه می‌شود و با حذف آن، از هر دو طرف پاک می‌شود. حداکثر سقف مجاز <strong className="text-white">۸ قلم کالا</strong> است و محصول مقصد هم نباید پر باشد.
                 </div>
               </div>
             )}
@@ -383,18 +488,22 @@ export default function ProductRelationsManager({
                     </button>
                   )}
                   <span className="text-xs text-zinc-400">
-                    {activeTab === "complete_look" ? `${lookItems.length} از ۶` : `${relatedItems.length} از ۸`}
+                    {activeTab === "complete_look"
+                      ? `${lookItems.length} از ۶`
+                      : activeTab === "suggested"
+                        ? `${relatedItems.length} از ۸`
+                        : `${setItems.length} از ۸`}
                   </span>
                 </div>
               </div>
 
-              {(activeTab === "complete_look" ? lookItems : relatedItems).length === 0 ? (
+              {activeItems.length === 0 ? (
                 <div className="border border-dashed border-white/10 rounded-xl p-8 text-center text-xs text-zinc-500">
                   هنوز هیچ کالایی به این بخش اضافه نشده است. از لیست زیر آیتم‌های مکمل را انتخاب کنید.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {(activeTab === "complete_look" ? lookItems : relatedItems).map((item, idx) => (
+                  {activeItems.map((item, idx) => (
                     <div
                       key={item.id}
                       className="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center gap-3 relative group hover:border-amber-400/40 transition-all"
@@ -440,7 +549,9 @@ export default function ProductRelationsManager({
                             onClick={() =>
                               activeTab === "complete_look"
                                 ? handleMoveLook(idx, "up")
-                                : handleMoveRelated(idx, "up")
+                                : activeTab === "suggested"
+                                  ? handleMoveRelated(idx, "up")
+                                  : handleMoveSetItem(idx, "up")
                             }
                             disabled={idx === 0}
                             title="انتقال به ابتدا"
@@ -453,12 +564,11 @@ export default function ProductRelationsManager({
                             onClick={() =>
                               activeTab === "complete_look"
                                 ? handleMoveLook(idx, "down")
-                                : handleMoveRelated(idx, "down")
+                                : activeTab === "suggested"
+                                  ? handleMoveRelated(idx, "down")
+                                  : handleMoveSetItem(idx, "down")
                             }
-                            disabled={
-                              idx ===
-                              (activeTab === "complete_look" ? lookItems : relatedItems).length - 1
-                            }
+                            disabled={idx === activeItems.length - 1}
                             title="انتقال به انتها"
                             className="p-1 rounded bg-white/5 hover:bg-white/20 disabled:opacity-20 text-zinc-300"
                           >
@@ -470,7 +580,11 @@ export default function ProductRelationsManager({
                           onClick={() =>
                             activeTab === "complete_look"
                               ? handleRemoveLookItem(item.id)
-                              : handleRemoveRelatedItem(item.id)
+                              : activeTab === "suggested"
+                                ? handleRemoveRelatedItem(item.id)
+                                : setSetItems((prev) =>
+                                    prev.filter((it) => String(it.id) !== String(item.id))
+                                  )
                           }
                           title="حذف از ست"
                           className="p-1 rounded bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-center"
@@ -544,12 +658,16 @@ export default function ProductRelationsManager({
                         onClick={() =>
                           activeTab === "complete_look"
                             ? handleAddLookItem(cand)
-                            : handleAddRelatedItem(cand)
+                            : activeTab === "suggested"
+                              ? handleAddRelatedItem(cand)
+                              : handleAddSetItem(cand)
                         }
                         disabled={
                           activeTab === "complete_look"
                             ? lookItems.length >= 6
-                            : relatedItems.length >= 8
+                            : activeTab === "suggested"
+                              ? relatedItems.length >= 8
+                              : setItems.length >= 8
                         }
                         className="h-8 px-3.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-black font-bold text-xs flex items-center gap-1.5 shrink-0 transition-all shadow-sm cursor-pointer disabled:opacity-40"
                       >
@@ -577,7 +695,13 @@ export default function ProductRelationsManager({
 
           <Button
             type="button"
-            onClick={activeTab === "complete_look" ? handleSaveLook : handleSaveRelated}
+            onClick={
+              activeTab === "complete_look"
+                ? handleSaveLook
+                : activeTab === "suggested"
+                  ? handleSaveRelated
+                  : handleSaveSetItems
+            }
             disabled={isSaving || isLoading}
             className="bg-amber-400 hover:bg-amber-500 text-black font-black text-xs px-6 rounded-xl shadow-lg shadow-amber-400/10 flex items-center gap-2"
           >
@@ -589,7 +713,11 @@ export default function ProductRelationsManager({
             ) : (
               <>
                 <Check className="w-3.5 h-3.5" />
-                {activeTab === "complete_look" ? "ذخیره ست لباس (تکمیل استایل)" : "ذخیره پیشنهادات مرتبط"}
+                {activeTab === "complete_look"
+                  ? "ذخیره ست لباس (تکمیل استایل)"
+                  : activeTab === "suggested"
+                    ? "ذخیره پیشنهادات مرتبط"
+                    : "ذخیره اقلام تصویر"}
               </>
             )}
           </Button>

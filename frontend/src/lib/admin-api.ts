@@ -60,6 +60,18 @@ export interface SiteContentData {
   [key: string]: any;
 }
 
+export interface AdminSetItem {
+  id: string;
+  product_id?: string;
+  title: string;
+  name?: string;
+  slug: string;
+  sort_order: number;
+  main_image?: string;
+  thumbnail?: string;
+  price?: number;
+}
+
 export const adminApi = {
   // CMS Pages
   async getPages(): Promise<CMSPage[]> {
@@ -388,6 +400,19 @@ export const adminApi = {
   }> {
     const res = await api.post(`/api/admin/products/${productId}/related/auto-fill/`, { limit });
     return res.data;
+  },
+
+  // Set items (bidirectional look links, max 8 per side)
+  async getSetItems(productId: string): Promise<AdminSetItem[]> {
+    const res = await api.get(`/api/admin/products/${productId}/`);
+    return Array.isArray(res.data?.set_items) ? res.data.set_items : [];
+  },
+  async updateSetItems(
+    productId: string,
+    items: { product_id: string; sort_order: number }[]
+  ): Promise<AdminSetItem[]> {
+    const res = await api.patch(`/api/admin/products/${productId}/`, { set_items: items });
+    return Array.isArray(res.data?.set_items) ? res.data.set_items : [];
   },
 
   // Media Upload

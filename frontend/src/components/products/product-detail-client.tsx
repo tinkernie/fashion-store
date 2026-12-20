@@ -224,6 +224,38 @@ function synthesizeOptions(options: ProductOption[], variants: ProductVariant[],
   return [];
 }
 
+// Backend set_items rows carry main_image/thumbnail and a discount_price that is
+// null when inactive; map them onto the shared slider card shape.
+interface SetItemRow {
+  id: string;
+  title?: string;
+  name?: string;
+  slug?: string;
+  main_image?: string;
+  thumbnail?: string;
+  price?: number | string;
+  discount_price?: number | string | null;
+  discount_percent?: number | null;
+}
+
+function normalizeSetItems(raw: unknown): RelatedProductItem[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as SetItemRow[]).map((item) => {
+    const image = item.main_image || item.thumbnail || "";
+    return {
+      id: String(item.id),
+      title: item.title || item.name || "",
+      slug: item.slug || String(item.id),
+      price: item.price ?? 0,
+      discount_price: item.discount_price ?? null,
+      discount_percent: item.discount_percent ?? null,
+      is_discount_active: item.discount_price != null,
+      imageUrl: image,
+      image_url: image,
+    };
+  });
+}
+
 interface ProductDetailClientProps {
   initialProduct: any;
   initialOptions?: ProductOption[];
@@ -255,6 +287,9 @@ export default function ProductDetailClient({
   );
   const [completeLook, setCompleteLook] = useState<RelatedProductItem[]>(
     initialProduct?.complete_look || []
+  );
+  const [setItems, setSetItems] = useState<RelatedProductItem[]>(() =>
+    normalizeSetItems(initialProduct?.set_items)
   );
   const [isRelatedLoading, setIsRelatedLoading] = useState(
     initialRelated.length === 0 && !initialProduct?.related_products
@@ -343,6 +378,7 @@ export default function ProductDetailClient({
           if (Array.isArray(loadedProd?.complete_look)) {
             setCompleteLook(loadedProd.complete_look);
           }
+          setSetItems(normalizeSetItems(loadedProd?.set_items));
 
           const targetSlug = encodeURIComponent(String(loadedProd?.slug || trimmed));
           const hasVariants = Array.isArray(loadedProd?.variants);
@@ -1237,6 +1273,21 @@ export default function ProductDetailClient({
           badgeLabel="آیتم ست"
           headingId="complete-look-heading"
           icon={<Sparkles className="w-4 h-4 text-[#0082CA]" />}
+          className="border-sky-100 bg-sky-50/40 rounded-2xl p-4 md:p-6"
+        />
+      )}
+
+      {/* Set Items (اقلام همراه در تصویر) */}
+      {setItems.length > 0 && (
+        <RelatedProductsSlider
+          products={setItems}
+          isLoading={isLoading}
+          currentProductId={product?.id || productIdOrSlug}
+          title="اقلام همراه در تصویر این محصول"
+          subtitle="محصولاتی که در کنار این لباس در تصویر دیده می‌شوند"
+          badgeLabel="قلم"
+          headingId="set-items-heading"
+          icon={<Boxes className="w-4 h-4 text-[#0082CA]" />}
           className="border-sky-100 bg-sky-50/40 rounded-2xl p-4 md:p-6"
         />
       )}
