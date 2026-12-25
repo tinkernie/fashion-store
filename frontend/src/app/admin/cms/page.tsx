@@ -20,6 +20,8 @@ import {
   Sliders,
   BookOpen,
   Loader2,
+  Shirt,
+  Link2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +35,13 @@ import {
   fetchChipConfig,
   type ChipConfigItem,
 } from "@/lib/search-chips";
+import {
+  DEFAULT_SUGGESTED_SETS_TITLE,
+  isSafeLinkUrl,
+  normalizeSuggestedSets,
+  type SuggestedSet,
+  type SuggestedSetsContent,
+} from "@/lib/suggested-sets";
 
 interface ChipCategoryOption {
   id: string;
@@ -118,6 +127,15 @@ export default function AdminCMSPage() {
   const [chipFilter, setChipFilter] = useState("");
   const [isSavingChips, setIsSavingChips] = useState(false);
 
+  // MAVI suggested sets live under the existing CMS `homepage` key (backend has no dedicated key yet).
+  const [homepageContent, setHomepageContent] = useState<Record<string, unknown>>({});
+  const [suggestedSets, setSuggestedSets] = useState<SuggestedSetsContent>({
+    enabled: true,
+    title: DEFAULT_SUGGESTED_SETS_TITLE,
+    sets: [],
+  });
+  const [isSavingSuggestedSets, setIsSavingSuggestedSets] = useState(false);
+
   useEffect(() => {
     void (async () => {
       const [cats, cfg] = await Promise.all([
@@ -132,13 +150,21 @@ export default function AdminCMSPage() {
   const loadAllCmsData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [announceData, heroData, discountData, productsData, blogSecData] = await Promise.allSettled([
+      const [announceData, heroData, discountData, productsData, blogSecData, homepageData] = await Promise.allSettled([
         adminApi.getSiteContent("announcement"),
         adminApi.getSiteContent("hero"),
         adminApi.getSiteContent("discount_section"),
         adminApi.getProducts(),
         adminApi.getSiteContent("homepage_blog_section"),
+        adminApi.getSiteContent("homepage"),
       ]);
+
+      if (homepageData.status === "fulfilled" && homepageData.value && typeof homepageData.value === "object") {
+        setHomepageContent(homepageData.value);
+        if (homepageData.value.suggested_sets) {
+          setSuggestedSets(normalizeSuggestedSets(homepageData.value.suggested_sets));
+        }
+      }
 
       if (blogSecData.status === "fulfilled" && blogSecData.value) {
         setBlogSection((prev) => ({
@@ -354,6 +380,130 @@ export default function AdminCMSPage() {
       toast.error(msg);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // --- Suggested Sets handlers ---
+  const addSuggestedSet = () => {
+    setSuggestedSets((prev) => ({
+      ...prev,
+      sets: [...prev.sets, { id: `set-${Date.now()}`, name: "", image_url: "", items: [] }],
+    }));
+  };
+
+  const updateSuggestedSet = (index: number, patch: Partial<SuggestedSet>) => {
+    setSuggestedSets((prev) => ({
+      ...prev,
+      sets: prev.sets.map((set, i) => (i === index ? { ...set, ...patch } : set)),
+    }));
+  };
+
+  const moveSuggestedSet = (index: number, direction: -1 | 1) => {
+    setSuggestedSets((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.sets.length) return prev;
+      const sets = [...prev.sets];
+      [sets[index], sets[target]] = [sets[target], sets[index]];
+      return { ...prev, sets };
+    });
+  };
+
+  const removeSuggestedSet = (index: number) => {
+    setSuggestedSets((prev) => ({ ...prev, sets: prev.sets.filter((_, i) => i !== index) }));
+  };
+
+  const addSetItem = (setIndex: number) => {
+    setSuggestedSets((prev) => ({
+      ...prev,
+      sets: prev.sets.map((set, i) =>
+        i === setIndex ? { ...set, items: [...set.items, { label: "", url: "" }] } : set
+      ),
+    }));
+  };
+
+  const updateSetItem = (setIndex: number, itemIndex: number, field: "label" | "url", value: string) => {
+    setSuggestedSets((prev) => ({
+      ...prev,
+      sets: prev.sets.map((set, i) =>
+        i === setIndex
+          ? { ...set, items: set.items.map((item, j) => (j === itemIndex ? { ...item, [field]: value } : item)) }
+          : set
+      ),
+    }));
+  };
+
+  const moveSetItem = (setIndex: number, itemIndex: number, direction: -1 | 1) => {
+    setSuggestedSets((prev) => ({
+      ...prev,
+      sets: prev.sets.map((set, i) => {
+        if (i !== setIndex) return set;
+        const target = itemIndex + direction;
+        if (target < 0 || target >= set.items.length) return set;
+        const items = [...set.items];
+        [items[itemIndex], items[target]] = [items[target], items[itemIndex]];
+        return { ...set, items };
+      }),
+    }));
+  };
+
+  const removeSetItem = (setIndex: number, itemIndex: number) => {
+    setSuggestedSets((prev) => ({
+      ...prev,
+      sets: prev.sets.map((set, i) =>
+        i === setIndex ? { ...set, items: set.items.filter((_, j) => j !== itemIndex) } : set
+      ),
+    }));
+  };
+
+  const saveSuggestedSets = async () => {
+    for (let i = 0; i < suggestedSets.sets.length; i++) {
+      const set = suggestedSets.sets[i];
+      if (!set.image_url) {
+        toast.error(`تصویر ست شماره ${i + 1} را آپلود کنید یا لینک آن را وارد کنید.`);
+        return;
+      }
+      for (let j = 0; j < set.items.length; j++) {
+        const label = set.items[j].label.trim();
+        const url = set.items[j].url.trim();
+        if (!label && !url) continue;
+        if (!label) {
+          toast.error(`نام تکه ${j + 1} از ست ${i + 1} را وارد کنید.`);
+          return;
+        }
+        if (!url) {
+          toast.error(`لینک تکه ${j + 1} از ست ${i + 1} را وارد کنید.`);
+          return;
+        }
+        if (!isSafeLinkUrl(url)) {
+          toast.error(`لینک تکه ${j + 1} از ست ${i + 1} باید با / شروع شود یا یک آدرس http(s) باشد.`);
+          return;
+        }
+      }
+    }
+
+    const cleaned: SuggestedSetsContent = {
+      enabled: suggestedSets.enabled,
+      title: suggestedSets.title.trim() || DEFAULT_SUGGESTED_SETS_TITLE,
+      sets: suggestedSets.sets.map((set) => ({
+        ...set,
+        name: set.name.trim(),
+        items: set.items
+          .map((item) => ({ label: item.label.trim(), url: item.url.trim() }))
+          .filter((item) => item.label || item.url),
+      })),
+    };
+
+    setIsSavingSuggestedSets(true);
+    try {
+      const payload = { ...homepageContent, suggested_sets: cleaned };
+      await adminApi.updateSiteContent("homepage", payload);
+      setHomepageContent(payload);
+      setSuggestedSets(cleaned);
+      toast.success("بخش ست‌های پیشنهادی ماوی ذخیره شد");
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "خطا در ذخیره ست‌های پیشنهادی ماوی"));
+    } finally {
+      setIsSavingSuggestedSets(false);
     }
   };
 
@@ -940,6 +1090,230 @@ export default function AdminCMSPage() {
               >
                 <Save className="w-4 h-4" />
                 ذخیره تنظیمات بخش مقالات
+              </Button>
+            </div>
+          </div>
+
+          {/* Section 4: MAVI Suggested Sets */}
+          <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 shrink-0 rounded-xl bg-[#0082CA]/10 border border-[#0082CA]/20 text-[#0082CA] flex items-center justify-center">
+                  <Shirt className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
+                    ست‌های پیشنهادی ماوی
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/10 text-gray-300">
+                      {suggestedSets.sets.length.toLocaleString("fa-IR")} ست
+                    </span>
+                  </h3>
+                  <p className="text-xs text-gray-400">
+                    برای هر ست عکس آپلود کنید و تکه‌های آن (مثل شومیز و شلوار) را با لینک صفحه محصولشان اضافه کنید.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setSuggestedSets((prev) => ({ ...prev, enabled: !prev.enabled }))}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition-all cursor-pointer ${
+                    suggestedSets.enabled
+                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 shadow-sm"
+                      : "bg-white/5 border-white/10 text-gray-400 hover:bg-white/10"
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${suggestedSets.enabled ? "bg-emerald-400" : "bg-gray-500"}`} />
+                  <span>{suggestedSets.enabled ? "بخش ست‌ها فعال است" : "بخش ست‌ها غیرفعال است"}</span>
+                </button>
+
+                <Button
+                  type="button"
+                  onClick={addSuggestedSet}
+                  className="h-10 px-4 rounded-xl bg-[#0082CA] hover:bg-[#0072b2] text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md"
+                >
+                  <Plus className="w-4 h-4" />
+                  افزودن ست جدید
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-gray-300">عنوان بخش در صفحه اصلی</label>
+              <Input
+                value={suggestedSets.title}
+                onChange={(e) => setSuggestedSets((prev) => ({ ...prev, title: e.target.value }))}
+                placeholder={DEFAULT_SUGGESTED_SETS_TITLE}
+                className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+              />
+            </div>
+
+            {suggestedSets.sets.length === 0 && (
+              <p className="rounded-2xl border border-dashed border-white/10 bg-[#0a0a0a] p-4 text-center text-xs text-gray-500">
+                هنوز ستی اضافه نشده است. با دکمه «افزودن ست جدید» شروع کنید.
+              </p>
+            )}
+
+            <div className="space-y-4">
+              {suggestedSets.sets.map((set, setIndex) => (
+                <div key={set.id || setIndex} className="bg-[#0a0a0a] border border-white/10 rounded-2xl p-5 md:p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-6 h-6 shrink-0 rounded-lg bg-white/10 text-white font-bold text-xs flex items-center justify-center">
+                        {setIndex + 1}
+                      </span>
+                      <span className="text-xs font-bold text-white truncate">
+                        {set.name || `ست شماره ${setIndex + 1}`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => moveSuggestedSet(setIndex, -1)}
+                        disabled={setIndex === 0}
+                        aria-label="انتقال ست به بالا"
+                        title="انتقال به بالا"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                      >
+                        <ChevronUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveSuggestedSet(setIndex, 1)}
+                        disabled={setIndex === suggestedSets.sets.length - 1}
+                        aria-label="انتقال ست به پایین"
+                        title="انتقال به پایین"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeSuggestedSet(setIndex)}
+                        aria-label="حذف ست"
+                        title="حذف این ست"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                    <div className="space-y-3">
+                      <div className="space-y-2">
+                        <label className="text-xs font-medium text-gray-300">نام ست (اختیاری)</label>
+                        <Input
+                          value={set.name}
+                          onChange={(e) => updateSuggestedSet(setIndex, { name: e.target.value })}
+                          placeholder="مثال: ست بهاره"
+                          aria-label={`نام ست شماره ${setIndex + 1}`}
+                          className="bg-[#111111] border-white/10 h-11 text-white text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <span className="text-xs font-medium text-gray-300 flex items-center gap-1.5">
+                          <Link2 className="w-3.5 h-3.5 text-[#0082CA]" />
+                          تکه‌های این ست و لینک هر تکه
+                        </span>
+
+                        <div className="space-y-2">
+                          {set.items.map((item, itemIndex) => (
+                            <div key={itemIndex} className="bg-[#111111] border border-white/10 rounded-xl p-2.5 space-y-2">
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                <Input
+                                  value={item.label}
+                                  onChange={(e) => updateSetItem(setIndex, itemIndex, "label", e.target.value)}
+                                  placeholder="نام تکه (مثال: شومیز)"
+                                  aria-label={`نام تکه ${itemIndex + 1} از ست ${setIndex + 1}`}
+                                  className="sm:w-36 bg-[#181818] border-white/10 h-10 text-xs text-white rounded-lg"
+                                />
+                                <Input
+                                  value={item.url}
+                                  onChange={(e) => updateSetItem(setIndex, itemIndex, "url", e.target.value)}
+                                  placeholder="/products/... یا https://..."
+                                  dir="ltr"
+                                  aria-label={`لینک تکه ${itemIndex + 1} از ست ${setIndex + 1}`}
+                                  className="flex-1 min-w-0 bg-[#181818] border-white/10 h-10 text-xs text-white rounded-lg font-mono"
+                                />
+                              </div>
+                              <div className="flex items-center justify-end gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => moveSetItem(setIndex, itemIndex, -1)}
+                                  disabled={itemIndex === 0}
+                                  aria-label="انتقال تکه به بالا"
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                                >
+                                  <ChevronUp className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => moveSetItem(setIndex, itemIndex, 1)}
+                                  disabled={itemIndex === set.items.length - 1}
+                                  aria-label="انتقال تکه به پایین"
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                                >
+                                  <ChevronDown className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeSetItem(setIndex, itemIndex)}
+                                  aria-label="حذف تکه"
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-rose-400 hover:bg-white/10 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+
+                          {set.items.length === 0 && (
+                            <p className="text-[11px] text-gray-500">هنوز تکه‌ای برای این ست اضافه نشده است.</p>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => addSetItem(setIndex)}
+                            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/10 px-3 text-xs font-bold text-gray-300 hover:border-[#0082CA] hover:text-white transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            افزودن تکه
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <MediaUploader
+                      value={set.image_url}
+                      onChange={(url) => updateSuggestedSet(setIndex, { image_url: url })}
+                      label={`تصویر ست شماره ${setIndex + 1} (عمودی - نسبت ۳:۴)`}
+                      aspectRatio="portrait"
+                      helperText="عکس عمودی ست لباس؛ همان تصویر در کارت صفحه اصلی نمایش داده می‌شود."
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <p className="text-[11px] text-gray-400">
+                لینک داخلی با / (مثل /products/نام-محصول) و لینک خارجی با https:// شروع شود. تکه‌های بدون نام یا لینک ذخیره نمی‌شوند.
+              </p>
+              <Button
+                onClick={saveSuggestedSets}
+                disabled={isSavingSuggestedSets}
+                className="h-11 px-6 rounded-xl bg-white text-black hover:bg-gray-200 font-bold text-xs flex items-center gap-2 cursor-pointer"
+              >
+                {isSavingSuggestedSets ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
+                ذخیره ست‌های پیشنهادی
               </Button>
             </div>
           </div>

@@ -33,6 +33,7 @@ async function getInitialData() {
   let hero = null;
   let announcement = null;
   let discountSection = null;
+  let homepage = null;
   let categories: Record<string, unknown>[] = [];
   let catalogProducts = [];
   let discountedProducts = [];
@@ -40,10 +41,11 @@ async function getInitialData() {
 
   try {
     const headers = getInternalApiHeaders();
-    const [heroRes, announceRes, discountSecRes, categoriesRes, catalogRes, discountedRes, collectionsRes] = await Promise.allSettled([
+    const [heroRes, announceRes, discountSecRes, homepageRes, categoriesRes, catalogRes, discountedRes, collectionsRes] = await Promise.allSettled([
       fetch(`${backendUrl}/api/site-content/hero/`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/site-content/announcement/`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/site-content/discount_section/`, { cache: "no-store", headers }),
+      fetch(`${backendUrl}/api/site-content/homepage/`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/categories/`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/products/?ordering=newest&page_size=6`, { cache: "no-store", headers }),
       fetch(`${backendUrl}/api/products/?has_discount=true&ordering=newest&page_size=20`, { cache: "no-store", headers }),
@@ -63,6 +65,11 @@ async function getInitialData() {
     if (discountSecRes.status === "fulfilled" && discountSecRes.value.ok) {
       const data = await discountSecRes.value.json();
       discountSection = data.discount_section || data;
+    }
+
+    if (homepageRes.status === "fulfilled" && homepageRes.value.ok) {
+      const data = await homepageRes.value.json();
+      homepage = data.homepage || data;
     }
 
     if (categoriesRes.status === "fulfilled" && categoriesRes.value.ok) {
@@ -89,17 +96,18 @@ async function getInitialData() {
     console.error("Failed to fetch initial home data on server:", error);
   }
 
-  return { hero, announcement, discountSection, categories, catalogProducts, discountedProducts, collections };
+  return { hero, announcement, discountSection, homepage, categories, catalogProducts, discountedProducts, collections };
 }
 
 export default async function Home() {
-  const { hero, announcement, discountSection, categories, catalogProducts, discountedProducts, collections } = await getInitialData();
+  const { hero, announcement, discountSection, homepage, categories, catalogProducts, discountedProducts, collections } = await getInitialData();
 
   return (
     <HomeClient
       initialHero={hero}
       initialAnnouncement={announcement}
       initialDiscountSection={discountSection}
+      initialHomepage={homepage}
       initialCategories={categories}
       initialProducts={catalogProducts}
       initialDiscounted={discountedProducts}

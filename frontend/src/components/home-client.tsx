@@ -25,6 +25,7 @@ import ProductRail, { type RailProduct } from "@/components/home/product-rail";
 import { getDiscountInfo } from "@/lib/price-utils";
 import { api } from "@/lib/api";
 import { getCategoriesWithImages, CategoryItem } from "@/lib/categories";
+import { normalizeSuggestedSets } from "@/lib/suggested-sets";
 
 const CollectionsSection = dynamic(
   () => import("@/components/collections-section").then((mod) => mod.CollectionsSection),
@@ -45,6 +46,11 @@ const CollectionsSection = dynamic(
 
 const HomeBlogSection = dynamic(
   () => import("@/components/home-blog-section"),
+  { ssr: true }
+);
+
+const SuggestedSetsSection = dynamic(
+  () => import("@/components/suggested-sets-section").then((mod) => mod.SuggestedSetsSection),
   { ssr: true }
 );
 
@@ -93,6 +99,7 @@ interface HomeClientProps {
   initialHero?: any;
   initialAnnouncement?: any;
   initialDiscountSection?: any;
+  initialHomepage?: Record<string, unknown> | null;
   initialCategories?: any[];
   initialPopular?: any[];
   initialDiscounted?: any[];
@@ -104,6 +111,7 @@ export default function HomeClient({
   initialHero,
   initialAnnouncement,
   initialDiscountSection,
+  initialHomepage,
   initialCategories,
   initialProducts,
   initialDiscounted,
@@ -113,6 +121,17 @@ export default function HomeClient({
   const [discountSection, setDiscountSection] = useState<any>(() => {
     return initialDiscountSection?.discount_section || initialDiscountSection || null;
   });
+
+  // Homepage CMS key (suggested sets section lives under homepage.suggested_sets)
+  const [homepageContent, setHomepageContent] = useState<Record<string, unknown> | null>(() => {
+    if (!initialHomepage) return null;
+    const inner = initialHomepage.homepage;
+    return (inner && typeof inner === "object" ? (inner as Record<string, unknown>) : null) || initialHomepage;
+  });
+  const suggestedSets = useMemo(
+    () => normalizeSuggestedSets(homepageContent?.suggested_sets),
+    [homepageContent]
+  );
 
   // 1. Hero Content & Slides State (pure DB data + full 3-slide rotation)
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(() => {
@@ -284,10 +303,11 @@ export default function HomeClient({
   useEffect(() => {
     const syncData = async () => {
       try {
-        const [cats, heroRes, announceRes, catRes, dealRes] = await Promise.allSettled([
+        const [cats, heroRes, announceRes, homepageRes, catRes, dealRes] = await Promise.allSettled([
           getCategoriesWithImages(),
           api.get("/api/site-content/hero/"),
           api.get("/api/site-content/announcement/"),
+          api.get("/api/site-content/homepage/"),
           api.get("/api/products/?ordering=newest&page_size=6"),
           api.get("/api/products/?has_discount=true&ordering=newest&page_size=20"),
         ]);
@@ -346,6 +366,13 @@ export default function HomeClient({
             setAnnouncement(annData);
           } else {
             setAnnouncement(null);
+          }
+        }
+
+        if (homepageRes.status === "fulfilled" && homepageRes.value?.data) {
+          const hpData = homepageRes.value.data.homepage || homepageRes.value.data;
+          if (hpData && typeof hpData === "object") {
+            setHomepageContent(hpData);
           }
         }
 
@@ -663,12 +690,7 @@ export default function HomeClient({
       </section>
 
       {/* ----------------------------------------------------------------- */}
-      {/* 2.5 SPECIAL CURATED COLLECTIONS (Dynamic Backend Data)            */}
-      {/* ----------------------------------------------------------------- */}
-      <CollectionsSection initialCollections={initialCollections} />
-
-      {/* ----------------------------------------------------------------- */}
-      {/* 3. NEWEST PRODUCTS RAIL                                           */}
+      {/* 2.5 NEWEST PRODUCTS RAIL (First section under categories)         */}
       {/* ----------------------------------------------------------------- */}
       <ProductRail
         title="جدیدترین محصولات"
@@ -679,6 +701,16 @@ export default function HomeClient({
         emptyTitle="هنوز محصولی ثبت نشده است"
         emptyBody="محصولات جدید به‌زودی به کاتالوگ فروشگاه ماوی اضافه خواهند شد."
       />
+
+      {/* ----------------------------------------------------------------- */}
+      {/* 2.6 SPECIAL CURATED COLLECTIONS (Dynamic Backend Data)            */}
+      {/* ----------------------------------------------------------------- */}
+      <CollectionsSection initialCollections={initialCollections} />
+
+      {/* ----------------------------------------------------------------- */}
+      {/* 2.7 MAVI SUGGESTED SETS (CMS homepage.suggested_sets)             */}
+      {/* ----------------------------------------------------------------- */}
+      <SuggestedSetsSection content={suggestedSets} />
 
       {/* ----------------------------------------------------------------- */}
       {/* 3.5 DISCOUNTED PRODUCTS RAIL                                      */}
