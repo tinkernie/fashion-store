@@ -275,6 +275,52 @@ class ProductSizeGuide(models.Model):
         return f"Size guide for {title} (v{self.version})"
 
 
+class ProductSetItem(models.Model):
+    """Bidirectional link between a product and another item shown in its photo.
+
+    Separate from RelatedProduct (related_products / complete_look). Links are
+    stored in both directions as rows; ProductSetItemService keeps them in sync
+    inside a transaction. Each product may have at most 8 outgoing links.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="set_items",
+        db_index=True,
+    )
+    linked_product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="set_item_reverse_links",
+        db_index=True,
+    )
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "product_set_item"
+        ordering = ["sort_order", "created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "linked_product"],
+                name="uq_product_set_item_pair",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(product=models.F("linked_product")),
+                name="ck_product_set_item_no_self",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["product", "sort_order"], name="idx_set_item_product_order"),
+        ]
+
+    def __str__(self):
+        return f"{self.product_id} -> {self.linked_product_id} (#{self.sort_order})"
+
+
 class RelatedProduct(models.Model):
     class RelationType(models.TextChoices):
         COMPLETE_LOOK = "complete_look", "Complete the Look"
