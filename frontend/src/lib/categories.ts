@@ -148,8 +148,8 @@ export async function getCategoriesWithImages(): Promise<CategoryItem[]> {
 }
 
 /**
- * Builds the multipart body a Django ImageField expects. Content-Type is left to the
- * browser: axios removes the JSON default for FormData so the boundary is added.
+ * Builds the multipart body a Django ImageField expects. The shared api client drops its
+ * JSON content-type for FormData so the browser adds the multipart boundary.
  */
 function categoryFormData(data: {
   name?: string;
@@ -185,8 +185,9 @@ export async function createCategory(data: {
   const cleanSlug = (data.slug || cleanName)
     .trim()
     .toLowerCase()
-    .replace(/[^\w\u0600-\u06FF\s-]/g, "")
-    .replace(/\s+/g, "-") || `cat-${Date.now()}`;
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/^-+|-+$/g, "") || `cat-${Date.now()}`;
 
   let newCat: CategoryItem = {
     id: `cat-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
@@ -249,7 +250,7 @@ export async function updateCategory(
 
   const payload = {
     name: fields.name?.trim() || undefined,
-    slug: fields.slug?.trim() || undefined,
+    slug: fields.slug?.trim().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-").replace(/^-+|-+$/g, "") || undefined,
     description: fields.description?.trim() || undefined,
     seo_metadata: fields.seo_metadata,
   };

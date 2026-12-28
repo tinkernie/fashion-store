@@ -48,6 +48,13 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
       delete config.headers.Authorization;
     }
   }
+
+  // axios turns a FormData payload into JSON when the JSON content-type is present,
+  // which drops uploaded files; let the browser set the multipart boundary instead.
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    config.headers.delete("Content-Type");
+  }
+
   return config;
 });
 
