@@ -65,7 +65,65 @@ def validate_site_content_by_key(key, content):
             for i, s in enumerate(slides):
                 if not isinstance(s, dict) or not (s.get("image") or s.get("image_url")):
                     raise serializers.ValidationError(f"slide #{i} needs image or image_url.")
+        if key == "homepage" and "suggested_sets" in content:
+            validate_suggested_sets(content["suggested_sets"])
     return content
+
+
+def _is_safe_link(url: str) -> bool:
+    if not url or not isinstance(url, str):
+        return False
+    if url.startswith("/"):
+        return not url.startswith("//")
+    return url.lower().startswith(("http://", "https://"))
+
+
+def validate_suggested_sets(value):
+    """Server-side mirror of frontend lib/suggested-sets.ts rules."""
+    if not isinstance(value, dict):
+        raise serializers.ValidationError("suggested_sets must be an object.")
+    if "enabled" in value and not isinstance(value["enabled"], bool):
+        raise serializers.ValidationError("suggested_sets.enabled must be boolean.")
+    if "title" in value and value["title"] is not None and not isinstance(value["title"], str):
+        raise serializers.ValidationError("suggested_sets.title must be string.")
+    sets = value.get("sets")
+    if sets is None:
+        return value
+    if not isinstance(sets, list):
+        raise serializers.ValidationError("suggested_sets.sets must be a list.")
+    for i, s in enumerate(sets):
+        if not isinstance(s, dict):
+            raise serializers.ValidationError(f"suggested_sets.sets[{i}] must be an object.")
+        if "name" in s and s["name"] is not None and not isinstance(s["name"], str):
+            raise serializers.ValidationError(f"suggested_sets.sets[{i}].name must be string.")
+        image = s.get("image_url")
+        if image is not None and not isinstance(image, str):
+            raise serializers.ValidationError(f"suggested_sets.sets[{i}].image_url must be string.")
+        if image and not _is_safe_link(image):
+            raise serializers.ValidationError(
+                f"suggested_sets.sets[{i}].image_url must be a site path or http(s) URL."
+            )
+        items = s.get("items", [])
+        if items is None:
+            continue
+        if not isinstance(items, list):
+            raise serializers.ValidationError(f"suggested_sets.sets[{i}].items must be a list.")
+        for j, item in enumerate(items):
+            if not isinstance(item, dict):
+                raise serializers.ValidationError(
+                    f"suggested_sets.sets[{i}].items[{j}] must be an object."
+                )
+            label = item.get("label")
+            url = item.get("url")
+            if label is not None and not isinstance(label, str):
+                raise serializers.ValidationError(
+                    f"suggested_sets.sets[{i}].items[{j}].label must be string."
+                )
+            if not isinstance(url, str) or not _is_safe_link(url.strip()):
+                raise serializers.ValidationError(
+                    f"suggested_sets.sets[{i}].items[{j}].url must be a site path or http(s) URL."
+                )
+    return value
 
 
 class PageSerializer(serializers.Serializer):

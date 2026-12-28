@@ -158,3 +158,37 @@ class TestAdminAPI:
         assert cover_after.image_url == "https://cdn.example.com/boot-side.jpg"
         ordered_urls = list(prod.images.order_by("position").values_list("image_url", flat=True))
         assert ordered_urls == ["https://cdn.example.com/boot-side.jpg", "https://cdn.example.com/boot-front.jpg"]
+
+
+@pytest.mark.django_db
+class TestProductImageUpload:
+    def test_upload_produces_webp_url_stored_as_product_cover(self, settings, tmp_path):
+        from io import BytesIO
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        settings.MEDIA_ROOT = tmp_path
+        admin = User.objects.create_superuser("09123333333", "pass")
+        cat = CategoryFactory(name="Shoes", slug="shoes")
+        client = APIClient()
+        client.force_authenticate(user=admin)
+
+        buf = BytesIO()
+        Image.new("RGB", (900, 1200), "red").save(buf, "JPEG")
+        upload = SimpleUploadedFile("uncropped.jpg", buf.getvalue(), content_type="image/jpeg")
+        up = client.post("/api/admin/media_libm/upload/", {"file": upload}, format="multipart")
+        assert up.status_code == 201, up.data
+        url = up.data["image_url"]
+        assert url.endswith(".webp")
+
+        resp = client.post(
+            "/api/admin/products/",
+            {"title": "Boots", "slug": "boots-upload", "category_id": str(cat.id), "images": [url], "image_url": url},
+            format="json",
+        )
+        assert resp.status_code == 201, resp.data
+        assert resp.data["images"][0]["url"] == url
+
+        detail = APIClient().get("/api/products/boots-upload/")
+        assert detail.status_code == 200
+        assert detail.data["imageUrl"] == url

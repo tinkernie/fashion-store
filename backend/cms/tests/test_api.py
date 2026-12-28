@@ -93,3 +93,29 @@ class TestAdminAPI:
         cache.delete('cms:site:search_chips')
         public = APIClient().get('/api/site-content/search_chips/')
         assert public.data['search_chips']['items'][0]['label'] == 'Shoes'
+
+    def test_homepage_suggested_sets_are_validated(self):
+        cache.delete('cms:site:homepage')
+        admin = UserFactory(is_staff=True, is_superuser=True)
+        client = APIClient()
+        client.force_authenticate(user=admin)
+
+        bad = {'suggested_sets': {'enabled': True, 'sets': [
+            {'id': 's1', 'name': 'Set', 'image_url': '/media_libm/a.webp',
+             'items': [{'label': 'X', 'url': 'javascript:alert(1)'}]},
+        ]}}
+        resp = client.post('/api/admin/cms/site-content/', {'key': 'homepage', 'content': bad}, format='json')
+        assert resp.status_code == 400
+
+        good = {'suggested_sets': {'enabled': True, 'title': 'ست‌ها', 'sets': [
+            {'id': 's1', 'name': 'ست اداری', 'image_url': '/media_libm/products/a.webp',
+             'items': [{'label': 'شومیز', 'url': '/products/blouse'}, {'label': 'شلوار', 'url': 'https://maviposh.com/products/pants'}]},
+        ]}}
+        cache.delete('cms:site:homepage')
+        resp = client.post('/api/admin/cms/site-content/', {'key': 'homepage', 'content': good}, format='json')
+        assert resp.status_code == 201, resp.data
+        cache.delete('cms:site:homepage')
+        public = APIClient().get('/api/site-content/homepage/')
+        assert public.status_code == 200
+        assert public.data['homepage']['suggested_sets']['sets'][0]['name'] == 'ست اداری'
+        cache.delete('cms:site:homepage')

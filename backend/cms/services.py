@@ -150,7 +150,7 @@ class CMSService:
                     "image_url": "https://images.unsplash.com/photo-1469334031218-e382a71b716b?q=80&w=1600&auto=format&fit=crop",
                 },
             ]
-            return {
+            default_content = {
                 "slides": default_slides,
                 "badge": default_slides[0]["badge"],
                 "headline": default_slides[0]["title"],
@@ -159,6 +159,13 @@ class CMSService:
                 "cta_link": default_slides[0]["cta_link"],
                 "image_url": default_slides[0]["image_url"],
             }
+            if key == "homepage":
+                default_content["suggested_sets"] = {
+                    "enabled": False,
+                    "title": "ست‌های پیشنهادی ماوی",
+                    "sets": [],
+                }
+            return default_content
         elif key == "footer":
             return {
                 "description": "فروشگاه تخصصی مد و پوشاک فاخر ماوی (MAVI)؛ پیشرو در ارائه جدیدترین طراحی‌های مدرن و متریال‌های باکیفیت جهانی.",
