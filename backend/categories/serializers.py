@@ -1,11 +1,36 @@
+import os
+
 from rest_framework import serializers
+
+_EXT_BY_CONTENT_TYPE = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/heic": ".heic",
+    "image/heif": ".heif",
+    "image/gif": ".gif",
+}
+
+
+class CategoryImageField(serializers.ImageField):
+    """Names extensionless blobs (clipboard/mobile uploads) from their content
+    type so Django's image extension check does not 400 a valid picture."""
+
+    def to_internal_value(self, data):
+        name = getattr(data, "name", "") or ""
+        if name and "." not in os.path.basename(name):
+            ext = _EXT_BY_CONTENT_TYPE.get((getattr(data, "content_type", "") or "").lower())
+            if ext:
+                data.name = f"{name}{ext}"
+        return super().to_internal_value(data)
 
 
 class CategoryCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=200)
-    slug = serializers.SlugField()
+    slug = serializers.SlugField(allow_unicode=True, required=False, allow_blank=True)
     description = serializers.CharField(required=False, allow_blank=True, default="")
-    image = serializers.ImageField(required=False, allow_null=True)
+    image = CategoryImageField(required=False, allow_null=True)
     is_active = serializers.BooleanField(default=True)
     parent_id = serializers.UUIDField(required=False, allow_null=True)
     seo_metadata = serializers.JSONField(required=False, default=dict)
@@ -13,9 +38,9 @@ class CategoryCreateSerializer(serializers.Serializer):
 
 class CategoryUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=200, required=False)
-    slug = serializers.SlugField(required=False)
+    slug = serializers.SlugField(allow_unicode=True, required=False, allow_blank=True)
     description = serializers.CharField(required=False, allow_blank=True)
-    image = serializers.ImageField(required=False, allow_null=True)
+    image = CategoryImageField(required=False, allow_null=True)
     is_active = serializers.BooleanField(required=False)
     parent_id = serializers.UUIDField(required=False, allow_null=True)
     seo_metadata = serializers.JSONField(required=False)

@@ -103,3 +103,61 @@ class TestAdminAPI:
         item = next(c for c in listed.data if c["id"] == str(cat.id))
         assert item["image"]
         assert item["seo_metadata"]["meta_title"] == "Patched SEO"
+
+    def test_admin_patch_category_accepts_unicode_slug_and_cropped_webp(self, settings, tmp_path):
+        settings.MEDIA_ROOT = tmp_path
+        cache.delete("categories:active_tree")
+        admin = UserFactory(is_staff=True, is_superuser=True)
+        cat = CategoryFactory(name="بارانی", slug="barani")
+        client = APIClient()
+        client.force_authenticate(user=admin)
+        buf = BytesIO()
+        Image.new("RGB", (600, 800), "blue").save(buf, "WEBP")
+        cropped = SimpleUploadedFile("cropped.webp", buf.getvalue(), content_type="image/webp")
+        resp = client.patch(
+            f"/api/admin/categories/{cat.id}/",
+            {"name": "بارانی", "slug": "بارانی", "image": cropped},
+            format="multipart",
+        )
+        assert resp.status_code == 200, resp.data
+        cat.refresh_from_db()
+        assert cat.slug == "بارانی"
+        assert cat.image.name.endswith(".webp")
+
+    def test_admin_patch_category_names_extensionless_blob(self, settings, tmp_path):
+        settings.MEDIA_ROOT = tmp_path
+        admin = UserFactory(is_staff=True, is_superuser=True)
+        cat = CategoryFactory(slug="blob-cat")
+        client = APIClient()
+        client.force_authenticate(user=admin)
+        buf = BytesIO()
+        Image.new("RGB", (64, 64), "green").save(buf, "PNG")
+        blob = SimpleUploadedFile("blob", buf.getvalue(), content_type="image/png")
+        resp = client.patch(
+            f"/api/admin/categories/{cat.id}/",
+            {"image": blob},
+            format="multipart",
+        )
+        assert resp.status_code == 200, resp.data
+
+    def test_admin_patch_category_keeps_slug_when_blank(self):
+        admin = UserFactory(is_staff=True, is_superuser=True)
+        cat = CategoryFactory(slug="keep-me")
+        client = APIClient()
+        client.force_authenticate(user=admin)
+        resp = client.patch(
+            f"/api/admin/categories/{cat.id}/",
+            {"name": "Renamed", "slug": ""},
+            format="json",
+        )
+        assert resp.status_code == 200
+        cat.refresh_from_db()
+        assert cat.slug == "keep-me"
+
+    def test_admin_create_category_without_slug_generates_one(self):
+        admin = UserFactory(is_staff=True, is_superuser=True)
+        client = APIClient()
+        client.force_authenticate(user=admin)
+        resp = client.post("/api/admin/categories/", {"name": "بارانی زمستانی"}, format="json")
+        assert resp.status_code == 201, resp.data
+        assert resp.data["slug"]

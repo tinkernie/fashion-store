@@ -4,9 +4,18 @@ from common.exceptions import BusinessException
 
 
 class CategoryService:
+    @staticmethod
+    def _generate_slug(name: str) -> str:
+        import time
+
+        from django.utils.text import slugify
+
+        base = slugify(name or "", allow_unicode=True) or "category"
+        return f"{base}-{int(time.time())}"
+
     def create_category(self, data: dict) -> dict:
         # Validate slug uniqueness (already enforced by model, but double‑check to raise custom exception)
-        slug = data.get("slug")
+        slug = (data.get("slug") or "").strip() or self._generate_slug(data.get("name", ""))
         if CategorySelector.get_category_by_slug(slug):
             raise BusinessException("A category with this slug already exists.")
         # Validate parent
@@ -43,6 +52,9 @@ class CategoryService:
         category = CategorySelector.get_category_by_id(category_id)
         if not category:
             raise BusinessException("Category not found.")
+        # A blank slug field means "leave the slug alone", never wipe it.
+        if "slug" in data and not (data.get("slug") or "").strip():
+            data.pop("slug")
         # Prevent moving a node into its own descendant tree
         new_parent_id = data.get("parent_id")
         if new_parent_id:

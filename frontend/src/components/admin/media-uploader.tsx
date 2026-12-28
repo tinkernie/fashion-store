@@ -20,7 +20,7 @@ interface MediaUploaderProps {
   cropShape?: "rect" | "round";
   /** Hand the cropped File back instead of uploading it (Django ImageField surfaces). */
   returnFile?: boolean;
-  onFileReady?: (file: File) => void;
+  onFileReady?: (file: File | null) => void;
 }
 
 const ASPECT_VALUES = {
@@ -341,8 +341,13 @@ export default function MediaUploader({
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-gray-400 font-mono truncate max-w-sm" dir="ltr">
-                    {value}
+                  <p
+                    className={`text-[11px] text-gray-400 truncate max-w-sm ${
+                      value.startsWith("blob:") ? "font-sans" : "font-mono"
+                    }`}
+                    dir={value.startsWith("blob:") ? "rtl" : "ltr"}
+                  >
+                    {value.startsWith("blob:") ? "تصویر جدید انتخاب شد و آماده ذخیره است." : value}
                   </p>
                 </div>
 
@@ -371,6 +376,7 @@ export default function MediaUploader({
                     type="button"
                     onClick={() => {
                       onChange("");
+                      onFileReady?.(null);
                       setUrlInput("");
                       setImageMeta(null);
                     }}

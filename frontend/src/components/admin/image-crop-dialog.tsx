@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Cropper, { Area } from "react-easy-crop";
+import Cropper, { Area, MediaSize } from "react-easy-crop";
 import { Loader2, RotateCw, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { cropImageToFile } from "@/lib/image-utils";
+import { cropImageToFile, toSameOriginSrc } from "@/lib/image-utils";
 import { toPersianDigits } from "@/lib/price-utils";
 
 interface ImageCropDialogProps {
@@ -41,6 +41,8 @@ export default function ImageCropDialog({
   const [rotation, setRotation] = useState(0);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [frameMode, setFrameMode] = useState<"full" | "target">("full");
+  const [imageAspect, setImageAspect] = useState<number | null>(null);
 
   // Every open starts from a neutral crop, never the previous image's framing.
   useEffect(() => {
@@ -50,7 +52,51 @@ export default function ImageCropDialog({
     setZoom(1);
     setRotation(0);
     setCroppedAreaPixels(null);
+    setFrameMode("full");
+    setImageAspect(null);
   }, [open, src]);
+
+  const handleMediaLoaded = useCallback((media: MediaSize) => {
+    if (media.naturalWidth > 0 && media.naturalHeight > 0) {
+      setImageAspect(media.naturalWidth / media.naturalHeight);
+    }
+  }, []);
+
+  // Read the source ratio before mounting the cropper so the full frame opens
+  // already at the image's own aspect instead of snapping on the first frame.
+  useEffect(() => {
+    if (!open || !src) return;
+    let cancelled = false;
+    const probe = new Image();
+    probe.onload = () => {
+      if (!cancelled && probe.naturalWidth > 0 && probe.naturalHeight > 0) {
+        setImageAspect(probe.naturalWidth / probe.naturalHeight);
+      }
+    };
+    // Unreadable source still opens the cropper at the target ratio; the
+    // Cropper's own error path reports the failure from there.
+    probe.onerror = () => {
+      if (!cancelled) setImageAspect(aspect);
+    };
+    probe.src = toSameOriginSrc(src);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, src, aspect]);
+
+  // Full frame follows the source image so zoom 1 shows every corner; the
+  // target frame keeps the surface ratio. Rotation swaps the image's axes.
+  const quarterTurn = Math.abs(rotation) % 180 === 90;
+  const fullAspect = imageAspect ? (quarterTurn ? 1 / imageAspect : imageAspect) : aspect;
+  const activeAspect = frameMode === "full" ? fullAspect : aspect;
+  const showRoundShape = cropShape === "round" && Math.abs(activeAspect - 1) < 0.01;
+  const canMountCropper = Boolean(src) && (frameMode === "target" || imageAspect !== null);
+
+  const switchFrameMode = (mode: "full" | "target") => {
+    setFrameMode(mode);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+  };
 
   const onCropComplete = useCallback((_area: Area, areaPixels: Area) => {
     setCroppedAreaPixels(areaPixels);
@@ -60,7 +106,10 @@ export default function ImageCropDialog({
     if (!src || !croppedAreaPixels) return;
     setIsSaving(true);
     try {
-      const file = await cropImageToFile(src, croppedAreaPixels, { maxSize: maxOutputSize });
+      const file = await cropImageToFile(src, croppedAreaPixels, {
+        maxSize: maxOutputSize,
+        rotation,
+      });
       await onConfirm(file);
     } catch (err: unknown) {
       const isCors = err instanceof DOMException && err.name === "SecurityError";
@@ -93,22 +142,51 @@ export default function ImageCropDialog({
 
         <div className="space-y-4 mt-2">
           <div className="relative h-[300px] sm:h-[380px] bg-black rounded-2xl overflow-hidden border border-white/10 [touch-action:none]">
-            {src && (
+            {src && canMountCropper && (
               <Cropper
                 image={src}
                 crop={crop}
                 zoom={zoom}
                 rotation={rotation}
-                aspect={aspect}
-                cropShape={cropShape}
+                aspect={activeAspect}
+                cropShape={showRoundShape ? "round" : "rect"}
                 showGrid
                 zoomWithScroll
                 objectFit="contain"
+                onMediaLoaded={handleMediaLoaded}
                 onCropChange={setCrop}
                 onZoomChange={setZoom}
                 onCropComplete={onCropComplete}
               />
             )}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex gap-1 bg-[#181818] p-0.5 rounded-lg border border-white/10 text-[11px]" role="group" aria-label="نوع قاب کراپ">
+              <button
+                type="button"
+                onClick={() => switchFrameMode("full")}
+                aria-pressed={frameMode === "full"}
+                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                  frameMode === "full" ? "bg-white text-black font-bold" : "text-gray-400 hover:text-white"
+                }`}
+              >
+                تمام تصویر
+              </button>
+              <button
+                type="button"
+                onClick={() => switchFrameMode("target")}
+                aria-pressed={frameMode === "target"}
+                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                  frameMode === "target" ? "bg-white text-black font-bold" : "text-gray-400 hover:text-white"
+                }`}
+              >
+                قاب نسبت هدف
+              </button>
+            </div>
+            <p className="text-[11px] text-gray-400 leading-relaxed">
+              در «تمام تصویر» کل تصویر داخل قاب است؛ برای بریدن بخشی، بزرگ‌نمایی کنید.
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
