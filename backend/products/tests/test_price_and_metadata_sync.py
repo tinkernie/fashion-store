@@ -17,6 +17,16 @@ from variants.services import VariantService
 User = get_user_model()
 
 
+@pytest.fixture(autouse=True)
+def _locmem_cache(settings):
+    settings.CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "test-price-sync",
+        }
+    }
+
+
 def _create_product_with_variants(slug="coat-106", price=4970000):
     cat = CategoryFactory(name="کت", slug=f"{slug}-cat")
     created = ProductService().create_product(
@@ -98,12 +108,14 @@ class TestPriceSyncAndCachePurge:
                 )
 
         assert resp.status_code == 200
-        assert int(resp.data["price"]) == 2200000
         for variant in (v1, v2, default_v):
             variant.refresh_from_db()
             assert int(variant.price) == 2200000
         product.refresh_from_db()
         assert product.metadata["price"] == "2200000"
+        storefront_resp = client.get(f"/api/products/{product.slug}/")
+        assert storefront_resp.status_code == 200
+        assert int(storefront_resp.data["price"]) == 2200000
         mock_purge.assert_called_once()
 
     def test_patch_price_with_apply_false_preserves_real_variants(self):
