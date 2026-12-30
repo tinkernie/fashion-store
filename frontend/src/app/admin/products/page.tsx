@@ -2154,6 +2154,12 @@ export default function AdminProductsPage() {
         }}
       >
         <DialogContent
+          onEscapeKeyDown={(e) => {
+            if (editingOptionValue) {
+              e.preventDefault();
+              handleCancelEditOptionValue();
+            }
+          }}
           className="bg-[#0f0f0f] border border-white/10 text-white w-[95vw] sm:max-w-4xl md:max-w-5xl p-6 md:p-8 max-h-[90vh] overflow-y-auto"
           dir="rtl"
         >
@@ -2300,9 +2306,11 @@ export default function AdminProductsPage() {
                                     onKeyDown={(e) => {
                                       if (e.key === "Enter") {
                                         e.preventDefault();
+                                        e.stopPropagation();
                                         void handleSaveOptionValue();
                                       } else if (e.key === "Escape") {
                                         e.preventDefault();
+                                        e.stopPropagation();
                                         handleCancelEditOptionValue();
                                       }
                                     }}
