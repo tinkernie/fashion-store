@@ -5,6 +5,7 @@ from rest_framework.permissions import AllowAny, IsAdminUser
 from .services import VariantService
 from .selectors import VariantSelector
 from .serializers import (
+    BulkVariantPriceSerializer,
     VariantCreateSerializer,
     VariantUpdateSerializer,
     VariantDetailSerializer,
@@ -87,6 +88,17 @@ class AdminVariantViewSet(viewsets.GenericViewSet):
     def destroy(self, request, pk=None):
         service = VariantService()
         result = service.delete_variant(pk)
+        return Response(result)
+
+    @action(detail=False, methods=["post"], url_path="bulk-price")
+    def bulk_price(self, request):
+        """POST /api/admin/variants/bulk-price/ {items: [{id, price}, ...]}
+        Atomically updates multiple variant prices in one DB transaction and
+        purges catalog caches once after commit."""
+        serializer = BulkVariantPriceSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        service = VariantService()
+        result = service.bulk_update_prices(serializer.validated_data["items"])
         return Response(result)
 
     def list(self, request):

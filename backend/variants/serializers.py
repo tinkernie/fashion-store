@@ -73,6 +73,15 @@ class VariantUpdateSerializer(serializers.Serializer):
     )
 
 
+class BulkVariantPriceItemSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    price = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+
+
+class BulkVariantPriceSerializer(serializers.Serializer):
+    items = BulkVariantPriceItemSerializer(many=True, allow_empty=False, max_length=200)
+
+
 class VariantDetailSerializer(serializers.ModelSerializer):
     price = serializers.SerializerMethodField()
     options = serializers.SerializerMethodField()

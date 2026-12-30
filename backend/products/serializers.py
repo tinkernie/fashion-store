@@ -300,6 +300,7 @@ class ProductUpdateSerializer(serializers.Serializer):
     category_id = serializers.UUIDField(required=False, allow_null=True)
     collection_id = serializers.UUIDField(required=False, allow_null=True)
     price = serializers.IntegerField(min_value=0, required=False)
+    apply_price_to_variants = serializers.BooleanField(required=False, default=True)
     discount_price = serializers.IntegerField(min_value=0, required=False, allow_null=True)
     discount_percent = serializers.IntegerField(min_value=0, max_value=99, required=False, allow_null=True)
     image_url = serializers.CharField(required=False, allow_blank=True)

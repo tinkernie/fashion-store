@@ -701,44 +701,10 @@ export default function AdminProductsPage() {
       setProductVariants(vars);
       setEditingOptionValue(null);
 
-      // Keep product metadata and specifications aligned with renamed DB options and purge the list cache.
-      const matchedAttr = ATTRIBUTE_CONFIGS.find((cfg) => isOptionAlias(parentOpt?.name, cfg.aliases));
-      if (matchedAttr) {
-        const updatedValues = (opts.find((o: any) => o.id === editingOptionValue.optionId)?.values || [])
-          .map((v: any) => String(v.value || "").trim())
-          .filter(Boolean);
-        const csvValue = updatedValues.join(", ");
-        const prevMeta = selectedProductForVariants.metadata || {};
-        const nextMeta: Record<string, any> = { ...prevMeta, [matchedAttr.key]: csvValue || undefined };
-        if (matchedAttr.key === "color" && Array.isArray(prevMeta.colors) && currentValObj) {
-          const oldName = String(currentValObj.value || "").trim();
-          nextMeta.colors = prevMeta.colors.map((c: any) =>
-            c?.name === oldName ? { ...c, name: nextValue } : c
-          );
-        }
-        const specLabelByKey: Record<"color" | "size" | "material", string> = {
-          color: "رنگ‌بندی",
-          size: "سایزبندی",
-          material: "جنس و متریال",
-        };
-        const specLabel = specLabelByKey[matchedAttr.key];
-        const prevSpecs = Array.isArray(prevMeta.specifications) ? prevMeta.specifications : [];
-        let updatedSpec = false;
-        const nextSpecs = prevSpecs.map((spec: any) => {
-          if (spec && String(spec.label || "").includes(matchedAttr.label)) {
-            updatedSpec = true;
-            return { ...spec, value: csvValue };
-          }
-          return spec;
-        });
-        if (!updatedSpec && csvValue) {
-          nextSpecs.push({ label: specLabel, value: csvValue });
-        }
-        nextMeta.specifications = nextSpecs.filter((s: any) => s && s.value);
-        await adminApi.updateProduct(selectedProductForVariants.id, { metadata: nextMeta }).catch(() => {});
-        setSelectedProductForVariants((prev: any) => (prev ? { ...prev, metadata: nextMeta } : prev));
-      } else {
-        await adminApi.updateProduct(selectedProductForVariants.id, {}).catch(() => {});
+      // Backend OptionValueService syncs metadata/specifications and purges catalog caches atomically.
+      const refreshedProduct = await adminApi.getProduct(selectedProductForVariants.id).catch(() => null);
+      if (refreshedProduct) {
+        setSelectedProductForVariants(refreshedProduct);
       }
 
       toast.success(`مقدار ویژگی به «${nextValue}» تغییر یافت`);
@@ -1192,7 +1158,6 @@ export default function AdminProductsPage() {
       let effectiveSizeCsv = clothingSize.trim();
       let effectiveMaterialCsv = clothingMaterial.trim();
       let effectiveColors = clothingColors;
-      let renamedOptionCount = 0;
       let optionSyncFailedCount = 0;
       let optionMismatchLabels: string[] = [];
 
@@ -1215,7 +1180,6 @@ export default function AdminProductsPage() {
         effectiveSizeCsv = syncResult.effectiveValues.size.join(", ");
         effectiveMaterialCsv = syncResult.effectiveValues.material.join(", ");
         effectiveColors = syncResult.effectiveColors;
-        renamedOptionCount = syncResult.renamedCount;
         optionSyncFailedCount = syncResult.failedCount;
         optionMismatchLabels = syncResult.mismatchLabels;
       }
@@ -1226,6 +1190,7 @@ export default function AdminProductsPage() {
         category_id: validCatId,
         collection_id: validColId,
         price: Math.round(basePriceNum),
+        ...(editingProduct ? { apply_price_to_variants: bulkOverrideVariantPrices } : {}),
         discount_percent: finalDiscountPercent,
         discount_price: finalDiscountPrice ? Math.round(finalDiscountPrice) : undefined,
         weight: parsedWeight,
@@ -1267,38 +1232,42 @@ export default function AdminProductsPage() {
       }
 
       const targetProdId = targetProduct?.id || editingProduct?.id;
-      let succeededPriceUpdates = 0;
 
       // Synchronize Variants and Inventory for both create and edit
       if (targetProdId && activeMatrix.length > 0) {
         try {
-          // 1. Concurrent stock and price updates for existing variants that already have an ID
+          // 1. Concurrent stock updates and single atomic bulk price update for individual variant edits
           const existingVariants = activeMatrix.filter((vItem) => Boolean(vItem.id));
 
           const existingStockUpdates = existingVariants
             .filter((vItem) => vItem.stock !== undefined && vItem.stock !== null && !isNaN(Number(vItem.stock)))
             .map((vItem) => adminApi.setStockQuantity(vItem.id!, Math.max(0, parseInt(String(vItem.stock), 10))));
 
-          const existingPriceUpdates = existingVariants
-            .map((vItem) => {
-              const targetPrice = bulkOverrideVariantPrices
-                ? Math.round(basePriceNum)
-                : parsePrice(vItem.price);
-              const originalPrice = parsePrice(vItem.initialPrice);
-              if (targetPrice <= 0 || targetPrice === originalPrice) return null;
-              return adminApi.updateVariant(vItem.id!, { price: targetPrice });
-            })
-            .filter(Boolean) as Promise<any>[];
-
           let failedSyncCount = 0;
           if (existingStockUpdates.length > 0) {
             const stockResults = await Promise.allSettled(existingStockUpdates);
             failedSyncCount += stockResults.filter((r) => r.status === "rejected").length;
           }
-          if (existingPriceUpdates.length > 0) {
-            const priceResults = await Promise.allSettled(existingPriceUpdates);
-            succeededPriceUpdates = priceResults.filter((r) => r.status === "fulfilled").length;
-            failedSyncCount += priceResults.filter((r) => r.status === "rejected").length;
+
+          // Bulk base-price overrides are already applied atomically by PATCH /api/admin/products/{id}/.
+          if (!bulkOverrideVariantPrices) {
+            const priceItems = existingVariants
+              .map((vItem) => {
+                const targetPrice = parsePrice(vItem.price);
+                const originalPrice = parsePrice(vItem.initialPrice);
+                if (!vItem.id || targetPrice <= 0 || targetPrice === originalPrice) return null;
+                return { id: vItem.id, price: targetPrice };
+              })
+              .filter(Boolean) as Array<{ id: string; price: number }>;
+
+            if (priceItems.length > 0) {
+              try {
+                await adminApi.bulkUpdateVariantPrices(priceItems);
+              } catch (bulkErr) {
+                console.warn("Atomic bulk variant price update failed:", bulkErr);
+                failedSyncCount += priceItems.length;
+              }
+            }
           }
 
           if (failedSyncCount > 0) {
@@ -1391,11 +1360,6 @@ export default function AdminProductsPage() {
           console.warn("Variant/stock synchronization encountered an issue:", variantSyncErr);
           toast.warning("اطلاعات محصول ذخیره شد، اما برخی تنوع‌ها یا مقادیر موجودی ممکن است نیاز به بازبینی داشته باشند.");
         }
-      }
-
-      // Variant/option endpoints do not purge the 300s catalog list cache; trigger purge after they commit.
-      if (targetProdId && (succeededPriceUpdates > 0 || renamedOptionCount > 0)) {
-        await adminApi.updateProduct(targetProdId, {}).catch(() => {});
       }
 
       if (optionSyncFailedCount > 0) {

@@ -720,6 +720,12 @@ export const adminApi = {
     const res = await api.patch(`/api/admin/variants/${id}/`, data);
     return res.data;
   },
+  async bulkUpdateVariantPrices(
+    items: Array<{ id: string; price: number }>
+  ): Promise<{ updated_count: number; variants: any[] }> {
+    const res = await api.post('/api/admin/variants/bulk-price/', { items });
+    return res.data;
+  },
   async deleteVariant(id: string): Promise<any> {
     const res = await api.delete(`/api/admin/variants/${id}/`);
     return res.data;

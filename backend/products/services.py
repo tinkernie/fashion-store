@@ -1,3 +1,5 @@
+import logging
+
 from django.db import transaction
 from django.db import connection
 from django.utils import timezone
@@ -6,6 +8,14 @@ from .selectors import ProductSelector
 from .models import Product
 from common.exceptions import BusinessException
 from categories.selectors import CategorySelector
+
+logger = logging.getLogger(__name__)
+
+OPTION_METADATA_SPECS = (
+    ("color", {"رنگ", "color"}, "رنگ‌بندی", ("رنگ",)),
+    ("size", {"سایز", "size"}, "سایزبندی", ("سایز",)),
+    ("material", {"جنس", "متریال", "material"}, "جنس و متریال", ("جنس", "متریال")),
+)
 
 SEQUENCE_NAME = "product_insta_id_seq"
 
@@ -165,6 +175,7 @@ class ProductService:
                     data["category"] = category
 
         price = data.pop("price", None)
+        apply_price_to_variants = data.pop("apply_price_to_variants", True)
         has_discount_input = "discount_percent" in data or "discount_price" in data
         discount_percent = data.pop("discount_percent", None)
         discount_price = data.pop("discount_price", None)
@@ -221,7 +232,7 @@ class ProductService:
                 if first_url:
                     meta["image_url"] = first_url
                     meta["imageUrl"] = first_url
-        data["metadata"] = meta
+        data["metadata"] = self._reconcile_option_metadata(product, meta)
 
         if collection_id:
             try:
@@ -238,15 +249,18 @@ class ProductService:
             raise BusinessException("A product with this slug already exists.")
 
         if price is not None:
-            # Keep the storefront price in sync: the product-managed DEFAULT
-            # variant carries the selling price (serializers read variant
-            # price first). Per-variant pricing stays editable via the
-            # variant endpoints; only the DEFAULT variant follows here.
-            try:
-                from variants.models import Variant as _Variant
+            # Keep storefront prices aligned inside the same atomic transaction:
+            # default updates all active variants (real + DEFAULT placeholder);
+            # callers preserving custom variant prices pass apply_price_to_variants=False.
+            from variants.models import Variant as _Variant
 
-                # The DEFAULT variant was keyed by the slug at creation time;
-                # match old and new slugs in case both changed at once.
+            now = timezone.now()
+            if apply_price_to_variants:
+                _Variant.objects.filter(
+                    product=updated,
+                    deleted_at__isnull=True,
+                ).update(price=price, updated_at=now)
+            else:
                 candidate_skus = {f"{updated.slug}-DEFAULT"}
                 if new_slug:
                     candidate_skus.add(f"{new_slug}-DEFAULT")
@@ -260,8 +274,6 @@ class ProductService:
                 if default_variant is not None:
                     default_variant.price = price
                     default_variant.save(update_fields=["price", "updated_at"])
-            except Exception:
-                pass
 
         if images is not None and isinstance(images, list):
             self._save_product_images(updated, images)
@@ -315,6 +327,113 @@ class ProductService:
             )
 
     @staticmethod
+    def _reconcile_option_metadata(
+        product, meta: dict, renamed_color: tuple[str, str] | None = None
+    ) -> dict:
+        """Align canonical clothing metadata keys and specifications with active
+        ProductOption/OptionValue rows. Leaves unrelated metadata and attributes
+        without a DB ProductOption untouched."""
+        from product_options.models import ProductOption
+
+        active_options = list(
+            ProductOption.objects.filter(
+                product_id=product.id, deleted_at__isnull=True
+            ).prefetch_related("values")
+        )
+        if not active_options:
+            return meta
+
+        reconciled = dict(meta or {})
+        raw_specs = reconciled.get("specifications")
+        specs = [
+            dict(item)
+            for item in (raw_specs if isinstance(raw_specs, list) else [])
+            if isinstance(item, dict) and item.get("label")
+        ]
+        specs_changed = False
+
+        for key, aliases, spec_label, spec_tokens in OPTION_METADATA_SPECS:
+            matched_opt = next(
+                (
+                    opt
+                    for opt in active_options
+                    if str(opt.name or "").strip().lower() in aliases
+                ),
+                None,
+            )
+            if matched_opt is None:
+                continue
+
+            values = [
+                str(v.value).strip()
+                for v in matched_opt.values.filter(deleted_at__isnull=True).order_by(
+                    "display_order", "created_at"
+                )
+                if str(v.value or "").strip()
+            ]
+            csv_value = ", ".join(values)
+
+            if values:
+                reconciled[key] = csv_value
+                if key == "color":
+                    hex_by_name = {}
+                    existing_colors = reconciled.get("colors")
+                    if isinstance(existing_colors, list):
+                        for entry in existing_colors:
+                            if isinstance(entry, dict) and entry.get("name"):
+                                hex_by_name[str(entry["name"]).strip()] = (
+                                    entry.get("hex") if isinstance(entry.get("hex"), str) else ""
+                                )
+                    if renamed_color and renamed_color[0] in hex_by_name:
+                        old_name, new_name = renamed_color
+                        hex_by_name[new_name] = hex_by_name.get(new_name) or hex_by_name[old_name]
+                    reconciled["colors"] = [
+                        {"name": name, "hex": hex_by_name.get(name, "")}
+                        for name in values
+                    ]
+            else:
+                reconciled.pop(key, None)
+                if key == "color":
+                    reconciled.pop("colors", None)
+
+            match_idx = next(
+                (
+                    idx
+                    for idx, item in enumerate(specs)
+                    if any(tok in str(item.get("label", "")) for tok in spec_tokens)
+                ),
+                None,
+            )
+            if values:
+                if match_idx is not None:
+                    specs[match_idx] = {"label": specs[match_idx]["label"], "value": csv_value}
+                else:
+                    specs.append({"label": spec_label, "value": csv_value})
+                specs_changed = True
+            elif match_idx is not None:
+                specs.pop(match_idx)
+                specs_changed = True
+
+        if specs_changed:
+            reconciled["specifications"] = specs
+        return reconciled
+
+    @classmethod
+    def sync_option_metadata(
+        cls, product_id, renamed_color: tuple[str, str] | None = None
+    ) -> None:
+        """Persist DB-authoritative option metadata onto a product row."""
+        product = Product.objects.filter(id=product_id, deleted_at__isnull=True).first()
+        if not product:
+            return
+        updated_meta = cls._reconcile_option_metadata(
+            product, product.metadata or {}, renamed_color=renamed_color
+        )
+        if updated_meta != (product.metadata or {}):
+            product.metadata = updated_meta
+            product.save(update_fields=["metadata", "updated_at"])
+
+    @staticmethod
     def _purge_product_view_caches() -> None:
         """Centralized catalog cache purge for every product mutation.
 
@@ -331,8 +450,11 @@ class ProductService:
             cache.delete_pattern("luxe:categories:*")
             cache.delete_pattern("views.decorators.cache.*")
             cache.delete_pattern("luxe:*:views.decorators.cache.*")
-        except Exception:
+        except AttributeError:
+            # Non-Redis test backends (e.g. LocMemCache) lack delete_pattern.
             pass
+        except Exception:
+            logger.warning("Failed to purge product view caches", exc_info=True)
 
     @staticmethod
     def _purge_campaign_caches() -> None:

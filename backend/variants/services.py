@@ -1,11 +1,20 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
+from django.utils import timezone
 from .barcodes import validate_ean13
 from .repositories import VariantRepository
 from .selectors import VariantSelector
 from .models import Variant
 from common.exceptions import BusinessException
 from product_options.selectors import ProductOptionSelector
+
+
+def _schedule_catalog_cache_purge() -> None:
+    def _purge() -> None:
+        from products.services import ProductService
+        ProductService._purge_product_view_caches()
+
+    transaction.on_commit(_purge)
 
 
 class VariantService:
@@ -19,17 +28,19 @@ class VariantService:
             self._validate_option_assignments(option_assignments, product_id=product_id)
         self._ensure_unique_combination(product_id, option_assignments)
 
-        try:
-            variant = VariantRepository.create_variant(
-                product_id, data, option_assignments
-            )
-        except IntegrityError as e:
-            if "unique" in str(e).lower():
-                raise BusinessException(
-                    "SKU or barcode already exists. Barcodes are permanent "
-                    "and cannot be reused, even from deleted variants."
+        with transaction.atomic():
+            try:
+                variant = VariantRepository.create_variant(
+                    product_id, data, option_assignments
                 )
-            raise
+            except IntegrityError as e:
+                if "unique" in str(e).lower():
+                    raise BusinessException(
+                        "SKU or barcode already exists. Barcodes are permanent "
+                        "and cannot be reused, even from deleted variants."
+                    )
+                raise
+            _schedule_catalog_cache_purge()
         return self._serialize_variant(variant)
 
     def update_variant(self, variant_id: str, data: dict) -> dict:
@@ -39,28 +50,71 @@ class VariantService:
 
         self._validate_barcode_field(data)
         option_assignments = data.pop("option_values", None)
-        # Update scalar fields
-        try:
-            updated = VariantRepository.update_variant(variant, data)
-        except IntegrityError:
-            raise BusinessException("SKU or barcode already exists.")
+        with transaction.atomic():
+            try:
+                updated = VariantRepository.update_variant(variant, data)
+            except IntegrityError:
+                raise BusinessException("SKU or barcode already exists.")
 
-        if option_assignments is not None:
-            self._validate_option_assignments(option_assignments, product_id=str(updated.product_id))
-            self._ensure_unique_combination(
-                str(updated.product_id), option_assignments,
-                exclude_variant_id=str(updated.id),
-            )
-            VariantRepository.replace_option_assignments(updated, option_assignments)
-            updated.refresh_from_db()  # to reload prefetched M2M
+            if option_assignments is not None:
+                self._validate_option_assignments(option_assignments, product_id=str(updated.product_id))
+                self._ensure_unique_combination(
+                    str(updated.product_id), option_assignments,
+                    exclude_variant_id=str(updated.id),
+                )
+                VariantRepository.replace_option_assignments(updated, option_assignments)
+                updated.refresh_from_db()  # to reload prefetched M2M
+            _schedule_catalog_cache_purge()
 
         return self._serialize_variant(updated)
+
+    def bulk_update_prices(self, items: list[dict]) -> dict:
+        """Atomically update prices for multiple variants in a single transaction
+        and purge catalog caches once after commit."""
+        if not items:
+            raise BusinessException("At least one variant price item is required.")
+
+        price_by_id: dict[str, object] = {}
+        ordered_ids: list[str] = []
+        for item in items:
+            vid = str(item["id"])
+            if vid in price_by_id:
+                raise BusinessException(f"Duplicate variant ID: {vid}.")
+            price_by_id[vid] = item["price"]
+            ordered_ids.append(vid)
+
+        with transaction.atomic():
+            variants = list(
+                Variant.objects.select_for_update()
+                .filter(id__in=ordered_ids, deleted_at__isnull=True)
+                .prefetch_related("variantoption_set__option", "variantoption_set__option_value")
+            )
+            found_ids = {str(v.id) for v in variants}
+            missing = [vid for vid in ordered_ids if vid not in found_ids]
+            if missing:
+                raise BusinessException(
+                    f"Variant(s) not found or deleted: {', '.join(missing)}."
+                )
+
+            now = timezone.now()
+            for variant in variants:
+                variant.price = price_by_id[str(variant.id)]
+                variant.updated_at = now
+            Variant.objects.bulk_update(variants, ["price", "updated_at"])
+            _schedule_catalog_cache_purge()
+
+        return {
+            "updated_count": len(variants),
+            "variants": [self._serialize_variant(v) for v in variants],
+        }
 
     def delete_variant(self, variant_id: str) -> dict:
         variant = VariantSelector.get_variant_by_id(variant_id)
         if not variant:
             raise BusinessException("Variant not found.")
-        VariantRepository.delete_variant(variant)
+        with transaction.atomic():
+            VariantRepository.delete_variant(variant)
+            _schedule_catalog_cache_purge()
         return {"message": f"Variant {variant.sku} deleted."}
 
     @staticmethod
