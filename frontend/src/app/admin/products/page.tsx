@@ -74,8 +74,36 @@ interface VariantItem {
   sku: string;
   barcode?: string;
   price: string;
+  initialPrice?: string;
   weight?: number;
   stock: number;
+}
+
+const ATTRIBUTE_CONFIGS = [
+  { key: "color" as const, label: "رنگ", aliases: ["رنگ", "color"] },
+  { key: "size" as const, label: "سایز", aliases: ["سایز", "size"] },
+  { key: "material" as const, label: "جنس", aliases: ["جنس", "متریال", "material"] },
+];
+
+function parseAttrList(csv: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  csv
+    .split(/[,،]+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .forEach((val) => {
+      if (!seen.has(val)) {
+        seen.add(val);
+        out.push(val);
+      }
+    });
+  return out;
+}
+
+function isOptionAlias(optionName: string | undefined | null, aliases: string[]): boolean {
+  const normalized = String(optionName || "").trim().toLowerCase();
+  return aliases.includes(normalized);
 }
 
 function doesProductMatchCategory(product: any, cat: any): boolean {
@@ -192,6 +220,11 @@ export default function AdminProductsPage() {
   const [clothingStock, setClothingStock] = useState<string>("5");
   const [variantsMatrix, setVariantsMatrix] = useState<VariantItem[]>([]);
   const [showVariantGenerator, setShowVariantGenerator] = useState(false);
+  const [initialBasePrice, setInitialBasePrice] = useState<number>(0);
+  const [applyBasePriceToVariants, setApplyBasePriceToVariants] = useState<boolean>(true);
+  const [initialColorValues, setInitialColorValues] = useState<string[]>([]);
+  const [initialSizeValues, setInitialSizeValues] = useState<string[]>([]);
+  const [initialMaterialValues, setInitialMaterialValues] = useState<string[]>([]);
 
   // Dedicated Options & Variants Manager Modal State
   const [selectedProductForVariants, setSelectedProductForVariants] = useState<any | null>(null);
@@ -201,6 +234,12 @@ export default function AdminProductsPage() {
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
   const [newOptionName, setNewOptionName] = useState("");
   const [newValueInputs, setNewValueInputs] = useState<Record<string, string>>({});
+  const [editingOptionValue, setEditingOptionValue] = useState<{
+    optionId: string;
+    valueId: string;
+    text: string;
+  } | null>(null);
+  const [isSavingOptionValue, setIsSavingOptionValue] = useState(false);
   
   // Single Variant Add Form inside Variant Modal
   const [newVariantSku, setNewVariantSku] = useState("");
@@ -339,6 +378,11 @@ export default function AdminProductsPage() {
     setClothingStock("5");
     setVariantsMatrix([]);
     setShowVariantGenerator(false);
+    setInitialBasePrice(0);
+    setApplyBasePriceToVariants(true);
+    setInitialColorValues([]);
+    setInitialSizeValues([]);
+    setInitialMaterialValues([]);
     setIsModalOpen(true);
   };
 
@@ -355,6 +399,8 @@ export default function AdminProductsPage() {
     setCategoryId(matchedCatId ? String(matchedCatId) : "");
     setCollectionId(p.collection_id || p.collection?.id || "");
     setPrice(formatPriceInput(p.price)); // Task 1: Format with commas
+    setInitialBasePrice(parsePrice(p.price));
+    setApplyBasePriceToVariants(true);
 
     // Extract discount percent and price
     // A legacy percent-only product hydrates to the equivalent Toman amount.
@@ -371,34 +417,54 @@ export default function AdminProductsPage() {
     setWeight(prodWeight ? String(prodWeight) : "1"); // Task 3: Default weight 1
     setDescription(p.description || "");
 
-    let extractedColor = p.metadata?.color || "";
-    let extractedSize = p.metadata?.size || "";
-    let extractedMaterial = p.metadata?.material || "";
-
-    if ((!extractedColor || !extractedSize || !extractedMaterial) && Array.isArray(p.variants)) {
-      const colorsSet = new Set<string>();
-      const sizesSet = new Set<string>();
-      const materialsSet = new Set<string>();
+    // Prefer real DB variant option values over metadata so drifted products (metadata != DB) self-heal on save.
+    const colorsSet = new Set<string>();
+    const sizesSet = new Set<string>();
+    const materialsSet = new Set<string>();
+    if (Array.isArray(p.variants)) {
       p.variants.forEach((v: any) => {
         if (!v.is_placeholder && !v.sku?.endsWith("-DEFAULT") && Array.isArray(v.options)) {
           v.options.forEach((opt: any) => {
-            const optName = opt.option_name?.trim();
-            const val = opt.value?.trim();
+            const optName = String(opt.option_name || "").trim();
+            const val = String(opt.value || "").trim();
             if (!val) return;
-            if (optName === "رنگ" || optName === "Color") colorsSet.add(val);
-            else if (optName === "سایز" || optName === "Size") sizesSet.add(val);
-            else if (optName === "جنس" || optName === "متریال" || optName === "Material") materialsSet.add(val);
+            if (isOptionAlias(optName, ATTRIBUTE_CONFIGS[0].aliases)) colorsSet.add(val);
+            else if (isOptionAlias(optName, ATTRIBUTE_CONFIGS[1].aliases)) sizesSet.add(val);
+            else if (isOptionAlias(optName, ATTRIBUTE_CONFIGS[2].aliases)) materialsSet.add(val);
           });
         }
       });
-      if (!extractedColor && colorsSet.size > 0) extractedColor = Array.from(colorsSet).join("، ");
-      if (!extractedSize && sizesSet.size > 0) extractedSize = Array.from(sizesSet).join("، ");
-      if (!extractedMaterial && materialsSet.size > 0) extractedMaterial = Array.from(materialsSet).join("، ");
     }
 
-    setClothingColors(hydrateProductColors(p, extractedColor));
+    const extractedColor = colorsSet.size > 0 ? Array.from(colorsSet).join("، ") : (p.metadata?.color || "");
+    const extractedSize = sizesSet.size > 0 ? Array.from(sizesSet).join("، ") : (p.metadata?.size || "");
+    const extractedMaterial = materialsSet.size > 0 ? Array.from(materialsSet).join("، ") : (p.metadata?.material || "");
+
+    let hydratedColors: ProductColor[];
+    if (colorsSet.size > 0) {
+      const storedHex = new Map<string, string>();
+      const storedList = (p as { metadata?: { colors?: unknown } } | null)?.metadata?.colors;
+      if (Array.isArray(storedList)) {
+        (storedList as Array<{ name?: unknown; hex?: unknown }>).forEach((c) => {
+          if (c?.name && typeof c.hex === "string") {
+            storedHex.set(String(c.name).trim(), c.hex);
+          }
+        });
+      }
+      hydratedColors = Array.from(colorsSet).map((name) => ({
+        name,
+        hex: storedHex.get(name) || COLOR_MAP[name] || "",
+      }));
+    } else {
+      hydratedColors = hydrateProductColors(p, extractedColor);
+    }
+
+    setClothingColors(hydratedColors);
     setClothingSize(extractedSize);
     setClothingMaterial(extractedMaterial);
+    setInitialColorValues(hydratedColors.map((c) => c.name));
+    setInitialSizeValues(parseAttrList(extractedSize));
+    setInitialMaterialValues(parseAttrList(extractedMaterial));
 
     const extractedImages: string[] = [];
     if (Array.isArray(p.metadata?.images) && p.metadata.images.length > 0) {
@@ -432,11 +498,13 @@ export default function AdminProductsPage() {
           if (!variantName) {
             variantName = v.title || v.name || v.sku || "تنوع";
           }
+          const formattedVariantPrice = formatPriceInput(v.price || p.price);
           return {
             id: v.id,
             name: variantName,
             sku: v.sku || "",
-            price: formatPriceInput(v.price || p.price),
+            price: formattedVariantPrice,
+            initialPrice: formattedVariantPrice,
             weight: v.weight || prodWeight || 1,
             stock: v.stock ?? v.inventory?.available_quantity ?? 0,
           };
@@ -590,6 +658,95 @@ export default function AdminProductsPage() {
       setProductOptions(opts);
     } catch {
       toast.error("خطا در حذف مقدار");
+    }
+  };
+
+  const handleStartEditOptionValue = (optionId: string, valueId: string, currentValue: string) => {
+    setEditingOptionValue({ optionId, valueId, text: currentValue });
+  };
+
+  const handleCancelEditOptionValue = () => {
+    setEditingOptionValue(null);
+  };
+
+  const handleSaveOptionValue = async () => {
+    if (!editingOptionValue || !selectedProductForVariants) return;
+    const nextValue = editingOptionValue.text.trim();
+    if (!nextValue) {
+      toast.error("مقدار ویژگی نمی‌تواند خالی باشد");
+      return;
+    }
+
+    const parentOpt = productOptions.find((o) => o.id === editingOptionValue.optionId);
+    const currentValObj = parentOpt?.values?.find((v: any) => v.id === editingOptionValue.valueId);
+    if (currentValObj && String(currentValObj.value).trim() === nextValue) {
+      setEditingOptionValue(null);
+      return;
+    }
+
+    setIsSavingOptionValue(true);
+    try {
+      await adminApi.updateOptionValue(
+        selectedProductForVariants.id,
+        editingOptionValue.optionId,
+        editingOptionValue.valueId,
+        { value: nextValue }
+      );
+
+      const [opts, vars] = await Promise.all([
+        adminApi.getProductOptions(selectedProductForVariants.id),
+        adminApi.getVariants(selectedProductForVariants.id),
+      ]);
+      setProductOptions(opts);
+      setProductVariants(vars);
+      setEditingOptionValue(null);
+
+      // Keep product metadata and specifications aligned with renamed DB options and purge the list cache.
+      const matchedAttr = ATTRIBUTE_CONFIGS.find((cfg) => isOptionAlias(parentOpt?.name, cfg.aliases));
+      if (matchedAttr) {
+        const updatedValues = (opts.find((o: any) => o.id === editingOptionValue.optionId)?.values || [])
+          .map((v: any) => String(v.value || "").trim())
+          .filter(Boolean);
+        const csvValue = updatedValues.join(", ");
+        const prevMeta = selectedProductForVariants.metadata || {};
+        const nextMeta: Record<string, any> = { ...prevMeta, [matchedAttr.key]: csvValue || undefined };
+        if (matchedAttr.key === "color" && Array.isArray(prevMeta.colors) && currentValObj) {
+          const oldName = String(currentValObj.value || "").trim();
+          nextMeta.colors = prevMeta.colors.map((c: any) =>
+            c?.name === oldName ? { ...c, name: nextValue } : c
+          );
+        }
+        const specLabelByKey: Record<"color" | "size" | "material", string> = {
+          color: "رنگ‌بندی",
+          size: "سایزبندی",
+          material: "جنس و متریال",
+        };
+        const specLabel = specLabelByKey[matchedAttr.key];
+        const prevSpecs = Array.isArray(prevMeta.specifications) ? prevMeta.specifications : [];
+        let updatedSpec = false;
+        const nextSpecs = prevSpecs.map((spec: any) => {
+          if (spec && String(spec.label || "").includes(matchedAttr.label)) {
+            updatedSpec = true;
+            return { ...spec, value: csvValue };
+          }
+          return spec;
+        });
+        if (!updatedSpec && csvValue) {
+          nextSpecs.push({ label: specLabel, value: csvValue });
+        }
+        nextMeta.specifications = nextSpecs.filter((s: any) => s && s.value);
+        await adminApi.updateProduct(selectedProductForVariants.id, { metadata: nextMeta }).catch(() => {});
+        setSelectedProductForVariants((prev: any) => (prev ? { ...prev, metadata: nextMeta } : prev));
+      } else {
+        await adminApi.updateProduct(selectedProductForVariants.id, {}).catch(() => {});
+      }
+
+      toast.success(`مقدار ویژگی به «${nextValue}» تغییر یافت`);
+      loadCatalogData();
+    } catch (err: any) {
+      toast.error(getApiErrorMessage(err, "خطا در ویرایش مقدار ویژگی"));
+    } finally {
+      setIsSavingOptionValue(false);
     }
   };
 
@@ -856,6 +1013,101 @@ export default function AdminProductsPage() {
     });
   };
 
+  const syncAttributeOptionValues = async (productId: string) => {
+    const incoming: Record<"color" | "size" | "material", string[]> = {
+      color: parseAttrList(colorNamesCsv),
+      size: parseAttrList(clothingSize),
+      material: parseAttrList(clothingMaterial),
+    };
+    const effectiveValues: Record<"color" | "size" | "material", string[]> = {
+      color: [...incoming.color],
+      size: [...incoming.size],
+      material: [...incoming.material],
+    };
+    let effectiveColors = [...clothingColors];
+    let renamedCount = 0;
+    let failedCount = 0;
+    const mismatchLabels: string[] = [];
+
+    const existingOptions = await adminApi.getProductOptions(productId).catch(() => null);
+    if (!Array.isArray(existingOptions)) {
+      return {
+        effectiveValues,
+        effectiveColors,
+        renamedCount,
+        failedCount: 1,
+        mismatchLabels,
+      };
+    }
+
+    for (const cfg of ATTRIBUTE_CONFIGS) {
+      const existingOpt = existingOptions.find((opt: any) => isOptionAlias(opt?.name, cfg.aliases));
+      if (!existingOpt || !Array.isArray(existingOpt.values) || existingOpt.values.length === 0) {
+        continue;
+      }
+
+      const existingVals: Array<{ id: string; value: string }> = existingOpt.values;
+      const existingTexts = existingVals.map((v) => String(v.value || "").trim()).filter(Boolean);
+      const nextList = incoming[cfg.key];
+
+      const setsEqual =
+        existingTexts.length === nextList.length &&
+        existingTexts.every((text) => nextList.includes(text));
+      if (setsEqual) {
+        effectiveValues[cfg.key] = existingTexts;
+        continue;
+      }
+
+      const removed = existingVals.filter((v) => !nextList.includes(String(v.value || "").trim()));
+      const added = nextList.filter((val) => !existingTexts.includes(val));
+
+      // Safe unambiguous 1-to-1 rename preserves variant FKs, SKUs, barcodes, and stock.
+      if (removed.length > 0 && removed.length === added.length) {
+        const nextEffective = [...existingTexts];
+        for (let i = 0; i < removed.length; i++) {
+          const oldItem = removed[i];
+          const oldLabel = String(oldItem.value || "").trim();
+          const newLabel = added[i];
+          try {
+            await adminApi.updateOptionValue(productId, existingOpt.id, oldItem.id, {
+              value: newLabel,
+            });
+            renamedCount += 1;
+            const replaceIdx = nextEffective.indexOf(oldLabel);
+            if (replaceIdx >= 0) nextEffective[replaceIdx] = newLabel;
+            if (cfg.key === "color") {
+              effectiveColors = effectiveColors.map((c) =>
+                c.name === oldLabel ? { ...c, name: newLabel } : c
+              );
+            }
+          } catch {
+            failedCount += 1;
+          }
+        }
+        effectiveValues[cfg.key] = nextEffective;
+      } else {
+        // Never delete variants or drift metadata when attribute counts change.
+        mismatchLabels.push(cfg.label);
+        effectiveValues[cfg.key] = existingTexts;
+        if (cfg.key === "color") {
+          const hexMap = new Map(clothingColors.map((c) => [c.name, c.hex]));
+          effectiveColors = existingTexts.map((name) => ({
+            name,
+            hex: hexMap.get(name) || COLOR_MAP[name] || "",
+          }));
+        }
+      }
+    }
+
+    return {
+      effectiveValues,
+      effectiveColors,
+      renamedCount,
+      failedCount,
+      mismatchLabels,
+    };
+  };
+
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !price) {
@@ -884,6 +1136,20 @@ export default function AdminProductsPage() {
     }
 
     const basePriceNum = parsePrice(price);
+    const hasExistingVariants = Boolean(editingProduct && activeMatrix.some((vItem) => vItem.id));
+    const basePriceChanged = Boolean(
+      editingProduct && Math.round(basePriceNum) !== Math.round(initialBasePrice)
+    );
+    const bulkOverrideVariantPrices = hasExistingVariants && applyBasePriceToVariants && basePriceChanged;
+
+    if (hasExistingVariants && !bulkOverrideVariantPrices) {
+      const invalidVariant = activeMatrix.find((vItem) => vItem.id && parsePrice(vItem.price) <= 0);
+      if (invalidVariant) {
+        toast.error(`قیمت تنوع «${invalidVariant.name}» باید بیشتر از صفر باشد.`);
+        return;
+      }
+    }
+
     let finalDiscountPrice: number | undefined = undefined;
     let finalDiscountPercent: number | null = null;
 
@@ -921,44 +1187,76 @@ export default function AdminProductsPage() {
     // Product publication status follows explicit selection (published vs draft)
     const targetStatus = status === "draft" ? "draft" : "published";
 
-    const payload: any = {
-      title,
-      slug: cleanSlug,
-      category_id: validCatId,
-      collection_id: validColId,
-      price: Math.round(basePriceNum),
-      discount_percent: finalDiscountPercent,
-      discount_price: finalDiscountPrice ? Math.round(finalDiscountPrice) : undefined,
-      weight: parsedWeight,
-      images: imageUrls,
-      metadata: {
-        ...(editingProduct?.metadata || {}),
-        weight: parsedWeight,
-        discount_percent: finalDiscountPercent && finalDiscountPercent > 0 ? finalDiscountPercent : null,
-        discount_price: finalDiscountPrice ? String(Math.round(finalDiscountPrice)) : null,
-        discount_remaining: finalDiscountPercent && finalDiscountPercent > 0 ? finalRemaining : null,
-        images: imageUrls,
-        color: colorNamesCsv.trim() || undefined,
-        colors: clothingColors.length > 0 ? clothingColors : undefined,
-        size: clothingSize.trim() || undefined,
-        material: clothingMaterial.trim() || undefined,
-        specifications: [
-          clothingMaterial.trim() && { label: "جنس و متریال", value: clothingMaterial.trim() },
-          colorNamesCsv.trim() && { label: "رنگ‌بندی", value: colorNamesCsv.trim() },
-          clothingSize.trim() && { label: "سایزبندی", value: clothingSize.trim() },
-          { label: "وزن خالص", value: `${parsedWeight} گرم` },
-        ].filter(Boolean),
-      },
-      seo_metadata: {
-        meta_title: metaTitle.trim() || undefined,
-        meta_description: metaDescription.trim() || undefined,
-      },
-      description,
-      image_url: primaryImg,
-      status: targetStatus,
-    };
-
     try {
+      let effectiveColorCsv = colorNamesCsv.trim();
+      let effectiveSizeCsv = clothingSize.trim();
+      let effectiveMaterialCsv = clothingMaterial.trim();
+      let effectiveColors = clothingColors;
+      let renamedOptionCount = 0;
+      let optionSyncFailedCount = 0;
+      let optionMismatchLabels: string[] = [];
+
+      const attrListChanged = (currentList: string[], initialList: string[]) =>
+        currentList.length !== initialList.length ||
+        currentList.some((v, idx) => v !== initialList[idx]);
+
+      const shouldSyncOptions =
+        hasExistingVariants &&
+        (attrListChanged(parseAttrList(colorNamesCsv), initialColorValues) ||
+          attrListChanged(parseAttrList(clothingSize), initialSizeValues) ||
+          attrListChanged(parseAttrList(clothingMaterial), initialMaterialValues) ||
+          parseAttrList(colorNamesCsv).join(", ") !== parseAttrList(String(editingProduct?.metadata?.color || "")).join(", ") ||
+          parseAttrList(clothingSize).join(", ") !== parseAttrList(String(editingProduct?.metadata?.size || "")).join(", ") ||
+          parseAttrList(clothingMaterial).join(", ") !== parseAttrList(String(editingProduct?.metadata?.material || "")).join(", "));
+
+      if (shouldSyncOptions && editingProduct?.id) {
+        const syncResult = await syncAttributeOptionValues(editingProduct.id);
+        effectiveColorCsv = syncResult.effectiveValues.color.join(", ");
+        effectiveSizeCsv = syncResult.effectiveValues.size.join(", ");
+        effectiveMaterialCsv = syncResult.effectiveValues.material.join(", ");
+        effectiveColors = syncResult.effectiveColors;
+        renamedOptionCount = syncResult.renamedCount;
+        optionSyncFailedCount = syncResult.failedCount;
+        optionMismatchLabels = syncResult.mismatchLabels;
+      }
+
+      const payload: any = {
+        title,
+        slug: cleanSlug,
+        category_id: validCatId,
+        collection_id: validColId,
+        price: Math.round(basePriceNum),
+        discount_percent: finalDiscountPercent,
+        discount_price: finalDiscountPrice ? Math.round(finalDiscountPrice) : undefined,
+        weight: parsedWeight,
+        images: imageUrls,
+        metadata: {
+          ...(editingProduct?.metadata || {}),
+          weight: parsedWeight,
+          discount_percent: finalDiscountPercent && finalDiscountPercent > 0 ? finalDiscountPercent : null,
+          discount_price: finalDiscountPrice ? String(Math.round(finalDiscountPrice)) : null,
+          discount_remaining: finalDiscountPercent && finalDiscountPercent > 0 ? finalRemaining : null,
+          images: imageUrls,
+          color: effectiveColorCsv || undefined,
+          colors: effectiveColors.length > 0 ? effectiveColors : undefined,
+          size: effectiveSizeCsv || undefined,
+          material: effectiveMaterialCsv || undefined,
+          specifications: [
+            effectiveMaterialCsv && { label: "جنس و متریال", value: effectiveMaterialCsv },
+            effectiveColorCsv && { label: "رنگ‌بندی", value: effectiveColorCsv },
+            effectiveSizeCsv && { label: "سایزبندی", value: effectiveSizeCsv },
+            { label: "وزن خالص", value: `${parsedWeight} گرم` },
+          ].filter(Boolean),
+        },
+        seo_metadata: {
+          meta_title: metaTitle.trim() || undefined,
+          meta_description: metaDescription.trim() || undefined,
+        },
+        description,
+        image_url: primaryImg,
+        status: targetStatus,
+      };
+
       let targetProduct: any;
       if (editingProduct) {
         targetProduct = await adminApi.updateProduct(editingProduct.id, payload);
@@ -969,17 +1267,44 @@ export default function AdminProductsPage() {
       }
 
       const targetProdId = targetProduct?.id || editingProduct?.id;
+      let succeededPriceUpdates = 0;
 
       // Synchronize Variants and Inventory for both create and edit
       if (targetProdId && activeMatrix.length > 0) {
         try {
-          // 1. Concurrent stock update for existing variants that already have an ID
-          const existingStockUpdates = activeMatrix
-            .filter((vItem) => vItem.id && vItem.stock !== undefined && vItem.stock !== null && !isNaN(Number(vItem.stock)))
+          // 1. Concurrent stock and price updates for existing variants that already have an ID
+          const existingVariants = activeMatrix.filter((vItem) => Boolean(vItem.id));
+
+          const existingStockUpdates = existingVariants
+            .filter((vItem) => vItem.stock !== undefined && vItem.stock !== null && !isNaN(Number(vItem.stock)))
             .map((vItem) => adminApi.setStockQuantity(vItem.id!, Math.max(0, parseInt(String(vItem.stock), 10))));
 
+          const existingPriceUpdates = existingVariants
+            .map((vItem) => {
+              const targetPrice = bulkOverrideVariantPrices
+                ? Math.round(basePriceNum)
+                : parsePrice(vItem.price);
+              const originalPrice = parsePrice(vItem.initialPrice);
+              if (targetPrice <= 0 || targetPrice === originalPrice) return null;
+              return adminApi.updateVariant(vItem.id!, { price: targetPrice });
+            })
+            .filter(Boolean) as Promise<any>[];
+
+          let failedSyncCount = 0;
           if (existingStockUpdates.length > 0) {
-            await Promise.allSettled(existingStockUpdates);
+            const stockResults = await Promise.allSettled(existingStockUpdates);
+            failedSyncCount += stockResults.filter((r) => r.status === "rejected").length;
+          }
+          if (existingPriceUpdates.length > 0) {
+            const priceResults = await Promise.allSettled(existingPriceUpdates);
+            succeededPriceUpdates = priceResults.filter((r) => r.status === "fulfilled").length;
+            failedSyncCount += priceResults.filter((r) => r.status === "rejected").length;
+          }
+
+          if (failedSyncCount > 0) {
+            toast.warning(
+              `بروزرسانی ${failedSyncCount.toLocaleString("fa-IR")} مورد از قیمت یا موجودی تنوع‌ها ناموفق بود. لطفاً تنوع‌ها را بررسی کنید.`
+            );
           }
 
           // 2. Provision newly added variants in matrix (items without an ID)
@@ -1066,6 +1391,23 @@ export default function AdminProductsPage() {
           console.warn("Variant/stock synchronization encountered an issue:", variantSyncErr);
           toast.warning("اطلاعات محصول ذخیره شد، اما برخی تنوع‌ها یا مقادیر موجودی ممکن است نیاز به بازبینی داشته باشند.");
         }
+      }
+
+      // Variant/option endpoints do not purge the 300s catalog list cache; trigger purge after they commit.
+      if (targetProdId && (succeededPriceUpdates > 0 || renamedOptionCount > 0)) {
+        await adminApi.updateProduct(targetProdId, {}).catch(() => {});
+      }
+
+      if (optionSyncFailedCount > 0) {
+        toast.warning(
+          `بروزرسانی ${optionSyncFailedCount.toLocaleString("fa-IR")} مقدار ویژگی ناموفق بود. لطفاً از بخش «ویژگی‌ها» بررسی کنید.`
+        );
+      }
+
+      if (optionMismatchLabels.length > 0) {
+        toast.warning(
+          `برای افزودن یا حذف مقادیر «${optionMismatchLabels.join("، ")}» از دکمه «ساخت ترکیبی تنوع‌های لباس» یا بخش «ویژگی‌ها» استفاده کنید تا تنوع‌ها و موجودی انبار حذف نشوند.`
+        );
       }
 
       // Wishlist Discount Notification Dispatch:
@@ -1804,7 +2146,13 @@ export default function AdminProductsPage() {
       )}
 
       {/* --- Options & Variants Manager Modal --- */}
-      <Dialog open={isVariantModalOpen} onOpenChange={setIsVariantModalOpen}>
+      <Dialog
+        open={isVariantModalOpen}
+        onOpenChange={(open) => {
+          if (!open) setEditingOptionValue(null);
+          setIsVariantModalOpen(open);
+        }}
+      >
         <DialogContent
           className="bg-[#0f0f0f] border border-white/10 text-white w-[95vw] sm:max-w-4xl md:max-w-5xl p-6 md:p-8 max-h-[90vh] overflow-y-auto"
           dir="rtl"
@@ -1929,20 +2277,92 @@ export default function AdminProductsPage() {
 
                         {/* Values Pills */}
                         <div className="flex flex-wrap items-center gap-2">
-                          {opt.values?.map((v: any) => (
-                            <span
-                              key={v.id}
-                              className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 border border-white/10 rounded-lg text-xs font-medium text-white"
-                            >
-                              <span>{v.value}</span>
-                              <button
-                                onClick={() => handleDeleteOptionValue(opt.id, v.id)}
-                                className="text-gray-400 hover:text-rose-400"
+                          {opt.values?.map((v: any) => {
+                            const isEditingValue =
+                              editingOptionValue !== null &&
+                              editingOptionValue.optionId === opt.id &&
+                              editingOptionValue.valueId === v.id;
+
+                            if (isEditingValue && editingOptionValue) {
+                              return (
+                                <div
+                                  key={v.id}
+                                  className="inline-flex items-center gap-1 px-2 py-1 bg-black/60 border border-amber-400/60 rounded-lg"
+                                >
+                                  <input
+                                    type="text"
+                                    value={editingOptionValue.text}
+                                    onChange={(e) =>
+                                      setEditingOptionValue((prev) =>
+                                        prev ? { ...prev, text: e.target.value } : null
+                                      )
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        void handleSaveOptionValue();
+                                      } else if (e.key === "Escape") {
+                                        e.preventDefault();
+                                        handleCancelEditOptionValue();
+                                      }
+                                    }}
+                                    autoFocus
+                                    aria-label={`ویرایش مقدار ${v.value}`}
+                                    className="bg-transparent text-xs text-white outline-none w-32"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={isSavingOptionValue}
+                                    onClick={() => void handleSaveOptionValue()}
+                                    aria-label="ذخیره مقدار جدید"
+                                    className="p-0.5 text-emerald-400 hover:text-emerald-300 cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isSavingOptionValue ? (
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                    ) : (
+                                      <Check className="w-3 h-3" />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isSavingOptionValue}
+                                    onClick={handleCancelEditOptionValue}
+                                    aria-label="انصراف از ویرایش مقدار"
+                                    className="p-0.5 text-gray-400 hover:text-white cursor-pointer disabled:opacity-50"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <span
+                                key={v.id}
+                                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 border border-white/10 rounded-lg text-xs font-medium text-white"
                               >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </span>
-                          ))}
+                                <span>{v.value}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditOptionValue(opt.id, v.id, v.value)}
+                                  aria-label={`ویرایش مقدار ${v.value}`}
+                                  title="ویرایش نام مقدار"
+                                  className="text-gray-400 hover:text-amber-400 cursor-pointer"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteOptionValue(opt.id, v.id)}
+                                  aria-label={`حذف مقدار ${v.value}`}
+                                  title="حذف مقدار"
+                                  className="text-gray-400 hover:text-rose-400 cursor-pointer"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </span>
+                            );
+                          })}
 
                           {/* Add Value Inline Input */}
                           <div className="flex items-center gap-1">
@@ -2574,24 +2994,50 @@ export default function AdminProductsPage() {
 
             {/* Clothing Variants Generator Panel (Task 4: Color, Size, Material validation) */}
             <div className="p-4 bg-[#141414] border border-white/10 rounded-2xl space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   <Boxes className="w-4 h-4 text-purple-400" />
                   <span className="text-xs font-bold text-white">تنوع‌های لباس (رنگ، سایز، جنس)</span>
                 </div>
                 <span className="text-[10px] text-gray-400">
                   {variantsMatrix.length > 0
-                    ? `${variantsMatrix.length} تنوع ایجاد شده`
-                    : "اختیاری اما در صورت ثبت، هر ۳ فیلد الزامی است"}
+                    ? `${variantsMatrix.length.toLocaleString("fa-IR")} تنوع ایجاد شده`
+                    : "اختیاری (می‌توانید فقط ویژگی‌های مورد نیاز را وارد کنید)"}
                 </span>
               </div>
 
               <p className="text-[11px] text-gray-400 leading-relaxed">
-                رنگ‌ها را از انتخابگر رنگ اضافه کنید و سایز و جنس را با ویرگول (، یا ,) جدا کنید تا ترکیبات تنوع ساخته شوند.
-                <span className="text-amber-400 font-medium block mt-0.5">
-                  ⚠️ الزامی: فیلدهای رنگ، سایز و جنس نباید خالی باشند. در صورت خالی بودن هرکدام، خطا نمایش داده خواهد شد.
-                </span>
+                رنگ‌ها را از انتخابگر رنگ اضافه کنید و سایز و جنس را با ویرگول (، یا ,) جدا کنید.
+                ویرایش نام یک مقدار موجود (مثلاً تغییر «فری سایز» به «فری سایز 38-44») هنگام ذخیره روی همه تنوع‌ها و صفحه محصول اعمال می‌شود.
+                برای افزودن یا حذف ترکیبات جدید از دکمه «ساخت ترکیبی تنوع‌های لباس» یا بخش «ویژگی‌ها» استفاده کنید.
               </p>
+
+              {editingProduct && variantsMatrix.some((v) => v.id) && (
+                <label
+                  className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
+                    parsePrice(price) !== Math.round(initialBasePrice)
+                      ? "bg-amber-500/10 border-amber-400/40 text-amber-200"
+                      : "bg-white/5 border-white/10 text-gray-300"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={applyBasePriceToVariants}
+                    onChange={(e) => setApplyBasePriceToVariants(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-amber-400 shrink-0 cursor-pointer"
+                  />
+                  <span className="leading-relaxed">
+                    <strong className="font-bold block">
+                      اعمال قیمت پایه جدید روی همه تنوع‌های موجود ({variantsMatrix.filter((v) => v.id).length.toLocaleString("fa-IR")} تنوع)
+                    </strong>
+                    <span className="text-[11px] opacity-80 block mt-0.5">
+                      {parsePrice(price) !== Math.round(initialBasePrice) && applyBasePriceToVariants
+                        ? `با ذخیره، قیمت همه تنوع‌های موجود به ${formatPrice(price)} تغییر می‌کند.`
+                        : "برای تعیین قیمت متفاوت برای هر تنوع، این گزینه را بردارید و قیمت هر ردیف را جداگانه تغییر دهید."}
+                    </span>
+                  </span>
+                </label>
+              )}
 
               <ColorPickerField
                 value={clothingColors}
@@ -2678,42 +3124,91 @@ export default function AdminProductsPage() {
                 )}
               </div>
 
-              {/* Preview of generated matrix with editable stock per variant */}
+              {/* Preview of generated matrix with editable price and stock per variant */}
               {variantsMatrix.length > 0 && (
-                <div className="mt-3 max-h-52 overflow-y-auto space-y-1.5 p-2.5 bg-black/40 rounded-xl border border-white/5 text-[11px]">
-                  <div className="flex items-center justify-between text-[10px] text-gray-400 px-2 pb-1 border-b border-white/5 font-medium">
+                <div className="mt-3 max-h-64 overflow-y-auto space-y-2 p-2.5 bg-black/40 rounded-xl border border-white/5 text-[11px]">
+                  <div className="hidden sm:flex items-center justify-between text-[10px] text-gray-400 px-2 pb-1 border-b border-white/5 font-medium">
                     <span>ترکیب تنوع</span>
                     <div className="flex items-center gap-4">
                       <span>شناسه (SKU)</span>
-                      <span>تعداد موجودی انبار</span>
+                      <span>قیمت (تومان)</span>
+                      <span>موجودی انبار</span>
                     </div>
                   </div>
-                  {variantsMatrix.map((item, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-white/5 text-gray-300 gap-2 hover:bg-white/10 transition-colors"
-                    >
-                      <span className="font-bold text-white truncate max-w-[140px] sm:max-w-none">{item.name}</span>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="font-mono text-[10px] text-gray-400" dir="ltr">{item.sku}</span>
-                        <div className="flex items-center gap-1.5">
-                          <label className="text-[10px] text-gray-400">موجودی:</label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={item.stock ?? 0}
-                            onChange={(e) => {
-                              const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                              setVariantsMatrix((prev) =>
-                                prev.map((v, idx) => (idx === i ? { ...v, stock: val } : v))
-                              );
-                            }}
-                            className="w-16 h-7 bg-[#1c1c1c] border border-white/15 focus:border-purple-400 rounded-lg text-center text-xs text-white font-mono outline-none"
-                          />
+                  {variantsMatrix.map((item, i) => {
+                    const followsBasePrice = Boolean(
+                      editingProduct &&
+                        item.id &&
+                        applyBasePriceToVariants &&
+                        parsePrice(price) !== Math.round(initialBasePrice)
+                    );
+                    const displayedPrice = followsBasePrice ? price : item.price;
+
+                    return (
+                      <div
+                        key={item.id || `${item.sku}-${i}`}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between py-2 px-2.5 rounded-lg bg-white/5 text-gray-300 gap-2 hover:bg-white/10 transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                          <span className="font-bold text-white truncate">{item.name}</span>
+                          <span className="sm:hidden font-mono text-[10px] text-gray-400 shrink-0" dir="ltr">
+                            {item.sku}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 shrink-0">
+                          <span className="hidden sm:inline font-mono text-[10px] text-gray-400" dir="ltr">
+                            {item.sku}
+                          </span>
+
+                          <div className="flex items-center gap-1.5">
+                            <label className="text-[10px] text-gray-400 shrink-0">قیمت:</label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              dir="ltr"
+                              disabled={followsBasePrice}
+                              aria-label={`قیمت تنوع ${item.name}`}
+                              value={displayedPrice}
+                              onChange={(e) => {
+                                const formatted = formatPriceInput(e.target.value);
+                                setVariantsMatrix((prev) =>
+                                  prev.map((v, idx) => (idx === i ? { ...v, price: formatted } : v))
+                                );
+                              }}
+                              title={
+                                followsBasePrice
+                                  ? "با ذخیره، قیمت پایه جدید روی این تنوع اعمال می‌شود"
+                                  : "قیمت اختصاصی این تنوع (تومان)"
+                              }
+                              className={`w-28 h-8 border rounded-lg px-2 text-left text-xs font-mono outline-none ${
+                                followsBasePrice
+                                  ? "bg-amber-500/10 border-amber-400/40 text-amber-200 cursor-not-allowed"
+                                  : "bg-[#1c1c1c] border-white/15 focus:border-purple-400 text-white"
+                              }`}
+                            />
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <label className="text-[10px] text-gray-400 shrink-0">موجودی:</label>
+                            <input
+                              type="number"
+                              min="0"
+                              aria-label={`موجودی تنوع ${item.name}`}
+                              value={item.stock ?? 0}
+                              onChange={(e) => {
+                                const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                setVariantsMatrix((prev) =>
+                                  prev.map((v, idx) => (idx === i ? { ...v, stock: val } : v))
+                                );
+                              }}
+                              className="w-16 h-8 bg-[#1c1c1c] border border-white/15 focus:border-purple-400 rounded-lg text-center text-xs text-white font-mono outline-none"
+                            />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
