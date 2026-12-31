@@ -520,6 +520,11 @@ ORDER_OWNER_PHONE = os.environ.get("ORDER_OWNER_PHONE", "09199547931")
 # owner new-order alert, sent on the PAID transition.
 SMS_IR_TEMPLATE_ORDER_CONFIRMED = int(os.environ.get("SMS_IR_TEMPLATE_ORDER_CONFIRMED", "321934"))
 SMS_IR_TEMPLATE_OWNER_NEW_ORDER = int(os.environ.get("SMS_IR_TEMPLATE_OWNER_NEW_ORDER", "551115"))
+# Optional approved sms.ir service/verify template for back-in-stock alerts.
+# When 0/unset, notify_stock_alerts falls back to /v1/send/bulk with clean full-URL copy.
+SMS_IR_TEMPLATE_BACK_IN_STOCK = int(os.environ.get("SMS_IR_TEMPLATE_BACK_IN_STOCK", "0") or 0)
+SMS_IR_BACK_IN_STOCK_PRODUCT_PARAM = os.environ.get("SMS_IR_BACK_IN_STOCK_PRODUCT_PARAM", "PRODUCT")
+SMS_IR_BACK_IN_STOCK_URL_PARAM = os.environ.get("SMS_IR_BACK_IN_STOCK_URL_PARAM", "URL")
 # Frontend should be https in production
 if not DEBUG and FRONTEND_URL.startswith("http://"):
 

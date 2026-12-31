@@ -75,6 +75,7 @@ class UserService:
         return user
 
     def change_phone_request(self, user: User, new_phone: str) -> dict:
+        from django.core.cache import cache
         from authentication.validators import PhoneValidator
         from authentication.models import OtpCode
         from authentication.repositories import OtpRepository
@@ -83,13 +84,38 @@ class UserService:
 
         new_phone = PhoneValidator.validate(new_phone)
         UserValidator.validate_phone_unique(new_phone, exclude_user_id=user.id)
+
+        hour_key = f"otp:hour:{new_phone}:phone_change"
+        try:
+            sent = int(cache.get(hour_key, 0) or 0)
+        except Exception:
+            sent = 0
+        if sent >= 5:
+            raise BusinessException(
+                "Too many OTP requests. Please try again later.",
+                code="otp_rate_limited",
+                status_code=429,
+            )
+
         with transaction.atomic():
+            latest = OtpRepository.latest_valid(new_phone, OtpCode.PURPOSE_LOGIN)
+            if latest:
+                elapsed = (timezone.now() - latest.created_at).total_seconds()
+                if elapsed < settings.OTP_RESEND_SECONDS:
+                    raise BusinessException(
+                        "Please wait before requesting another code.",
+                        code="otp_cooldown",
+                        status_code=429,
+                    )
             OtpCode.objects.filter(
                 phone_number=new_phone, purpose=OtpCode.PURPOSE_LOGIN, is_used=False
             ).update(is_used=True)
             raw = "".join(secrets.choice("0123456789") for _ in range(max(4, min(int(settings.OTP_LENGTH), 8))))
             OtpRepository.create_otp(new_phone, raw, OtpCode.PURPOSE_LOGIN)
-            # stash pending phone on user session? store via PhoneChangeRequest
+            try:
+                cache.set(hour_key, sent + 1, 3600)
+            except Exception:
+                pass
             from .models import PhoneChangeRequest
 
             PhoneChangeRequest.objects.filter(user=user, is_used=False).update(is_used=True)

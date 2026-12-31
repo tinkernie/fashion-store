@@ -1,6 +1,9 @@
+import logging
 from django.db import transaction, models as db_models
 from .models import Inventory, Reservation
 from common.exceptions import BusinessException
+
+logger = logging.getLogger(__name__)
 
 
 class InventoryRepository:
@@ -40,7 +43,7 @@ class InventoryRepository:
                 _variant_id = str(inventory.variant_id)
                 _tx.on_commit(lambda: notify_stock_alerts.delay(_variant_id))
             except Exception:
-                pass
+                logger.exception("Failed to schedule notify_stock_alerts for %s", inventory.variant_id)
         return inventory
 
     @staticmethod

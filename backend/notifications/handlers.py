@@ -22,8 +22,8 @@ def order_status_changed_handler(sender, order, old_status, new_status, **kwargs
     """SMS hooks on the PAID transition (encrypted-connection payment flow):
 
     - Customer: purchase-confirmation template 321934 (#ORDERID#, #TRACKING#,
-      #URL#) â€” TRACKING is the Zarinpal payment-tracking code (ref_id).
-    - Owner: new-order template 551115 (#ORDERID#, #AMOUNT# as "<total> طھظˆظ…ط§ظ†")
+      #URL#) — TRACKING is the Zarinpal payment-tracking code (ref_id).
+    - Owner: new-order template 551115 (#ORDERID#, #AMOUNT# as "<total> تومان")
       to ORDER_OWNER_PHONE.
     Both are skipped when the order never went through the payment gateway
     (zero-total / admin-jumped orders) and fired exactly once (PAID is a

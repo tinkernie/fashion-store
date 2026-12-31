@@ -76,15 +76,17 @@ class NotificationService:
                 context=context,
             )
 
+        sms_queued = False
         if send_sms_flag and sms_allowed and getattr(user, "phone_number", None):
             nid = str(notification.id) if notification else None
             sms_text = f"{subject} {body}".strip()[:300] if (subject or body) else subject or body
             phone = user.phone_number
             transaction.on_commit(lambda: send_sms.delay(phone, sms_text or subject, nid))
+            sms_queued = bool(settings.SMS_ENABLED and settings.SMS_IR_API_KEY)
 
         return {
             'notification_id': str(notification.id) if notification else None,
-            'sms_sent': sms_allowed,
+            'sms_sent': sms_queued,
             'in_app': in_app_allowed,
         }
 
@@ -145,6 +147,9 @@ class NotificationService:
             'order_status_change': prefs.sms_order_updates,
             'shipping_update': prefs.sms_order_updates,
             'welcome': prefs.sms_account,
+            # Per-variant subscription is an explicit opt-in by the user.
+            'back_in_stock': True,
+            'wishlist_discount': prefs.sms_promotions,
             'generic': True,
         }
         return mapping.get(type, True)
@@ -155,6 +160,8 @@ class NotificationService:
             'order_status_change': prefs.in_app_order_updates,
             'shipping_update': prefs.in_app_order_updates,
             'welcome': prefs.in_app_account,
+            'back_in_stock': True,
+            'wishlist_discount': True,
             'generic': True,
         }
         return mapping.get(type, True)
@@ -184,28 +191,39 @@ class StockAlertService:
         return [self._serialize(a) for a in alerts]
 
     def add_alert(self, user, variant_id: str) -> dict:
+        from django.contrib.auth import get_user_model
+        from django.core.exceptions import ObjectDoesNotExist
         from django.db import IntegrityError, transaction as _tx
         from .models import BackInStockAlert
         from variants.selectors import VariantSelector
 
+        if not getattr(user, "phone_number", None):
+            raise BusinessException("A phone number is required to subscribe to stock alerts.")
+
         variant = VariantSelector.get_variant_by_id(variant_id)
         if not variant:
             raise BusinessException("Variant not found.")
+        product = variant.product if variant.product and variant.product.deleted_at is None else None
+        if variant.is_placeholder or not product or product.status != "published":
+            raise BusinessException("This variant is not available for stock alerts.")
         try:
             inv = variant.inventory
             sellable = (inv.available_quantity or 0) - (inv.reserved_quantity or 0)
-        except Exception:
+        except ObjectDoesNotExist:
             sellable = 0
         if sellable > 0:
             raise BusinessException("This variant is already available.")
-        if BackInStockAlert.objects.filter(user=user).count() >= self.MAX_ALERTS:
-            raise BusinessException(
-                f"At most {self.MAX_ALERTS} alerts. Remove one to add another."
-            )
-        if BackInStockAlert.objects.filter(user=user, variant=variant).exists():
-            raise BusinessException("You are already watching this variant.")
+        User = get_user_model()
         try:
             with _tx.atomic():
+                # Serialize concurrent subscribe requests from the same user for MAX_ALERTS.
+                User.objects.select_for_update().filter(pk=user.pk).first()
+                if BackInStockAlert.objects.filter(user=user, variant=variant).exists():
+                    raise BusinessException("You are already watching this variant.")
+                if BackInStockAlert.objects.filter(user=user).count() >= self.MAX_ALERTS:
+                    raise BusinessException(
+                        f"At most {self.MAX_ALERTS} alerts. Remove one to add another."
+                    )
                 alert = BackInStockAlert.objects.create(user=user, variant=variant)
         except IntegrityError:
             raise BusinessException("You are already watching this variant.")

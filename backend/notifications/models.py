@@ -86,6 +86,3 @@ class BackInStockAlert(BaseModel):
 
     def __str__(self):
         return f"Stock alert for {self.user.phone_number} on {self.variant.sku}"
-
-    def __str__(self):
-        return f"Notification {self.type} for {self.user.phone_number}"
