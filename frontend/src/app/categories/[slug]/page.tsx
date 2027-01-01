@@ -53,7 +53,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       />
 
       <main
-        className="min-h-screen bg-[#FAFCFE] text-[#0B192C] pt-24 md:pt-28 pb-24 px-4 md:px-6 max-w-7xl mx-auto"
+        className="min-h-screen text-[#0B192C] pt-24 md:pt-28 pb-24 px-4 md:px-6 max-w-7xl mx-auto"
         dir="rtl"
       >
         {/* Breadcrumbs Navigation */}

@@ -55,7 +55,7 @@ export default function DynamicCMSPage() {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen pt-32 pb-24 px-4 flex flex-col items-center justify-center gap-4 bg-background" dir="rtl">
+      <main className="min-h-screen pt-32 pb-24 px-4 flex flex-col items-center justify-center gap-4" dir="rtl">
         <div role="status" className="flex flex-col items-center gap-4">
           <HoneycombLoader size="default" />
           <span className="text-xs font-medium text-slate-600">در حال بارگذاری برگه...</span>
@@ -66,7 +66,7 @@ export default function DynamicCMSPage() {
 
   if (!page) {
     return (
-      <main className="min-h-screen pt-32 pb-24 px-4 flex flex-col items-center justify-center text-center space-y-4 bg-background" dir="rtl">
+      <main className="min-h-screen pt-32 pb-24 px-4 flex flex-col items-center justify-center text-center space-y-4" dir="rtl">
         <h1 className="text-2xl md:text-4xl font-black text-slate-900">برگه مورد نظر یافت نشد</h1>
         <p className="text-slate-600 text-xs md:text-sm max-w-md">
           برگه‌ای با این آدرس وجود ندارد یا توسط مدیر سایت منتشر نشده است.
@@ -83,7 +83,7 @@ export default function DynamicCMSPage() {
   }
 
   return (
-    <main className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 md:px-12 max-w-4xl mx-auto" dir="rtl">
+    <main className="min-h-screen text-foreground pt-32 pb-24 px-4 md:px-12 max-w-4xl mx-auto" dir="rtl">
       {/* Breadcrumb */}
       <nav aria-label="مسیر صفحه" className="flex items-center gap-2 flex-wrap text-xs text-slate-600 mb-6">
         <Link href="/" className={`inline-flex min-h-11 items-center rounded-lg hover:text-primary transition-colors ${FOCUS_RING}`}>

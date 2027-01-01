@@ -545,7 +545,7 @@ export default function ProductDetailClient({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center text-slate-800" dir="rtl">
+      <div className="min-h-screen flex items-center justify-center text-slate-800" dir="rtl">
         <HoneycombLoader 
           size="default" 
           text="در حال دریافت مشخصات و گالری کالا..." 
@@ -556,7 +556,7 @@ export default function ProductDetailClient({
 
   if (!product) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center text-slate-800 px-4" dir="rtl">
+      <div className="min-h-screen flex items-center justify-center text-slate-800 px-4" dir="rtl">
         <div className="text-center space-y-4">
           <h1 className="text-3xl font-black text-[#0B192C]">محصول مورد نظر یافت نشد</h1>
           <p className="text-xs text-slate-500">ممکن است این کالا حذف یا ناموجود شده باشد.</p>

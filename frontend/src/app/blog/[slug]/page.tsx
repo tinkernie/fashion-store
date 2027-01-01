@@ -103,7 +103,7 @@ function BlogPostContent({ params }: BlogPostPageProps) {
     return (
       <div
         role="status"
-        className="min-h-screen pt-36 pb-24 flex flex-col items-center justify-center space-y-4 bg-background"
+        className="min-h-screen pt-36 pb-24 flex flex-col items-center justify-center space-y-4"
       >
         <HoneycombLoader size="lg" color="text-primary" />
         <p className="text-xs text-slate-600">در حال بارگذاری مقاله...</p>
@@ -113,7 +113,7 @@ function BlogPostContent({ params }: BlogPostPageProps) {
 
   if (notFound || !post) {
     return (
-      <div className="min-h-screen pt-36 pb-24 font-sans bg-background" dir="rtl">
+      <div className="min-h-screen pt-36 pb-24 font-sans" dir="rtl">
         <div className="max-w-md mx-auto text-center bg-white rounded-2xl border border-sky-100 p-8 space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto">
             <BookOpen className="w-8 h-8" aria-hidden="true" />
@@ -145,7 +145,7 @@ function BlogPostContent({ params }: BlogPostPageProps) {
   const readingMinutes = isRtl ? toPersianDigits(post.reading_minutes) : post.reading_minutes;
 
   return (
-    <article className="min-h-screen bg-background pt-24 md:pt-32 pb-24 font-sans" dir="rtl">
+    <article className="min-h-screen pt-24 md:pt-32 pb-24 font-sans" dir="rtl">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Top Breadcrumb */}
         <div className="flex items-center justify-between gap-4 border-b border-sky-100 pb-2">
@@ -313,7 +313,7 @@ export default function BlogPostPage({ params }: BlogPostPageProps) {
       fallback={
         <div
           role="status"
-          className="min-h-screen pt-36 pb-24 flex flex-col items-center justify-center space-y-4 bg-background"
+          className="min-h-screen pt-36 pb-24 flex flex-col items-center justify-center space-y-4"
         >
           <HoneycombLoader size="lg" color="text-primary" />
           <p className="text-xs text-slate-600">در حال بارگذاری مقاله...</p>

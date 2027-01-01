@@ -231,7 +231,7 @@ function BlogListingContent() {
 
   return (
     <div
-      className="min-h-screen bg-background pt-24 md:pt-32 pb-20 font-sans"
+      className="min-h-screen pt-24 md:pt-32 pb-20 font-sans"
       dir={isRtl ? "rtl" : "ltr"}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">

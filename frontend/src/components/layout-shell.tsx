@@ -19,7 +19,7 @@ export default function LayoutShell({
     return (
       <>
         <ScrollManager />
-        <div className="min-h-screen bg-background text-foreground flex-1 w-full min-w-0">{children}</div>
+        <div className="min-h-screen text-foreground flex-1 w-full min-w-0">{children}</div>
       </>
     );
   }

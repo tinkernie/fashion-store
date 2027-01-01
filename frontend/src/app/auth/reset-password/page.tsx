@@ -350,7 +350,7 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   const reduceMotion = useReducedMotion();
   return (
-    <main className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 flex items-center justify-center" dir="rtl">
+    <main className="min-h-screen text-foreground pt-32 pb-24 px-4 sm:px-6 flex items-center justify-center" dir="rtl">
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}

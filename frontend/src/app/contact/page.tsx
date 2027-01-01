@@ -91,7 +91,7 @@ export default function ContactPage() {
 
   return (
     <main
-      className="min-h-screen bg-background text-foreground pt-24 md:pt-32 pb-24 px-4 md:px-6 max-w-5xl mx-auto"
+      className="min-h-screen text-foreground pt-24 md:pt-32 pb-24 px-4 md:px-6 max-w-5xl mx-auto"
       dir="rtl"
     >
       <div className="text-center mb-10 md:mb-14">

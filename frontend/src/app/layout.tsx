@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import LayoutShell from "@/components/layout-shell";
+import HomeBackground from "@/components/home/home-background";
 import Providers from "@/app/providers";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -49,6 +50,7 @@ export default function RootLayout({
       className={`${iranyekan.variable} antialiased`}
     >
       <body className="isolate min-h-screen flex flex-col bg-[#FAFCFE] text-[#0B192C] font-sans selection:bg-[#0082CA] selection:text-white">
+        <HomeBackground />
         <Providers>
           <LayoutShell>{children}</LayoutShell>
         </Providers>

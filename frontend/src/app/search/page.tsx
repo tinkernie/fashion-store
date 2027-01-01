@@ -635,7 +635,7 @@ function SearchContent() {
   );
 
   return (
-    <div className="min-h-screen bg-background text-slate-800 pt-28 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
+    <div className="min-h-screen text-slate-800 pt-28 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
       <div className="max-w-7xl mx-auto space-y-8">
         
         {/* Search Header Banner */}
@@ -1070,7 +1070,7 @@ export default function SearchPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center text-slate-800" dir="rtl">
+        <div className="min-h-screen flex items-center justify-center text-slate-800" dir="rtl">
           <HoneycombLoader 
             size="default" 
             text="در حال آماده‌سازی کاتالوگ و نتایج جستجو..." 

@@ -193,7 +193,7 @@ export default function AdminLayout({
 
   if (isAuthenticated === null) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center text-foreground" dir="rtl">
+      <div className="min-h-screen flex items-center justify-center text-foreground" dir="rtl">
         <HoneycombLoader 
           size="default" 
           text="در حال اعتبارسنجی دسترسی مدیریت..." 
@@ -205,7 +205,7 @@ export default function AdminLayout({
   // If not logged in or not staff, show sleek Admin Login Gate
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4" dir="rtl">
+      <div className="min-h-screen flex items-center justify-center px-4" dir="rtl">
         <div className="w-full max-w-md">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -306,7 +306,7 @@ export default function AdminLayout({
 
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex" dir="rtl">
+    <div className="min-h-screen text-foreground flex" dir="rtl">
       {/* Sidebar Overlay for Mobile */}
       <AnimatePresence>
         {isSidebarOpen && (

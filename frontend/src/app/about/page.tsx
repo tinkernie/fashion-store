@@ -26,7 +26,7 @@ export default function AboutPage() {
   const reduceMotion = useReducedMotion();
 
   return (
-    <main className="min-h-screen bg-background text-foreground pt-24 md:pt-32 pb-32 md:pb-24 px-4 md:px-6 max-w-7xl mx-auto" dir="rtl">
+    <main className="min-h-screen text-foreground pt-24 md:pt-32 pb-32 md:pb-24 px-4 md:px-6 max-w-7xl mx-auto" dir="rtl">
       <header className="flex flex-col items-center text-center gap-4 md:gap-6 max-w-3xl mx-auto mb-12 md:mb-16">
         <motion.h1
           initial={reduceMotion ? false : { opacity: 0, y: 8 }}

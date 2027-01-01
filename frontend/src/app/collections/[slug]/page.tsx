@@ -74,7 +74,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
       />
 
       <main
-        className="min-h-screen bg-[#FAFCFE] text-[#0B192C] pt-24 md:pt-32 pb-24 px-4 md:px-12 max-w-7xl mx-auto"
+        className="min-h-screen text-[#0B192C] pt-24 md:pt-32 pb-24 px-4 md:px-12 max-w-7xl mx-auto"
         dir="rtl"
       >
         {/* Responsive Event Banner */}

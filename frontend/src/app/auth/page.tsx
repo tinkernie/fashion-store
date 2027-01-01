@@ -397,7 +397,7 @@ export default function AuthPage() {
 
   return (
     <div
-      className="w-full min-h-screen flex items-center justify-center bg-background p-4 sm:p-6 md:p-8"
+      className="w-full min-h-screen flex items-center justify-center p-4 sm:p-6 md:p-8"
       dir="rtl"
     >
       <motion.div

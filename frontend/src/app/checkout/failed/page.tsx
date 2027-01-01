@@ -69,7 +69,7 @@ function FailedContent() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
+    <div className="min-h-screen text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
       <div className="max-w-2xl mx-auto">
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
@@ -178,7 +178,7 @@ export default function CheckoutFailedPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center text-foreground" dir="rtl">
+        <div className="min-h-screen flex items-center justify-center text-foreground" dir="rtl">
           <HoneycombLoader size="default" text="در حال بررسی وضعیت تراکنش..." />
         </div>
       }

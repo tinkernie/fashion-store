@@ -59,7 +59,7 @@ function ResultCard({
 }) {
   const reduceMotion = useReducedMotion();
   return (
-    <div className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
+    <div className="min-h-screen text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
       <div className="max-w-2xl mx-auto">
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
@@ -255,7 +255,7 @@ function PaymentResultContent() {
   // 1. Loading State
   if (isLoadingOrder) {
     return (
-      <div className="min-h-screen bg-background text-foreground pt-36 pb-24 px-4 flex flex-col items-center justify-center" dir="rtl">
+      <div className="min-h-screen text-foreground pt-36 pb-24 px-4 flex flex-col items-center justify-center" dir="rtl">
         <HoneycombLoader />
         <p role="status" className="mt-6 text-sm font-bold text-slate-600">
           در حال بررسی و تایید نهایی تراکنش از سرور...
@@ -516,7 +516,7 @@ export default function PaymentResultPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background pt-36 pb-24 px-4 flex items-center justify-center" dir="rtl">
+        <div className="min-h-screen pt-36 pb-24 px-4 flex items-center justify-center" dir="rtl">
           <HoneycombLoader />
         </div>
       }

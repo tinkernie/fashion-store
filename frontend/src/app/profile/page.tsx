@@ -725,7 +725,7 @@ export default function ProfilePage() {
   if (!mounted) return null;
 
   return (
-    <main className="min-h-screen pt-28 pb-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-slate-800 bg-background" dir="rtl">
+    <main className="min-h-screen pt-28 pb-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-slate-800" dir="rtl">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         
         {/* Left Column: User Summary Card */}

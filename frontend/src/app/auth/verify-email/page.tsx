@@ -14,7 +14,7 @@ export default function VerifyEmailPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#FAFCFE] flex items-center justify-center p-4" dir="rtl">
+    <div className="min-h-screen flex items-center justify-center p-4" dir="rtl">
       <div className="text-center space-y-4">
         <HoneycombLoader size="default" text="در حال انتقال به صفحه ورود..." />
       </div>
