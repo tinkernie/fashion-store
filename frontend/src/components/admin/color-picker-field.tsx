@@ -101,6 +101,15 @@ export default function ColorPickerField({
     }
   };
 
+  const updateHex = (name: string, next: string) => {
+    const cleanHex = next.toLowerCase();
+    if (value.some((c) => c.name !== name && c.hex.toLowerCase() === cleanHex)) {
+      toast.error("این کد رنگ قبلاً برای رنگ دیگری ثبت شده است.");
+      return;
+    }
+    onChange(value.map((c) => (c.name === name ? { ...c, hex: cleanHex } : c)));
+  };
+
   return (
     <div className="space-y-2">
       <label className="text-[11px] font-bold text-gray-300 flex items-center gap-1">
@@ -153,22 +162,36 @@ export default function ColorPickerField({
         <div className="flex flex-wrap gap-2 pt-1">
           {value.map((color) => (
             <span
-              key={`${color.name}-${color.hex}`}
+              key={color.name}
               className="inline-flex items-center gap-2 pl-1 pr-2 h-9 rounded-full bg-[#181818] border border-white/10"
             >
-              <span
-                className="w-5 h-5 rounded-full border border-white/20 shrink-0 flex items-center justify-center text-[9px] font-bold"
-                style={{ backgroundColor: color.hex }}
-                aria-hidden="true"
-              >
-                <span style={{ color: isLightHex(color.hex) ? "#000" : "#fff" }}>
-                  {color.name.slice(0, 1)}
+              <span className="relative w-5 h-5 shrink-0">
+                <span
+                  className="w-5 h-5 rounded-full border border-white/20 flex items-center justify-center text-[9px] font-bold"
+                  style={{ backgroundColor: HEX_RE.test(color.hex) ? color.hex : "transparent" }}
+                  aria-hidden="true"
+                >
+                  <span style={{ color: isLightHex(color.hex) ? "#000" : "#fff" }}>
+                    {color.name.slice(0, 1)}
+                  </span>
                 </span>
+                <input
+                  type="color"
+                  value={HEX_RE.test(color.hex) ? color.hex : "#111111"}
+                  onChange={(e) => updateHex(color.name, e.target.value)}
+                  aria-label={`تغییر کد رنگ ${color.name}`}
+                  title="تغییر کد رنگ"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
               </span>
               <span className="text-[11px] font-bold text-white">{color.name}</span>
-              <span className="text-[10px] font-mono text-gray-400" dir="ltr">
-                {color.hex}
-              </span>
+              {HEX_RE.test(color.hex) ? (
+                <span className="text-[10px] font-mono text-gray-400" dir="ltr">
+                  {color.hex}
+                </span>
+              ) : (
+                <span className="text-[10px] text-amber-300">بدون کد رنگ</span>
+              )}
               <button
                 type="button"
                 onClick={() =>

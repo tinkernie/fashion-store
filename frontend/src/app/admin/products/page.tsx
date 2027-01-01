@@ -106,6 +106,71 @@ function isOptionAlias(optionName: string | undefined | null, aliases: string[])
   return aliases.includes(normalized);
 }
 
+/** Non-empty name → hex pairs from product.metadata.colors. */
+function colorHexMap(stored: unknown): Map<string, string> {
+  const map = new Map<string, string>();
+  if (Array.isArray(stored)) {
+    stored.forEach((c: { name?: unknown; hex?: unknown }) => {
+      if (c?.name && typeof c.hex === "string" && c.hex) map.set(String(c.name).trim(), c.hex);
+    });
+  }
+  return map;
+}
+
+/** Colour names currently on a product, with stored hexes or the map fallback. */
+function colorSnapshot(product: { metadata?: { colors?: unknown; color?: unknown } } | null | undefined): Map<string, string> {
+  const map = new Map<string, string>();
+  const stored = product?.metadata?.colors;
+  if (Array.isArray(stored) && stored.length > 0) {
+    stored.forEach((c: { name?: unknown; hex?: unknown }) => {
+      const name = String(c?.name ?? "").trim();
+      if (name) map.set(name, typeof c.hex === "string" ? c.hex : "");
+    });
+    return map;
+  }
+  parseAttrList(String(product?.metadata?.color || "")).forEach((name) =>
+    map.set(name, COLOR_MAP[name] || "")
+  );
+  return map;
+}
+
+/**
+ * Backend rebuilds metadata.colors from OptionValue rows and gives unseen names hex ""
+ * (products/services.py _reconcile_option_metadata), so picked hexes have to be resent
+ * once the colour values exist. Remove when OptionValue carries its own colour.
+ */
+async function persistColorHexes(productId: string, hexByName: Map<string, string>) {
+  const options = await adminApi.getProductOptions(productId).catch(() => null);
+  if (!Array.isArray(options)) return;
+  const colorOpt = options.find(
+    (opt: { name?: string; values?: Array<{ value?: unknown }> }) =>
+      isOptionAlias(opt?.name, ATTRIBUTE_CONFIGS[0].aliases)
+  );
+  const names: string[] = (colorOpt?.values || [])
+    .map((v: { value?: unknown }) => String(v.value || "").trim())
+    .filter(Boolean);
+  if (names.length === 0) return;
+  const colors = names.map((name) => ({
+    name,
+    hex: hexByName.get(name) || COLOR_MAP[name] || "",
+  }));
+  await adminApi.updateProduct(productId, { metadata: { colors } });
+}
+
+/** Seeds a newly created colour option with the product's existing colours; the first value sync would otherwise rebuild metadata.colors from DB values alone and drop the rest. */
+async function seedColorOptionValues(
+  productId: string,
+  optionId: string,
+  snapshot: Map<string, string>
+) {
+  const names = Array.from(snapshot.keys());
+  if (names.length === 0) return;
+  for (const name of names) {
+    await adminApi.createOptionValue(productId, optionId, { value: name });
+  }
+  await persistColorHexes(productId, snapshot);
+}
+
 function doesProductMatchCategory(product: any, cat: any): boolean {
   if (!product || !cat) return false;
   const catId = String(cat.id || "").trim();
@@ -234,6 +299,7 @@ export default function AdminProductsPage() {
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
   const [newOptionName, setNewOptionName] = useState("");
   const [newValueInputs, setNewValueInputs] = useState<Record<string, string>>({});
+  const [newValueHexInputs, setNewValueHexInputs] = useState<Record<string, string>>({});
   const [editingOptionValue, setEditingOptionValue] = useState<{
     optionId: string;
     valueId: string;
@@ -602,10 +668,15 @@ export default function AdminProductsPage() {
   const handleAddProductOption = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newOptionName.trim() || !selectedProductForVariants) return;
+    const optionName = newOptionName.trim();
+    const colorSnapshotBefore = colorSnapshot(selectedProductForVariants);
     try {
-      await adminApi.createProductOption(selectedProductForVariants.id, {
-        name: newOptionName.trim(),
+      const createdOption = await adminApi.createProductOption(selectedProductForVariants.id, {
+        name: optionName,
       });
+      if (isOptionAlias(optionName, ATTRIBUTE_CONFIGS[0].aliases)) {
+        await seedColorOptionValues(selectedProductForVariants.id, createdOption.id, colorSnapshotBefore);
+      }
       toast.success(`ویژگی "${newOptionName}" اضافه شد`);
       setNewOptionName("");
       const opts = await adminApi.getProductOptions(selectedProductForVariants.id);
@@ -637,13 +708,28 @@ export default function AdminProductsPage() {
   const handleAddOptionValue = async (optionId: string) => {
     const val = newValueInputs[optionId]?.trim();
     if (!val || !selectedProductForVariants) return;
+    const productId = selectedProductForVariants.id;
+    const parentOpt = productOptions.find((o) => o.id === optionId);
+    const isColorOpt = isOptionAlias(parentOpt?.name, ATTRIBUTE_CONFIGS[0].aliases);
+    const hex = (newValueHexInputs[optionId] || "#111111").toLowerCase();
     try {
-      await adminApi.createOptionValue(selectedProductForVariants.id, optionId, {
+      await adminApi.createOptionValue(productId, optionId, {
         value: val,
       });
-      toast.success(`مقدار "${val}" ثبت شد`);
       setNewValueInputs((prev) => ({ ...prev, [optionId]: "" }));
-      const opts = await adminApi.getProductOptions(selectedProductForVariants.id);
+      if (isColorOpt) {
+        try {
+          const fresh = await adminApi.getProduct(productId);
+          const hexByName = colorHexMap(fresh?.metadata?.colors);
+          hexByName.set(val, hex);
+          await persistColorHexes(productId, hexByName);
+          setNewValueHexInputs((prev) => ({ ...prev, [optionId]: "#111111" }));
+        } catch {
+          toast.warning(`مقدار «${val}» ثبت شد اما کد رنگ ذخیره نشد؛ رنگ آن را از فرم ویرایش محصول انتخاب کنید.`);
+        }
+      }
+      toast.success(`مقدار "${val}" ثبت شد`);
+      const opts = await adminApi.getProductOptions(productId);
       setProductOptions(opts);
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || "خطا در ثبت مقدار");
@@ -773,10 +859,14 @@ export default function AdminProductsPage() {
         return;
       }
 
+      const colorSnapshotBefore = colorSnapshot(selectedProductForVariants);
       for (const optName of defaultsToCreate) {
-        await adminApi.createProductOption(selectedProductForVariants.id, {
+        const createdOption = await adminApi.createProductOption(selectedProductForVariants.id, {
           name: optName,
         });
+        if (isOptionAlias(optName, ATTRIBUTE_CONFIGS[0].aliases)) {
+          await seedColorOptionValues(selectedProductForVariants.id, createdOption.id, colorSnapshotBefore);
+        }
       }
       toast.success("ویژگی‌های استاندارد لباس (رنگ، سایز، جنس) ایجاد شدند.");
       const opts = await adminApi.getProductOptions(selectedProductForVariants.id);
@@ -1057,9 +1147,10 @@ export default function AdminProductsPage() {
         effectiveValues[cfg.key] = existingTexts;
         if (cfg.key === "color") {
           const hexMap = new Map(clothingColors.map((c) => [c.name, c.hex]));
+          const storedHex = colorHexMap(editingProduct?.metadata?.colors);
           effectiveColors = existingTexts.map((name) => ({
             name,
-            hex: hexMap.get(name) || COLOR_MAP[name] || "",
+            hex: hexMap.get(name) || storedHex.get(name) || COLOR_MAP[name] || "",
           }));
         }
       }
@@ -1278,6 +1369,7 @@ export default function AdminProductsPage() {
 
           // 2. Provision newly added variants in matrix (items without an ID)
           const newVariantsToCreate = activeMatrix.filter((vItem) => !vItem.id);
+          const createdColorValues: string[] = [];
           if (newVariantsToCreate.length > 0) {
             const optionsToCreate: { name: string; values: string[] }[] = [];
             if (colorNamesCsv.trim()) {
@@ -1325,6 +1417,7 @@ export default function AdminProductsPage() {
                 if (!optEntry.valMap[val]) {
                   const createdVal = await adminApi.createOptionValue(targetProdId, optEntry.optId, { value: val });
                   optEntry.valMap[val] = createdVal.id;
+                  if (item.name === "رنگ") createdColorValues.push(val);
                 }
               }
             }
@@ -1354,6 +1447,14 @@ export default function AdminProductsPage() {
               if (vItem.stock !== undefined && vItem.stock !== null && String(vItem.stock).trim() !== "" && !isNaN(Number(vItem.stock)) && createdVar?.id) {
                 await adminApi.setStockQuantity(createdVar.id, Math.max(0, parseInt(String(vItem.stock), 10)));
               }
+            }
+
+            if (createdColorValues.length > 0) {
+              const hexByName = colorHexMap(editingProduct?.metadata?.colors);
+              clothingColors.forEach((c) => {
+                if (c.hex) hexByName.set(c.name, c.hex);
+              });
+              await persistColorHexes(targetProdId, hexByName);
             }
           }
         } catch (variantSyncErr) {
@@ -2338,6 +2439,21 @@ export default function AdminProductsPage() {
 
                           {/* Add Value Inline Input */}
                           <div className="flex items-center gap-1">
+                            {isOptionAlias(opt.name, ATTRIBUTE_CONFIGS[0].aliases) && (
+                              <input
+                                type="color"
+                                value={newValueHexInputs[opt.id] || "#111111"}
+                                onChange={(e) =>
+                                  setNewValueHexInputs((prev) => ({
+                                    ...prev,
+                                    [opt.id]: e.target.value,
+                                  }))
+                                }
+                                aria-label={`انتخاب رنگ برای مقدار ${opt.name}`}
+                                title="کد رنگ این مقدار"
+                                className="w-8 h-7 rounded-lg border border-white/10 bg-black/40 cursor-pointer"
+                              />
+                            )}
                             <input
                               type="text"
                               value={newValueInputs[opt.id] || ""}
