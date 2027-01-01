@@ -48,7 +48,7 @@ export default function RootLayout({
       dir="rtl"
       className={`${iranyekan.variable} antialiased`}
     >
-      <body className="isolate min-h-screen flex flex-col bg-[#FAFCFE] text-[#0B192C] font-sans selection:bg-[#0082CA] selection:text-white">
+      <body className="min-h-screen flex flex-col bg-[#FAFCFE] text-[#0B192C] font-sans selection:bg-[#0082CA] selection:text-white">
         <Providers>
           <LayoutShell>{children}</LayoutShell>
         </Providers>

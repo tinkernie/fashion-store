@@ -27,7 +27,6 @@ import { api } from "@/lib/api";
 import { getCategoriesWithImages, CategoryItem } from "@/lib/categories";
 import { normalizeSuggestedSets } from "@/lib/suggested-sets";
 import { Reveal } from "@/components/gsap/reveal";
-import ClotheslineBg from "@/components/home/clothesline-bg";
 
 const CollectionsSection = dynamic(
   () => import("@/components/collections-section").then((mod) => mod.CollectionsSection),
@@ -449,8 +448,7 @@ export default function HomeClient({
   };
 
   return (
-    <main className="min-h-screen pb-4 sm:pb-6 overflow-x-clip" dir="rtl">
-      <ClotheslineBg />
+    <main className="min-h-screen bg-[#FAFCFE] pb-4 sm:pb-6 overflow-x-clip" dir="rtl">
       {/* ----------------------------------------------------------------- */}
       {/* STICKY ANNOUNCEMENT RIBBON (Pinned below Navbar with Animation)   */}
       {/* ----------------------------------------------------------------- */}
