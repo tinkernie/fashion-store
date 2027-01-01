@@ -1,10 +1,10 @@
 # Production Deployment Guide: Fashion Store
 
-> **Status: Active & Deployed.** Bootstrapped and running on `185.226.119.184`.
+> **Status: Migration Pending.** Target server updated to `62.60.212.37` (not yet reachable/bootstrapped as of last check).
 > All services (backend, worker, beat, frontend via PM2, nginx, postgresql, redis, backups)
 > are live and serving traffic. Routine updates are managed via `./deploy.sh`.
 
-- Target server: `185.226.119.184` (Ubuntu)
+- Target server: `62.60.212.37` (Ubuntu)
 - Domain: **maviposh.com** (+ `www.`)
 - Database: **PostgreSQL** (fresh cluster, no data migration — local data was test-only)
 - Backend: Django 4.2 + DRF via Gunicorn (systemd, `www-data`, port 8000 internal)
@@ -19,7 +19,7 @@
 
 ## 0. Production-Only & Zero-Testing Hardening Contract (CRITICAL)
 
-> **MANDATORY POLICY**: The deployed version on `185.226.119.184` is a **real production deployment serving real customers**. All test, mock, sandbox, and development options are strictly disabled across both backend and frontend layers.
+> **MANDATORY POLICY**: The deployed version on `62.60.212.37` is a **real production deployment serving real customers**. All test, mock, sandbox, and development options are strictly disabled across both backend and frontend layers.
 
 | Subsystem | Setting / Requirement | Production State | Justification & Verification |
 |---|---|---|---|
@@ -42,7 +42,7 @@
 | Concern | State until provider approval | Flip line after approval |
 |---|---|---|
 | SMS (OTP) | `SMS_IR_API_KEY=` **empty** → codes are logged server-side only: `journalctl -u fashion-celery-worker -f | grep -i otp` | set real key + line number + templates (`SMS_IR_TEMPLATE_SIGNUP=875605`, `SMS_IR_TEMPLATE_RESET=120372`) in `.env`, `systemctl restart fashion-celery-worker`. Public OTP **login** is blocked by design — login is phone+password only |
-| Zarinpal | `ZARINPAL_SANDBOX=True` (host swap only) | `False` + `ZARINPAL_MERCHANT_ID` set + `systemctl restart fashion-backend`. Zarinpal panel IP restriction allows API calls only from `185.226.119.184` — keep sandbox locally, production on server. Amounts are sent as **IRT (Toman)** integers. Gateway return: `GET /api/payments/callbacks/zarinpal/result/` → 302 to `{FRONTEND_URL}/payment-result?order=&status=&ref=&amount=&gateway=` (dummy gateway deleted; checkout can only go Zarinpal) |
+| Zarinpal | `ZARINPAL_SANDBOX=True` (host swap only) | `False` + `ZARINPAL_MERCHANT_ID` set + `systemctl restart fashion-backend`. Zarinpal panel IP restriction allows API calls only from `62.60.212.37` — keep sandbox locally, production on server. Amounts are sent as **IRT (Toman)** integers. Gateway return: `GET /api/payments/callbacks/zarinpal/result/` → 302 to `{FRONTEND_URL}/payment-result?order=&status=&ref=&amount=&gateway=` (dummy gateway deleted; checkout can only go Zarinpal) |
 | Paid-order SMS | Templated customer (321934) + owner (551115) SMS fire only on the payment-success transition; checkout sends no SMS/email | tune `ORDER_OWNER_PHONE` + template ids in `.env`, `systemctl restart fashion-celery-worker` |
 
 Both states are approvals held by the store owner; neither is a technical unknown.
@@ -59,14 +59,15 @@ Both states are approvals held by the store owner; neither is a technical unknow
 ## 2. One-time server bootstrap (the only heavy session)
 
 ### 2.1 DNS + TLS prerequisites (owner does, ~10 min)
-1. Point an **A record** for `maviposh.com` (and `www.`) to `185.226.119.184`.
+1. Point an **A record** for `maviposh.com` (and `www.`) to `62.60.212.37`.
    DNS-only / no CDN proxying — ArvanCloud-style proxying breaks Let's Encrypt HTTP-01.
 2. Verify: `dig +short maviposh.com` from the server returns the IP **and** from an external
    resolver (`dig @8.8.8.8 +short maviposh.com`), since Let's Encrypt checks from outside.
 
 ### 2.2 Packages
 ```bash
-ssh root@185.226.119.184
+ssh root@62.60.212.37
+# Auth: use SSH keys or password manager (never commit root passwords to git).
 apt update && apt upgrade -y
 apt install -y python3-venv python3-dev build-essential libpq-dev \
                postgresql postgresql-contrib redis-server nginx git curl ufw \
@@ -170,6 +171,11 @@ chmod 640 /var/www/fashion-store/backend/.env
 chown root:www-data /var/www/fashion-store/backend/.env
 ```
 (Leave mock lines' values exactly as §0 — flip lines double as approval-day checklist.)
+
+> **Temporary pre-TLS (IP-only HTTP) mode**: `backend/config/settings.py` fails closed when `DEBUG=False` unless HTTPS flags are enabled or `ALLOW_INSECURE_PRODUCTION=True` is set. Before domain DNS and Let's Encrypt TLS are ready, temporarily set in `backend/.env`:
+> `ALLOW_INSECURE_PRODUCTION=True`, `ALLOWED_HOSTS=62.60.212.37,maviposh.com,www.maviposh.com`, `SECURE_SSL_REDIRECT=False`, `SECURE_HSTS_SECONDS=0`, `SESSION_COOKIE_SECURE=False`, `CSRF_COOKIE_SECURE=False`, `SECURE_PROXY_SSL_HEADER=0`, `CSRF_TRUSTED_ORIGINS=http://62.60.212.37`, `FRONTEND_URL=http://62.60.212.37`, `CORS_ALLOWED_ORIGINS=http://62.60.212.37`
+> and in `frontend/.env.production`: `NEXT_PUBLIC_API_URL=http://62.60.212.37`, `INTERNAL_API_URL=http://127.0.0.1:8000` (rebuild Next.js after switching back to `https://maviposh.com`).
+> Live Zarinpal payments and secure cookies require switching back to HTTPS + removing `ALLOW_INSECURE_PRODUCTION`.
 
 ### 2.8 Django migration + superuser (production cluster)
 ```bash
