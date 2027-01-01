@@ -979,8 +979,14 @@ class DiscountSectionContentSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=300, required=False, allow_blank=True)
     subtitle = serializers.CharField(max_length=500, required=False, allow_blank=True)
     cta_text = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    cta_link = serializers.CharField(max_length=500, required=False, allow_blank=True)
     background_image = serializers.URLField(required=False, allow_blank=True)
     collection_slug = serializers.SlugField(required=False, allow_null=True, default=None)
+
+    def validate_cta_link(self, value):
+        if value and not ((value.startswith("/") and not value.startswith("//")) or value.lower().startswith(("http://", "https://"))):
+            raise serializers.ValidationError("cta_link must be a site path or http(s) URL.")
+        return value
 
     def validate(self, attrs):
         if not attrs:

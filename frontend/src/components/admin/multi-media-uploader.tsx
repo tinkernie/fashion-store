@@ -245,38 +245,40 @@ export default function MultiMediaUploader({
   };
 
   return (
-    <div className="space-y-4 text-right" dir="rtl">
+    <div className="space-y-4 text-end" dir="rtl">
       {/* Label and mode toggle */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="space-y-0.5">
-          <label className="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-            <ImageIcon className="w-4 h-4 text-amber-400" />
+          <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+            <ImageIcon aria-hidden="true" className="w-4 h-4 text-amber-700" />
             {label}
           </label>
-          <p className="text-[11px] text-gray-400">
+          <p className="text-[11px] text-muted-foreground">
             اولین تصویر به عنوان عکس شاخص کالا در کاتالوگ و کارت‌ها نمایش داده می‌شود.
           </p>
         </div>
 
-        <div className="flex gap-1 bg-[#181818] p-0.5 rounded-lg border border-white/10 text-[11px]">
+        <div role="group" aria-label="روش افزودن تصویر" className="flex gap-1 bg-card p-0.5 rounded-lg border border-border text-[11px]">
           <button
             type="button"
+            aria-pressed={activeTab === "upload"}
             onClick={() => setActiveTab("upload")}
-            className={`px-2.5 py-1 rounded-md transition-all ${
+            className={`min-h-10 px-3 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               activeTab === "upload"
-                ? "bg-white text-black font-bold"
-                : "text-gray-400 hover:text-white"
+                ? "bg-primary text-primary-foreground font-bold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             آپلود مستقیم
           </button>
           <button
             type="button"
+            aria-pressed={activeTab === "url"}
             onClick={() => setActiveTab("url")}
-            className={`px-2.5 py-1 rounded-md transition-all ${
+            className={`min-h-10 px-3 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               activeTab === "url"
-                ? "bg-white text-black font-bold"
-                : "text-gray-400 hover:text-white"
+                ? "bg-primary text-primary-foreground font-bold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             افزودن لینک
@@ -301,20 +303,20 @@ export default function MultiMediaUploader({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => !isUploading && fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-3 ${
+          className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-3 ${
             isDragging
-              ? "border-amber-400 bg-amber-400/10"
-              : "border-white/15 bg-white/5 hover:border-white/30 hover:bg-white/10"
+              ? "border-amber-500 bg-amber-50"
+              : "border-border bg-muted hover:border-primary/30 hover:bg-accent"
           }`}
         >
           {isUploading ? (
             <div className="space-y-2 py-3">
-              <Loader2 className="w-8 h-8 text-amber-400 animate-spin mx-auto" />
-              <p className="text-xs text-gray-300 font-bold">
+              <Loader2 aria-hidden="true" className="w-8 h-8 text-primary animate-spin mx-auto" />
+              <p className="text-xs text-foreground font-bold">
                 در حال بارگذاری تصاویر روی سرور...
               </p>
               {uploadProgress && (
-                <div className="flex items-center justify-center gap-2 text-[11px] text-amber-400 font-mono" dir="ltr">
+                <div className="flex items-center justify-center gap-2 text-[11px] text-amber-700 font-mono" dir="ltr">
                   <span>
                     {uploadProgress.current} / {uploadProgress.total}
                   </span>
@@ -323,14 +325,14 @@ export default function MultiMediaUploader({
             </div>
           ) : (
             <>
-              <div className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-gray-400">
-                <UploadCloud className="w-6 h-6 text-amber-400" />
+              <div className="w-12 h-12 rounded-full bg-muted border border-border flex items-center justify-center text-muted-foreground">
+                <UploadCloud aria-hidden="true" className="w-6 h-6 text-amber-700" />
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-bold text-white">
+                <p className="text-xs font-bold text-foreground">
                   تصاویر را اینجا بکشید یا برای انتخاب دسته‌جمعی کلیک کنید
                 </p>
-                <p className="text-[10px] text-gray-500">
+                <p className="text-[11px] text-muted-foreground">
                   انتخاب همزمان چندین تصویر مجاز است (JPG, PNG, WEBP و HEIC آیفون تا ۲۰ مگابایت)
                 </p>
               </div>
@@ -349,16 +351,16 @@ export default function MultiMediaUploader({
               }
             }}
             placeholder="https://example.com/dress-front.jpg"
-            className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-sans"
+            className="bg-card border-border h-11 text-xs text-foreground rounded-xl font-sans"
             dir="ltr"
           />
           <Button
             type="button"
             onClick={() => handleAddUrl()}
             disabled={!urlInput.trim()}
-            className="h-11 px-4 text-xs font-bold bg-white text-black hover:bg-gray-200 rounded-xl shrink-0"
+            className="h-11 px-4 text-xs font-bold bg-primary text-primary-foreground hover:bg-primary-hover rounded-xl shrink-0"
           >
-            <Plus className="w-4 h-4 ml-1" />
+            <Plus aria-hidden="true" className="w-4 h-4 ms-1" />
             افزودن به گالری
           </Button>
         </div>
@@ -367,11 +369,11 @@ export default function MultiMediaUploader({
       {/* Image Gallery Grid */}
       {values.length > 0 && (
         <div className="space-y-2 pt-2">
-          <div className="flex items-center justify-between text-xs text-gray-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
-              گالری کالا: <strong className="text-white font-bold">{values.length}</strong> تصویر
+              گالری کالا: <strong className="text-foreground font-bold">{values.length}</strong> تصویر
             </span>
-            <span className="text-[10px] text-zinc-500">
+            <span className="text-[11px] text-muted-foreground">
               با دکمه‌های زیر هر عکس می‌توانید ترتیب و تصویر شاخص را تعیین کنید
             </span>
           </div>
@@ -383,14 +385,14 @@ export default function MultiMediaUploader({
               return (
                 <div
                   key={`${url}-${idx}`}
-                  className={`group relative rounded-xl overflow-hidden bg-[#181818] border transition-all flex flex-col ${
+                  className={`group relative rounded-xl overflow-hidden bg-card border transition-colors flex flex-col ${
                     isPrimary
-                      ? "border-amber-400 ring-2 ring-amber-400/30"
-                      : "border-white/10 hover:border-white/30"
+                      ? "border-primary ring-2 ring-primary/30"
+                      : "border-border hover:border-primary/30"
                   }`}
                 >
                   {/* Aspect Preview Container */}
-                  <div className="relative aspect-[3/4] w-full bg-black/40 overflow-hidden">
+                  <div className="relative aspect-[3/4] w-full bg-muted overflow-hidden">
                     <img
                       src={url}
                       alt={`Product image ${idx + 1}`}
@@ -399,17 +401,17 @@ export default function MultiMediaUploader({
 
                     {/* Primary Badge */}
                     {isPrimary && (
-                      <div className="absolute top-2 right-2 z-10">
-                        <span className="px-2 py-0.5 rounded-md bg-amber-400 text-black text-[10px] font-black flex items-center gap-1 shadow-lg">
-                          <Star className="w-3 h-3 fill-current" />
+                      <div className="absolute top-2 end-2 z-10">
+                        <span className="px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[11px] font-bold flex items-center gap-1">
+                          <Star aria-hidden="true" className="w-3 h-3 fill-current" />
                           عکس شاخص
                         </span>
                       </div>
                     )}
 
                     {/* Index Number Badge */}
-                    <div className="absolute top-2 left-2 z-10">
-                      <span className="px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-white text-[10px] font-mono border border-white/10">
+                    <div className="absolute top-2 start-2 z-10">
+                      <span className="px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[11px] font-mono border border-border">
                         #{idx + 1}
                       </span>
                     </div>
@@ -421,11 +423,11 @@ export default function MultiMediaUploader({
                         e.stopPropagation();
                         handleRecrop(idx);
                       }}
-                      className="absolute bottom-2 right-2 p-1.5 rounded-lg bg-black/70 hover:bg-black text-white backdrop-blur-md transition-colors opacity-90 hover:opacity-100 z-10"
+                      className="absolute bottom-2 end-2 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-black/70 hover:bg-black text-white transition-colors opacity-90 hover:opacity-100 z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       title="کراپ مجدد این تصویر"
                       aria-label={`کراپ مجدد تصویر شماره ${idx + 1}`}
                     >
-                      <Crop className="w-3.5 h-3.5" />
+                      <Crop aria-hidden="true" className="w-3.5 h-3.5" />
                     </button>
 
                     {/* Delete button (top right overlay on non-primary, or corner) */}
@@ -435,51 +437,52 @@ export default function MultiMediaUploader({
                         e.stopPropagation();
                         handleRemoveImage(idx);
                       }}
-                      className="absolute bottom-2 left-2 p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white backdrop-blur-md transition-colors opacity-90 hover:opacity-100 z-10"
+                      aria-label={`حذف تصویر شماره ${idx + 1}`}
+                      className="absolute bottom-2 start-2 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/90 hover:bg-destructive text-white transition-colors opacity-90 hover:opacity-100 z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       title="حذف این تصویر"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
                   {/* Action Bar Beneath Each Image */}
-                  <div className="p-1.5 bg-[#141414] border-t border-white/5 flex items-center justify-between gap-1 text-[10px]">
+                  <div className="p-1.5 bg-card border-t border-border flex items-center justify-between gap-1 text-[11px]">
                     {/* Make Cover Button */}
                     {!isPrimary ? (
                       <button
                         type="button"
                         onClick={() => handleSetAsPrimary(idx)}
-                        className="text-amber-400 hover:text-amber-300 font-bold transition-colors flex items-center gap-0.5 truncate"
+                        className="text-amber-700 hover:text-amber-800 font-bold transition-colors flex items-center gap-0.5 truncate"
                         title="تنظیم به عنوان تصویر اصلی"
                       >
-                        <Star className="w-3 h-3" />
+                        <Star aria-hidden="true" className="w-3 h-3" />
                         شاخص
                       </button>
                     ) : (
-                      <span className="text-amber-400 font-bold text-[10px]">کاور اصلی</span>
+                      <span className="text-amber-700 font-bold text-[11px]">کاور اصلی</span>
                     )}
 
                     {/* Order Controls (RTL grid: idx-1 is right, idx+1 is left) */}
-                    <div className="flex items-center gap-1 mr-auto" dir="rtl">
+                    <div className="flex items-center gap-1 me-auto" dir="rtl">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => handleMove(idx, "right")}
-                        className="p-1.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none rounded transition-colors cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         title="انتقال به راست (قبل)"
                         aria-label="انتقال تصویر به راست"
                       >
-                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         disabled={idx === values.length - 1}
                         onClick={() => handleMove(idx, "left")}
-                        className="p-1.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none rounded transition-colors cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         title="انتقال به چپ (بعد)"
                         aria-label="انتقال تصویر به چپ"
                       >
-                        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -491,10 +494,10 @@ export default function MultiMediaUploader({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="aspect-[3/4] rounded-xl border border-dashed border-white/20 hover:border-amber-400/50 bg-white/5 hover:bg-white/10 flex flex-col items-center justify-center gap-2 text-gray-400 hover:text-white transition-all cursor-pointer"
+              className="aspect-[3/4] rounded-xl border border-dashed border-border hover:border-amber-300 bg-muted hover:bg-accent flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
-                <Plus className="w-4 h-4 text-amber-400" />
+              <div className="w-8 h-8 rounded-full bg-muted border border-border flex items-center justify-center">
+                <Plus aria-hidden="true" className="w-4 h-4 text-amber-700" />
               </div>
               <span className="text-[11px] font-bold">افزودن تصویر</span>
             </button>

@@ -1,13 +1,12 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Tag, Layers } from "lucide-react";
+import { Layers } from "lucide-react";
 import {
   fetchCategory,
-  fetchCategoryProducts,
+  fetchCategoryProductsPage,
   buildCategoryMetadata,
   buildCategoryJsonLd,
-  getSiteBaseUrl,
 } from "@/lib/server-api";
 import CategoryProductsClient from "@/components/categories/category-products-client";
 
@@ -42,7 +41,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     notFound();
   }
 
-  const products = await fetchCategoryProducts(slug, 36);
+  const { items: products, hasMore } = await fetchCategoryProductsPage(slug, 1);
   const jsonLd = buildCategoryJsonLd(category, products);
 
   return (
@@ -60,33 +59,41 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         {/* Breadcrumbs Navigation */}
         <nav
           aria-label="مسیر راهنما"
-          className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-6"
+          className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mb-6"
         >
-          <Link href="/" className="hover:text-[#0082CA] transition-colors">
+          <Link
+            href="/"
+            className="inline-flex items-center min-h-11 rounded-lg px-1 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             صفحه اصلی
           </Link>
-          <span className="text-slate-300">/</span>
-          <Link href="/products" className="hover:text-[#0082CA] transition-colors">
+          <span aria-hidden="true" className="text-slate-500">/</span>
+          <Link
+            href="/products"
+            className="inline-flex items-center min-h-11 rounded-lg px-1 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             دسته‌بندی‌ها
           </Link>
-          <span className="text-slate-300">/</span>
-          <span className="text-[#0B192C] font-bold">{category.name}</span>
+          <span aria-hidden="true" className="text-slate-500">/</span>
+          <span aria-current="page" className="text-[#0B192C] font-bold">
+            {category.name}
+          </span>
         </nav>
 
-        {/* Category Header Hero */}
-        <div className="relative rounded-3xl overflow-hidden border border-sky-100 bg-gradient-to-br from-sky-50 via-white to-sky-100/40 p-6 md:p-10 mb-8 shadow-sm">
+        {/* Category Header */}
+        <div className="rounded-2xl border border-sky-100 bg-white p-6 md:p-8 mb-8">
           <div className="max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#0082CA] border border-sky-200 text-xs font-bold shadow-sm">
-              <Layers className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-bold">
+              <Layers aria-hidden="true" className="w-3.5 h-3.5" />
               <span>دسته‌بندی محصولات ماوی</span>
             </div>
 
-            <h1 className="text-2xl md:text-4xl font-black text-[#0B192C] tracking-tight">
+            <h1 className="text-2xl md:text-4xl font-black text-[#0B192C]">
               {category.name}
             </h1>
 
             {category.description && (
-              <p className="text-xs md:text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-slate-600 leading-relaxed">
                 {category.description}
               </p>
             )}
@@ -94,7 +101,12 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         </div>
 
         {/* Products Grid and Client Filters */}
-        <CategoryProductsClient initialProducts={products} category={category} />
+        <CategoryProductsClient
+          initialProducts={products}
+          category={category}
+          categorySlug={slug}
+          initialHasMore={hasMore}
+        />
       </main>
     </>
   );

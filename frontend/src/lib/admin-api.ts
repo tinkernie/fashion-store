@@ -158,6 +158,7 @@ export const adminApi = {
     title?: string;
     subtitle?: string;
     cta_text?: string;
+    cta_link?: string;
     background_image?: string;
     collection_slug?: string;
     enabled?: boolean;
@@ -544,7 +545,7 @@ export const adminApi = {
       const res = await api.get(`/api/admin/analytics/sales/?start_date=${start}&end_date=${end}`);
       return res.data;
     } catch {
-      return { total_revenue: 0, order_count: 0, average_order_value: 0 };
+      return { total_revenue: 0, total_orders: 0, order_count: 0, average_order_value: 0 };
     }
   },
   async getPopularProducts(limit = 5): Promise<any[]> {
@@ -565,10 +566,32 @@ export const adminApi = {
   },
 
   // Users
-  async getUsers(params?: { search?: string; is_active?: boolean }): Promise<any[]> {
-    const query = new URLSearchParams(params as any).toString();
-    const res = await api.get(`/api/admin/users/${query ? `?${query}` : ''}`);
-    return Array.isArray(res.data) ? res.data : res.data.results || [];
+  async getUsers(params?: { search?: string; is_active?: boolean }): Promise<{ items: any[]; count: number }> {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.is_active !== undefined) query.set('is_active', String(params.is_active));
+
+    // The users endpoint pages at 20 rows; walk every page so admin filters and totals see the full list.
+    const fetchPage = async (page: number) => {
+      query.set('page', String(page));
+      const res = await api.get(`/api/admin/users/?${query.toString()}`);
+      return res.data;
+    };
+
+    const first = await fetchPage(1);
+    if (Array.isArray(first)) return { items: first, count: first.length };
+
+    const items: any[] = [...(first.results || [])];
+    const total = typeof first.count === 'number' ? first.count : items.length;
+    let page = 2;
+    while (items.length < total) {
+      const next = await fetchPage(page);
+      const batch = Array.isArray(next?.results) ? next.results : [];
+      if (batch.length === 0) break;
+      items.push(...batch);
+      page += 1;
+    }
+    return { items, count: total };
   },
   async quickCreateUser(data: { phone_number: string; birth_date: string }): Promise<any> {
     const res = await api.post('/api/admin/users/quick-create/', data);
@@ -633,9 +656,25 @@ export const adminApi = {
 
   // Reviews
   async getReviews(params?: { status?: string; product_id?: string; search?: string }): Promise<ProductReview[]> {
-    const query = new URLSearchParams(params as any).toString();
-    const res = await api.get(`/api/admin/reviews/${query ? `?${query}` : ''}`);
-    return Array.isArray(res.data) ? res.data : res.data.results || [];
+    // The reviews endpoint pages at 20 rows; walk every page so admin tab counts and filters cover all reviews.
+    const buildQuery = (page: number) => {
+      const query = new URLSearchParams(params as any);
+      query.set('page', String(page));
+      return query.toString();
+    };
+    const first = (await api.get(`/api/admin/reviews/?${buildQuery(1)}`)).data;
+    if (Array.isArray(first)) return first;
+    const items: ProductReview[] = [...(first.results || [])];
+    const total = typeof first.count === 'number' ? first.count : items.length;
+    let page = 2;
+    while (items.length < total) {
+      const next = (await api.get(`/api/admin/reviews/?${buildQuery(page)}`)).data;
+      const batch = Array.isArray(next?.results) ? next.results : [];
+      if (batch.length === 0) break;
+      items.push(...batch);
+      page += 1;
+    }
+    return items;
   },
   async approveReview(id: string): Promise<ProductReview> {
     const res = await api.post(`/api/admin/reviews/${id}/approve/`);
@@ -732,9 +771,22 @@ export const adminApi = {
   },
 
   // Admin Notifications
-  async getAdminNotifications(): Promise<any[]> {
-    const res = await api.get('/api/admin/notifications/');
-    return Array.isArray(res.data) ? res.data : res.data.results || [];
+  async getAdminNotifications(): Promise<{ items: any[]; count: number }> {
+    // The admin notifications endpoint pages at 20 rows; walk every page so the admin table shows the full log.
+    const res = await api.get('/api/admin/notifications/?page=1');
+    const first = res.data;
+    if (Array.isArray(first)) return { items: first, count: first.length };
+    const items: any[] = [...(first.results || [])];
+    const total = typeof first.count === 'number' ? first.count : items.length;
+    let page = 2;
+    while (items.length < total) {
+      const next = await api.get(`/api/admin/notifications/?page=${page}`);
+      const batch = Array.isArray(next?.data?.results) ? next.data.results : [];
+      if (batch.length === 0) break;
+      items.push(...batch);
+      page += 1;
+    }
+    return { items, count: total };
   },
 
   // Collections Management

@@ -140,10 +140,33 @@ export const adminBlogApi = {
     if (params?.tag) query.set('tag', params.tag);
     if (params?.page) query.set('page', String(params.page));
 
-    const qs = query.toString();
-    const url = `/api/admin/blog/posts/${qs ? `?${qs}` : ''}`;
-    const res = await api.get(url);
-    return res.data;
+    if (params?.page) {
+      query.set('page', String(params.page));
+      const res = await api.get(`/api/admin/blog/posts/?${query.toString()}`);
+      return res.data;
+    }
+
+    // The admin list pages at 20 rows; walk every page so the table and counter show all posts.
+    const fetchPage = async (page: number) => {
+      query.set('page', String(page));
+      const res = await api.get(`/api/admin/blog/posts/?${query.toString()}`);
+      return res.data;
+    };
+
+    const first = await fetchPage(1);
+    if (Array.isArray(first)) return { count: first.length, results: first };
+
+    const results: BlogPostAdminDetail[] = [...(first.results || [])];
+    const total = typeof first.count === 'number' ? first.count : results.length;
+    let page = 2;
+    while (results.length < total) {
+      const next = await fetchPage(page);
+      const batch = Array.isArray(next?.results) ? next.results : [];
+      if (batch.length === 0) break;
+      results.push(...batch);
+      page += 1;
+    }
+    return { count: total, results };
   },
 
   async getPost(slug: string): Promise<BlogPostAdminDetail> {

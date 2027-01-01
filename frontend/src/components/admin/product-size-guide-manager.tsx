@@ -381,59 +381,59 @@ function ProductSizeGuideEditor({
 
   return (
     <DialogContent
-        className="bg-[#0f0f0f] border border-white/10 text-white w-[95vw] sm:max-w-4xl md:max-w-5xl p-5 sm:p-6 md:p-8 max-h-[90vh] overflow-y-auto"
+        className="w-[95vw] sm:max-w-4xl md:max-w-5xl p-5 md:p-8 max-h-[90vh] overflow-y-auto"
         dir="rtl"
       >
-        <DialogHeader className="border-b border-white/10 pb-4 space-y-2 text-right">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pl-8">
-            <DialogTitle className="text-lg sm:text-xl font-black flex items-center gap-2.5 text-white">
-              <Ruler className="w-5 h-5 text-sky-400 shrink-0" />
+        <DialogHeader aria-hidden="true" className="border-b border-border pb-4 space-y-2 text-end">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 ps-8">
+            <DialogTitle aria-hidden="true" className="text-lg sm:text-xl font-bold flex items-center gap-2.5 text-foreground">
+              <Ruler aria-hidden="true" className="w-5 h-5 text-primary shrink-0" />
               <span>راهنمای سایز «{productTitle}»</span>
             </DialogTitle>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-mono text-gray-300">
+              <span className="px-2.5 py-1 rounded-lg bg-muted border border-border text-[11px] font-mono text-foreground">
                 {version === 0 ? "ثبت‌نشده (v0)" : `نسخه v${version}`}
               </span>
               {formattedUpdated && (
-                <span className="text-[11px] text-gray-400">
+                <span className="text-[11px] text-muted-foreground">
                   آخرین ذخیره: {formattedUpdated}
                 </span>
               )}
               {isDirty && (
-                <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/30 text-[11px] font-bold text-amber-300">
+                <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-700">
                   تغییرات ذخیره‌نشده
                 </span>
               )}
             </div>
           </div>
 
-          <DialogDescription className="text-xs text-gray-400">
+          <DialogDescription aria-hidden="true" className="text-xs text-muted-foreground">
             ستون‌های سایز (حداکثر ۱۲) و سطرهای اندازه (حداکثر ۲۰) را تعریف کنید. جابه‌جایی یا تغییر نام، مقادیر سلول‌ها را حفظ می‌کند.
           </DialogDescription>
         </DialogHeader>
 
         {isLoading ? (
-          <div className="py-16 flex flex-col items-center justify-center gap-3 text-gray-300">
-            <Loader2 className="w-7 h-7 animate-spin text-sky-400" />
+          <div className="py-16 flex flex-col items-center justify-center gap-3 text-foreground">
+            <Loader2 aria-hidden="true" className="w-7 h-7 animate-spin text-primary" />
             <span className="text-xs font-medium">در حال بارگذاری راهنمای سایز...</span>
           </div>
         ) : loadError ? (
-          <div className="my-6 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="my-6 rounded-2xl border border-destructive/30 bg-destructive/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+              <AlertTriangle aria-hidden="true" className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="text-sm font-bold text-rose-200">خطا در دریافت راهنمای سایز</p>
-                <p className="text-xs text-rose-300/90">{loadError}</p>
+                <p className="text-sm font-bold text-destructive">خطا در دریافت راهنمای سایز</p>
+                <p className="text-xs text-destructive">{loadError}</p>
               </div>
             </div>
             <Button
               type="button"
               onClick={loadSizeGuide}
               variant="outline"
-              className="border-rose-400/40 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20 text-xs shrink-0"
+              className="border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/10 text-xs shrink-0"
             >
-              <RefreshCw className="w-3.5 h-3.5 ml-1.5" />
+              <RefreshCw aria-hidden="true" className="w-3.5 h-3.5 ms-1.5" />
               تلاش مجدد
             </Button>
           </div>
@@ -443,13 +443,13 @@ function ProductSizeGuideEditor({
             {versionConflict && (
               <div
                 role="alert"
-                className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="rounded-2xl border border-amber-200 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                  <AlertTriangle aria-hidden="true" className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-amber-200">{versionConflict.detail}</p>
-                    <p className="text-[11px] text-amber-300/90">
+                    <p className="text-xs font-bold text-amber-700">{versionConflict.detail}</p>
+                    <p className="text-[11px] text-amber-700">
                       نسخه در حال ویرایش شما: v{versionConflict.expected_version} | نسخه فعلی سرور: v
                       {versionConflict.current_version}
                     </p>
@@ -458,9 +458,9 @@ function ProductSizeGuideEditor({
                 <Button
                   type="button"
                   onClick={loadSizeGuide}
-                  className="bg-amber-400 text-black hover:bg-amber-300 font-bold text-xs shrink-0 h-9"
+                  className="bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs shrink-0 h-9"
                 >
-                  <RefreshCw className="w-3.5 h-3.5 ml-1.5" />
+                  <RefreshCw aria-hidden="true" className="w-3.5 h-3.5 ms-1.5" />
                   بارگذاری نسخه جدید از سرور
                 </Button>
               </div>
@@ -470,23 +470,23 @@ function ProductSizeGuideEditor({
             {deletionConfirm && (
               <div
                 role="alert"
-                className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 sm:p-5 space-y-3"
+                className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 sm:p-5 space-y-3"
               >
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                  <AlertTriangle aria-hidden="true" className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
                   <div className="space-y-1.5 flex-1">
-                    <p className="text-sm font-bold text-rose-200">
+                    <p className="text-sm font-bold text-destructive">
                       تأیید حذف مقادیر ثبت‌شده
                     </p>
-                    <p className="text-xs text-rose-200/90">{deletionConfirm.detail}</p>
+                    <p className="text-xs text-destructive">{deletionConfirm.detail}</p>
                     <div className="flex flex-wrap gap-2 pt-1">
                       {deletionConfirm.removed.sizes.map((item, idx) => (
                         <span
                           key={`rm-size-${idx}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-950/60 border border-rose-400/30 text-[11px] text-rose-200"
+                          className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-lg bg-destructive/10 border border-destructive/30 text-[11px] text-destructive"
                         >
                           <span>ستون سایز «{item.label}»</span>
-                          <span className="text-rose-300 font-bold">
+                          <span className="text-destructive font-bold">
                             ({item.values_count.toLocaleString("fa-IR")} مقدار)
                           </span>
                         </span>
@@ -494,10 +494,10 @@ function ProductSizeGuideEditor({
                       {deletionConfirm.removed.measurements.map((item, idx) => (
                         <span
                           key={`rm-meas-${idx}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-950/60 border border-rose-400/30 text-[11px] text-rose-200"
+                          className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-lg bg-destructive/10 border border-destructive/30 text-[11px] text-destructive"
                         >
                           <span>ردیف «{item.label}»</span>
-                          <span className="text-rose-300 font-bold">
+                          <span className="text-destructive font-bold">
                             ({item.values_count.toLocaleString("fa-IR")} مقدار)
                           </span>
                         </span>
@@ -511,7 +511,7 @@ function ProductSizeGuideEditor({
                     variant="ghost"
                     disabled={isSaving}
                     onClick={() => setDeletionConfirm(null)}
-                    className="h-9 text-xs text-gray-300 hover:text-white"
+                    className="h-9 text-xs text-foreground hover:text-foreground"
                   >
                     بازگشت به ویرایش
                   </Button>
@@ -519,12 +519,12 @@ function ProductSizeGuideEditor({
                     type="button"
                     disabled={isSaving}
                     onClick={handleConfirmDeletions}
-                    className="h-9 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs"
+                    className="h-9 bg-destructive hover:bg-destructive/90 text-white font-bold text-xs"
                   >
                     {isSaving ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin ml-1.5" />
+                      <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin ms-1.5" />
                     ) : (
-                      <Check className="w-3.5 h-3.5 ml-1.5" />
+                      <Check aria-hidden="true" className="w-3.5 h-3.5 ms-1.5" />
                     )}
                     تأیید حذف دائمی و ذخیره
                   </Button>
@@ -536,40 +536,40 @@ function ProductSizeGuideEditor({
             {validationError && !versionConflict && !deletionConfirm && (
               <div
                 role="alert"
-                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex items-center gap-2"
+                className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive flex items-center gap-2"
               >
-                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                <AlertTriangle aria-hidden="true" className="w-4 h-4 text-destructive shrink-0" />
                 <span>{validationError}</span>
               </div>
             )}
 
             {/* Toolbar: mode switch + add column/row + clear */}
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#141414] border border-white/10 rounded-2xl p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-card border border-border rounded-2xl p-3">
               <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
                   onClick={() => setViewMode("edit")}
                   variant="ghost"
-                  className={`h-9 px-3 rounded-xl text-xs font-bold gap-1.5 ${
+                  className={`h-10 px-3 rounded-xl text-xs font-bold gap-1.5 ${
                     viewMode === "edit"
-                      ? "bg-sky-500/20 text-sky-300 border border-sky-400/30"
-                      : "text-gray-300 hover:text-white hover:bg-white/5"
+                      ? "bg-primary/10 text-primary border border-primary/20"
+                      : "text-foreground hover:text-foreground hover:bg-accent"
                   }`}
                 >
-                  <PencilLine className="w-3.5 h-3.5" />
+                  <PencilLine aria-hidden="true" className="w-3.5 h-3.5" />
                   ویرایش جدول
                 </Button>
                 <Button
                   type="button"
                   onClick={() => setViewMode("preview")}
                   variant="ghost"
-                  className={`h-9 px-3 rounded-xl text-xs font-bold gap-1.5 ${
+                  className={`h-10 px-3 rounded-xl text-xs font-bold gap-1.5 ${
                     viewMode === "preview"
-                      ? "bg-sky-500/20 text-sky-300 border border-sky-400/30"
-                      : "text-gray-300 hover:text-white hover:bg-white/5"
+                      ? "bg-primary/10 text-primary border border-primary/20"
+                      : "text-foreground hover:text-foreground hover:bg-accent"
                   }`}
                 >
-                  <Eye className="w-3.5 h-3.5" />
+                  <Eye aria-hidden="true" className="w-3.5 h-3.5" />
                   پیش‌نمایش فروشگاه
                 </Button>
               </div>
@@ -580,9 +580,9 @@ function ProductSizeGuideEditor({
                   onClick={handleAddSize}
                   disabled={sizes.length >= SIZE_GUIDE_MAX_SIZES || isSaving}
                   variant="outline"
-                  className="h-9 px-3 rounded-xl border-sky-400/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 text-xs font-bold gap-1.5"
+                  className="h-10 px-3 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/10 text-xs font-bold gap-1.5"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus aria-hidden="true" className="w-3.5 h-3.5" />
                   افزودن سایز ({sizes.length}/{SIZE_GUIDE_MAX_SIZES})
                 </Button>
                 <Button
@@ -590,9 +590,9 @@ function ProductSizeGuideEditor({
                   onClick={handleAddMeasurement}
                   disabled={measurements.length >= SIZE_GUIDE_MAX_MEASUREMENTS || isSaving}
                   variant="outline"
-                  className="h-9 px-3 rounded-xl border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 text-xs font-bold gap-1.5"
+                  className="h-10 px-3 rounded-xl border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold gap-1.5"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus aria-hidden="true" className="w-3.5 h-3.5" />
                   افزودن ردیف اندازه ({measurements.length}/{SIZE_GUIDE_MAX_MEASUREMENTS})
                 </Button>
                 {(sizes.length > 0 || measurements.length > 0) && (
@@ -601,9 +601,9 @@ function ProductSizeGuideEditor({
                     onClick={handleClearGuideDraft}
                     disabled={isSaving}
                     variant="ghost"
-                    className="h-9 px-3 rounded-xl text-rose-300 hover:text-rose-200 hover:bg-rose-500/10 text-xs font-bold gap-1.5"
+                    className="h-10 px-3 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10 text-xs font-bold gap-1.5"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
                     پاک کردن کل جدول
                   </Button>
                 )}
@@ -611,10 +611,10 @@ function ProductSizeGuideEditor({
             </div>
 
             {viewMode === "preview" ? (
-              <div className="bg-white rounded-2xl p-5 border border-white/10 space-y-3">
+              <div className="bg-card rounded-2xl p-5 border border-border space-y-3">
                 {serializedDraft.sizes.length === 0 &&
                 serializedDraft.measurements.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-600" dir="rtl">
+                  <div className="py-8 text-center text-xs text-muted-foreground" dir="rtl">
                     هنوز سایز یا ردیف اندازه‌گیری برای نمایش وجود ندارد.
                   </div>
                 ) : (
@@ -622,36 +622,36 @@ function ProductSizeGuideEditor({
                 )}
               </div>
             ) : sizes.length === 0 && measurements.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/15 bg-[#141414] p-8 text-center space-y-3">
-                <Ruler className="w-8 h-8 text-sky-400 mx-auto" />
-                <p className="text-sm font-bold text-white">
+              <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center space-y-3">
+                <Ruler aria-hidden="true" className="w-8 h-8 text-primary mx-auto" />
+                <p className="text-sm font-bold text-foreground">
                   {version > 0
-                    ? "جدول پاک شده است — برای حذف کامل در سرور «ذخیره تغییرات» را بزنید."
+                    ? "جدول پاک شده است. برای حذف کامل در سرور «ذخیره تغییرات» را بزنید."
                     : "هنوز راهنمای سایزی برای این محصول ثبت نشده است."}
                 </p>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   برای شروع، یک ستون سایز (مثلاً S، M، XL یا ۳۸) و یک ردیف اندازه (مثلاً قد لباس یا دور سینه) اضافه کنید.
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 {/* Matrix table */}
-                <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#141414]">
-                  <table className="w-full border-collapse text-xs text-right">
+                <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+                  <table className="w-full border-collapse text-xs text-end">
                     <thead>
-                      <tr className="bg-[#181818] border-b border-white/10">
-                        <th className="sticky right-0 z-10 bg-[#181818] p-3 text-gray-200 font-bold border-l border-white/10 min-w-[210px]">
+                      <tr className="bg-card border-b border-border">
+                        <th className="sticky end-0 z-10 bg-card p-3 text-foreground font-bold border-s border-border min-w-[210px]">
                           عنوان اندازه‌گیری (سطر)
                         </th>
                         {sizes.length === 0 ? (
-                          <th className="p-3 text-center text-gray-400 font-normal">
+                          <th className="p-3 text-center text-muted-foreground font-normal">
                             هنوز ستون سایز اضافه نشده است
                           </th>
                         ) : (
                           sizes.map((size, sIdx) => (
                             <th
                               key={size.id}
-                              className="p-2.5 min-w-[140px] border-l border-white/5 align-top"
+                              className="p-2.5 min-w-[140px] border-s border-border align-top"
                             >
                               <div className="space-y-1.5">
                                 <Input
@@ -660,7 +660,7 @@ function ProductSizeGuideEditor({
                                   maxLength={SIZE_GUIDE_MAX_SIZE_LABEL}
                                   placeholder={`سایز ${(sIdx + 1).toLocaleString("fa-IR")}`}
                                   aria-label={`نام ستون سایز ${(sIdx + 1).toLocaleString("fa-IR")}`}
-                                  className="h-8 bg-[#0f0f0f] border-white/15 text-xs font-bold text-center text-sky-300 rounded-lg"
+                                  className="h-8 bg-background border-border text-xs font-bold text-center text-primary rounded-lg"
                                 />
                                 <div className="flex items-center justify-center gap-1">
                                   <button
@@ -669,9 +669,9 @@ function ProductSizeGuideEditor({
                                     onClick={() => handleMoveSize(sIdx, -1)}
                                     title="انتقال به راست (ستون قبل)"
                                     aria-label={`انتقال سایز ${size.label || sIdx + 1} به قبل`}
-                                    className="p-1 rounded-md text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                    className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 cursor-pointer"
                                   >
-                                    <ArrowRight className="w-3.5 h-3.5" />
+                                    <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
                                   </button>
                                   <button
                                     type="button"
@@ -679,18 +679,18 @@ function ProductSizeGuideEditor({
                                     onClick={() => handleMoveSize(sIdx, 1)}
                                     title="انتقال به چپ (ستون بعد)"
                                     aria-label={`انتقال سایز ${size.label || sIdx + 1} به بعد`}
-                                    className="p-1 rounded-md text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                    className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 cursor-pointer"
                                   >
-                                    <ArrowLeft className="w-3.5 h-3.5" />
+                                    <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleRemoveSize(size.id)}
                                     title="حذف ستون سایز"
                                     aria-label={`حذف ستون ${size.label || sIdx + 1}`}
-                                    className="p-1 rounded-md text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                                    className="p-1 rounded-md text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
                                   >
-                                    <X className="w-3.5 h-3.5" />
+                                    <X aria-hidden="true" className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
                               </div>
@@ -705,7 +705,7 @@ function ProductSizeGuideEditor({
                         <tr>
                           <td
                             colSpan={Math.max(2, sizes.length + 1)}
-                            className="p-6 text-center text-gray-400"
+                            className="p-6 text-center text-muted-foreground"
                           >
                             هنوز ردیف اندازه‌گیری اضافه نشده است. برای افزودن دکمه «افزودن ردیف اندازه» را بزنید.
                           </td>
@@ -714,9 +714,9 @@ function ProductSizeGuideEditor({
                         measurements.map((m, mIdx) => (
                           <tr
                             key={m.id}
-                            className="border-b border-white/5 last:border-b-0 hover:bg-white/[0.02]"
+                            className="border-b border-border last:border-b-0 hover:bg-accent"
                           >
-                            <td className="sticky right-0 z-10 bg-[#141414] p-2.5 border-l border-white/10 align-middle">
+                            <td className="sticky end-0 z-10 bg-card p-2.5 border-s border-border align-middle">
                               <div className="flex items-center gap-1.5">
                                 <div className="flex flex-col gap-0.5 shrink-0">
                                   <button
@@ -725,9 +725,9 @@ function ProductSizeGuideEditor({
                                     onClick={() => handleMoveMeasurement(mIdx, -1)}
                                     title="انتقال به بالا"
                                     aria-label={`انتقال ردیف ${m.label || mIdx + 1} به بالا`}
-                                    className="p-0.5 rounded text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                    className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 cursor-pointer"
                                   >
-                                    <ArrowUp className="w-3 h-3" />
+                                    <ArrowUp aria-hidden="true" className="w-3 h-3" />
                                   </button>
                                   <button
                                     type="button"
@@ -735,9 +735,9 @@ function ProductSizeGuideEditor({
                                     onClick={() => handleMoveMeasurement(mIdx, 1)}
                                     title="انتقال به پایین"
                                     aria-label={`انتقال ردیف ${m.label || mIdx + 1} به پایین`}
-                                    className="p-0.5 rounded text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                    className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 cursor-pointer"
                                   >
-                                    <ArrowDown className="w-3 h-3" />
+                                    <ArrowDown aria-hidden="true" className="w-3 h-3" />
                                   </button>
                                 </div>
 
@@ -747,7 +747,7 @@ function ProductSizeGuideEditor({
                                   maxLength={SIZE_GUIDE_MAX_MEASUREMENT_LABEL}
                                   placeholder={`مثال: قد لباس (${mIdx + 1})`}
                                   aria-label={`عنوان اندازه‌گیری ردیف ${(mIdx + 1).toLocaleString("fa-IR")}`}
-                                  className="h-8 bg-[#0f0f0f] border-white/15 text-xs text-white rounded-lg flex-1 min-w-[120px]"
+                                  className="h-8 bg-background border-border text-xs text-foreground rounded-lg flex-1 min-w-[120px]"
                                 />
 
                                 <button
@@ -755,20 +755,20 @@ function ProductSizeGuideEditor({
                                   onClick={() => handleRemoveMeasurement(m.id)}
                                   title="حذف ردیف"
                                   aria-label={`حذف ردیف ${m.label || mIdx + 1}`}
-                                  className="p-1.5 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 shrink-0 cursor-pointer"
+                                  className="p-1.5 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 cursor-pointer"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </td>
 
                             {sizes.length === 0 ? (
-                              <td className="p-3 text-center text-gray-500">—</td>
+                              <td className="p-3 text-center text-muted-foreground">ثبت نشده</td>
                             ) : (
                               sizes.map((size) => (
                                 <td
                                   key={`${m.id}-${size.id}`}
-                                  className="p-2 border-l border-white/5 align-middle"
+                                  className="p-2 border-s border-border align-middle"
                                 >
                                   <Input
                                     value={m.values[size.id] || ""}
@@ -776,9 +776,9 @@ function ProductSizeGuideEditor({
                                       handleCellChange(m.id, size.id, e.target.value)
                                     }
                                     maxLength={SIZE_GUIDE_MAX_CELL_VALUE}
-                                    placeholder="—"
+                                    placeholder="مثلاً ۳۸"
                                     aria-label={`مقدار ${m.label || "اندازه"} برای سایز ${size.label || ""}`}
-                                    className="h-8 bg-[#0f0f0f] border-white/10 focus:border-sky-400/60 text-xs text-center text-white rounded-lg"
+                                    className="h-8 bg-background border-border focus:border-ring text-xs text-center text-foreground rounded-lg"
                                   />
                                 </td>
                               ))
@@ -790,22 +790,22 @@ function ProductSizeGuideEditor({
                   </table>
                 </div>
 
-                <p className="text-[11px] text-gray-400">
+                <p className="text-[11px] text-muted-foreground">
                   مقادیر سلول‌ها متن آزاد هستند (مثلاً «۷۲ سانتی‌متر»، «72cm» یا «۱۱۰») و می‌توانید برخی سلول‌ها را خالی بگذارید. حداکثر طول هر سلول ۵۰ کاراکتر است.
                 </p>
               </div>
             )}
 
             {/* Footer actions */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
                 disabled={isSaving}
                 onClick={loadSizeGuide}
-                className="h-10 rounded-xl border-white/10 bg-white/5 text-gray-200 hover:bg-white/10 text-xs"
+                className="h-10 rounded-xl border-border bg-muted text-foreground hover:bg-accent text-xs"
               >
-                <RefreshCw className="w-3.5 h-3.5 ml-1.5" />
+                <RefreshCw aria-hidden="true" className="w-3.5 h-3.5 ms-1.5" />
                 بازخوانی از سرور
               </Button>
 
@@ -815,7 +815,7 @@ function ProductSizeGuideEditor({
                   variant="ghost"
                   disabled={isSaving}
                   onClick={onClose}
-                  className="h-10 rounded-xl text-gray-300 hover:text-white text-xs"
+                  className="h-10 rounded-xl text-foreground hover:text-foreground text-xs"
                 >
                   بستن
                 </Button>
@@ -823,10 +823,10 @@ function ProductSizeGuideEditor({
                   type="button"
                   disabled={isSaving || Boolean(versionConflict)}
                   onClick={handleSave}
-                  className="h-10 px-5 rounded-xl bg-white text-black hover:bg-gray-200 font-black text-xs min-w-[130px]"
+                  className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs min-w-[130px]"
                 >
                   {isSaving ? (
-                    <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                    <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin mx-auto" />
                   ) : (
                     "ذخیره تغییرات"
                   )}

@@ -163,33 +163,34 @@ export function DropdownRangeDatePicker({
   return (
     <div className={cn("relative inline-block w-full text-right", className)} dir="rtl">
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            disabled={disabled}
-            className={cn(
-              "w-full h-11 justify-between text-right font-normal rounded-xl border border-white/10 bg-[#141414] hover:bg-white/5 hover:border-white/20 px-3 text-xs text-white transition-all shadow-sm focus:ring-2 focus:ring-[#0082CA]/40",
-              !internalRange?.from && "text-muted-foreground"
-            )}
-          >
-            <div className="flex items-center gap-2.5 truncate">
-              <CalendarIcon className="h-4 w-4 text-[#0082CA] shrink-0" />
-              <span className="truncate">{formattedLabel}</span>
-            </div>
-            {internalRange?.from && (
-              <span
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleClear();
-                }}
-                className="p-1 rounded-md text-gray-400 hover:text-rose-400 transition-colors"
-                title="پاک کردن بازه"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
+        <div className="relative w-full">
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              disabled={disabled}
+              className={cn(
+"w-full h-11 justify-between text-right font-normal rounded-xl px-3 text-sm",
+                internalRange?.from && "pe-10",
+                !internalRange?.from && "text-muted-foreground"
+              )}
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <CalendarIcon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                <span className="truncate">{formattedLabel}</span>
               </span>
-            )}
-          </Button>
-        </PopoverTrigger>
+            </Button>
+          </PopoverTrigger>
+          {internalRange?.from && (
+            <button
+              type="button"
+              aria-label="پاک کردن بازه"
+              onClick={handleClear}
+              className="absolute end-1.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
 
         <PopoverContent
           side="top"
@@ -197,20 +198,19 @@ export function DropdownRangeDatePicker({
           sideOffset={8}
           collisionPadding={16}
           avoidCollisions={true}
-          className="w-auto p-4 z-50 bg-[#121212] border border-white/15 text-white rounded-2xl shadow-2xl backdrop-blur-xl"
+          className="w-auto p-4 z-50 rounded-2xl"
           dir="rtl"
         >
           <div className="space-y-4 w-[290px] sm:w-[320px]">
             {/* Header: Month & Year Selects with Navigation */}
-            <div className="flex items-center justify-between gap-1 pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between gap-1 pb-3 border-b border-border">
               <Button
                 variant="ghost"
-                size="icon-xs"
+                size="icon-sm"
                 onClick={handlePrevMonth}
-                className="h-8 w-8 rounded-lg text-gray-300 hover:text-white hover:bg-white/10"
-                title="ماه قبل"
+                aria-label="ماه قبل"
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
 
               <div className="flex items-center gap-2">
@@ -219,12 +219,12 @@ export function DropdownRangeDatePicker({
                   value={viewMonth.toString()}
                   onValueChange={(val) => setViewMonth(Number(val))}
                 >
-                  <SelectTrigger className="h-8 w-[110px] text-xs font-bold bg-[#1a1a1a] border-white/10 text-white rounded-lg">
+                  <SelectTrigger aria-label="ماه" className="h-9 w-[110px] text-xs font-bold rounded-lg">
                     <SelectValue placeholder="ماه" />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#1a1a1a] border-white/10 text-white rounded-xl">
+                  <SelectContent className="rounded-xl">
                     {JALALI_MONTH_NAMES.map((name, i) => (
-                      <SelectItem key={name} value={(i + 1).toString()} className="text-xs focus:bg-[#0082CA]/20">
+                      <SelectItem key={name} value={(i + 1).toString()} className="text-xs">
                         {name}
                       </SelectItem>
                     ))}
@@ -236,12 +236,12 @@ export function DropdownRangeDatePicker({
                   value={viewYear.toString()}
                   onValueChange={(val) => setViewYear(Number(val))}
                 >
-                  <SelectTrigger className="h-8 w-[95px] text-xs font-bold bg-[#1a1a1a] border-white/10 text-white rounded-lg font-mono">
+                  <SelectTrigger aria-label="سال" className="h-9 w-[95px] text-xs font-bold rounded-lg tabular-nums">
                     <SelectValue placeholder="سال" />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#1a1a1a] border-white/10 text-white rounded-xl">
+                  <SelectContent className="rounded-xl">
                     {yearOptions.map((y) => (
-                      <SelectItem key={y} value={y.toString()} className="text-xs font-mono focus:bg-[#0082CA]/20">
+                      <SelectItem key={y} value={y.toString()} className="text-xs tabular-nums">
                         {y.toLocaleString("fa-IR").replace(/٬|,/g, "")}
                       </SelectItem>
                     ))}
@@ -251,19 +251,18 @@ export function DropdownRangeDatePicker({
 
               <Button
                 variant="ghost"
-                size="icon-xs"
+                size="icon-sm"
                 onClick={handleNextMonth}
-                className="h-8 w-8 rounded-lg text-gray-300 hover:text-white hover:bg-white/10"
-                title="ماه بعد"
+                aria-label="ماه بعد"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
 
             {/* Weekdays Header: Saturday (ش) to Friday (ج) */}
-            <div className="grid grid-cols-7 gap-1 text-center font-bold text-[11px] text-gray-400">
+            <div className="grid grid-cols-7 gap-1 text-center font-bold text-[11px] text-muted-foreground">
               {JALALI_WEEK_DAYS_SHORT.map((wd, idx) => (
-                <div key={wd} className={cn("py-1", idx === 6 && "text-rose-400 font-black")}>
+                <div key={wd} className={cn("py-1", idx === 6 && "text-rose-600 font-black")}>
                   {wd}
                 </div>
               ))}
@@ -273,7 +272,7 @@ export function DropdownRangeDatePicker({
             <div className="grid grid-cols-7 gap-1">
               {/* Empty leading days */}
               {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-                <div key={`empty-${i}`} className="h-8" />
+                <div key={`empty-${i}`} className="h-10" />
               ))}
 
               {/* Days 1 to daysInMonth */}
@@ -293,15 +292,16 @@ export function DropdownRangeDatePicker({
                     key={day}
                     type="button"
                     onClick={() => handleDayClick(day)}
+                    aria-pressed={isSelected}
                     className={cn(
-                      "h-8 w-full text-xs font-medium rounded-lg transition-all flex items-center justify-center",
+                      "h-10 w-full text-xs font-medium rounded-lg transition-colors duration-150 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isSelected
-                        ? "bg-[#0082CA] text-white font-bold shadow-md shadow-[#0082CA]/30 scale-105 z-10"
+ ?"bg-primary text-primary-foreground font-bold"
                         : isInRange
-                        ? "bg-[#0082CA]/20 text-sky-200 rounded-none first:rounded-r-lg last:rounded-l-lg"
+                        ? "bg-primary/10 text-primary"
                         : isToday
-                        ? "border border-amber-400/60 text-amber-300 hover:bg-white/10"
-                        : "text-gray-200 hover:bg-white/10 hover:text-white"
+                        ? "border border-primary/40 text-primary hover:bg-muted"
+                        : "text-foreground hover:bg-muted"
                     )}
                   >
                     {day.toLocaleString("fa-IR")}
@@ -311,13 +311,13 @@ export function DropdownRangeDatePicker({
             </div>
 
             {/* Footer Actions */}
-            <div className="flex items-center justify-between pt-3 border-t border-white/10">
+            <div className="flex items-center justify-between pt-3 border-t border-border">
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 onClick={handleClear}
-                className="text-xs text-gray-400 hover:text-white hover:bg-white/5"
+                className="text-xs"
               >
                 پاک کردن
               </Button>
@@ -326,7 +326,7 @@ export function DropdownRangeDatePicker({
                 size="sm"
                 onClick={handleApply}
                 disabled={!internalRange?.from}
-                className="bg-[#0082CA] hover:bg-[#006CA8] text-white text-xs font-bold px-4 rounded-lg shadow-md shadow-[#0082CA]/20"
+                className="text-xs font-bold px-4"
               >
                 تایید و اعمال
               </Button>

@@ -79,21 +79,24 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
       >
         {/* Responsive Event Banner */}
         {bannerImg ? (
-          <div className="relative w-full rounded-2xl md:rounded-3xl overflow-hidden border border-sky-100 mb-8 md:mb-12 aspect-[2/1] sm:aspect-[16/7] md:aspect-[21/8] bg-sky-50 shadow-xl shadow-sky-950/5">
+          <div className="relative w-full rounded-2xl overflow-hidden border border-sky-100 mb-8 md:mb-12 aspect-[2/1] sm:aspect-[16/7] md:aspect-[21/8] bg-sky-50">
             <CollectionBannerImage
               src={bannerImg}
               alt={collection.name || collection.title || "کالکشن"}
+              width={1600}
+              height={700}
+              fetchPriority="high"
               className="w-full h-full object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-4 sm:p-6 md:p-10">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-[10px] sm:text-xs text-white font-bold w-max mb-2">
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B192C]/90 via-[#0B192C]/45 to-transparent flex flex-col justify-end p-4 sm:p-6 md:p-10">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] sm:text-xs text-white font-bold w-max mb-2">
                 رویداد ویژه و کالکشن
               </span>
               <h1 className="text-xl sm:text-3xl md:text-5xl font-black text-white mb-1 sm:mb-2">
                 {collection.name || collection.title}
               </h1>
               {collection.description && (
-                <p className="text-xs sm:text-sm md:text-base text-gray-200 max-w-2xl line-clamp-2 sm:line-clamp-3">
+                <p className="text-xs sm:text-sm md:text-base text-sky-100 max-w-2xl line-clamp-2 sm:line-clamp-3">
                   {collection.description}
                 </p>
               )}
@@ -105,7 +108,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
               {collection.name || collection.title}
             </h1>
             {collection.description && (
-              <p className="text-slate-500 max-w-2xl mx-auto text-sm md:text-base">
+              <p className="text-slate-600 max-w-2xl mx-auto text-sm md:text-base">
                 {collection.description}
               </p>
             )}

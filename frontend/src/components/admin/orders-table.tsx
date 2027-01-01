@@ -69,45 +69,45 @@ export function getStatusBadge(status: string) {
   switch (s) {
     case "delivered":
       return {
-        bg: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+        bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
         label: "تحویل داده شده",
         icon: CheckCircle2,
       };
     case "shipping":
     case "shipped":
       return {
-        bg: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+        bg: "bg-primary/10 text-primary border-primary/20",
         label: "تحویل به پست",
         icon: Truck,
       };
     case "packing":
     case "processing":
       return {
-        bg: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+        bg: "bg-primary/10 text-primary border-primary/20",
         label: "در حال بسته‌بندی",
         icon: Package,
       };
     case "paid":
       return {
-        bg: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
+        bg: "bg-primary/10 text-primary border-primary/20",
         label: "پرداخت شده",
         icon: CheckCircle2,
       };
     case "cancelled":
       return {
-        bg: "bg-red-500/10 text-red-400 border-red-500/20",
+        bg: "bg-destructive/10 text-destructive border-destructive/30",
         label: "لغو شده",
         icon: XCircle,
       };
     case "returned":
       return {
-        bg: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+        bg: "bg-primary/10 text-primary border-primary/20",
         label: "مرجوع شده",
         icon: RotateCcw,
       };
     default:
       return {
-        bg: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+        bg: "bg-amber-50 text-amber-700 border-amber-200",
         label: "در انتظار پرداخت",
         icon: Clock,
       };
@@ -150,19 +150,19 @@ export function OrdersTable({
         const isPos = order.channel === "pos" || String(order.order_number || "").startsWith("POS-");
 
         return (
-          <div className="space-y-0.5 font-bold text-white">
+          <div className="space-y-0.5 font-bold text-foreground">
             <div className="flex items-center gap-1.5">
               <span className="font-mono text-sm block" dir="ltr">
                 #{orderId}
               </span>
               {isPos && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                  <Store className="w-2.5 h-2.5" />
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+                  <Store className="w-2.5 h-2.5" aria-hidden="true" />
                   حضوری
                 </span>
               )}
             </div>
-            <span className="text-[10px] text-gray-400 font-sans">
+            <span className="text-[11px] text-muted-foreground font-sans">
               {formatShamsiDate(order.placed_at || order.created_at, { mode: "full", withTime: true })}
             </span>
           </div>
@@ -180,9 +180,9 @@ export function OrdersTable({
 
         return (
           <div className="space-y-0.5">
-            <span className="font-bold text-white block">{customer}</span>
+            <span className="font-bold text-foreground block">{customer}</span>
             {phone && (
-              <span className="text-[10px] text-gray-400 font-mono block" dir="ltr">
+              <span className="text-[11px] text-muted-foreground font-mono block" dir="ltr">
                 {phone}
               </span>
             )}
@@ -196,7 +196,7 @@ export function OrdersTable({
       header: "تعداد اقلام",
       cell: ({ row }) => {
         const itemCount = row.original.items_count ?? row.original.items?.length ?? 1;
-        return <span className="text-gray-300">{itemCount.toLocaleString("fa-IR")} قلم کالا</span>;
+        return <span className="tabular-nums text-foreground">{itemCount.toLocaleString("fa-IR")} قلم کالا</span>;
       },
     },
     {
@@ -204,7 +204,7 @@ export function OrdersTable({
       accessorFn: (order) => parsePrice(order.total),
       header: "مبلغ کل (تومان)",
       cell: ({ row }) => (
-        <span className="font-bold text-white text-xs md:text-sm">{formatPrice(row.original.total)}</span>
+        <span className="tabular-nums font-bold text-foreground text-xs md:text-sm">{formatPrice(row.original.total)}</span>
       ),
     },
     {
@@ -218,7 +218,7 @@ export function OrdersTable({
           <span
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${badge.bg}`}
           >
-            <Icon className="w-3.5 h-3.5" />
+            <Icon className="w-3.5 h-3.5" aria-hidden="true" />
             {badge.label}
           </span>
         );
@@ -231,28 +231,31 @@ export function OrdersTable({
       enableHiding: false,
       cell: ({ row }) => {
         const order = row.original;
+        const orderRef = order.order_number || order.id || "";
         return (
           <div className="flex items-center gap-2 justify-end">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onDownloadInvoice(order.order_number || order.id || "");
               }}
-              className="h-9 px-2.5 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-cyan-400 hover:text-cyan-300 font-bold text-xs flex items-center gap-1.5 transition-all"
+              className="h-10 px-3 rounded-xl border-border bg-muted hover:bg-accent text-primary font-bold text-xs flex items-center gap-1.5 transition-colors"
               title="دانلود فاکتور A5 (PDF)"
+              aria-label={`دانلود فاکتور سفارش ${orderRef}`}
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden xl:inline">فاکتور</span>
             </Button>
 
             <Button
+              type="button"
               onClick={() => onOpenDetails(order)}
-              className="h-9 px-3.5 rounded-xl bg-white/10 text-white hover:bg-white hover:text-black font-bold text-xs transition-all flex items-center gap-1.5"
+              className="h-10 px-3.5 rounded-xl bg-muted text-foreground hover:bg-accent hover:text-foreground font-bold text-xs transition-colors flex items-center gap-1.5"
+              aria-label={`مشاهده جزئیات سفارش ${orderRef}`}
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
               <span>جزئیات</span>
             </Button>
           </div>
@@ -275,16 +278,16 @@ export function OrdersTable({
   const visibleColumnCount = table.getVisibleLeafColumns().length;
 
   return (
-    <div className="bg-[#111111] border border-white/10 rounded-3xl overflow-hidden shadow-xl">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-[#141414]">
-        <span className="text-[11px] text-gray-400">
+ <div className="bg-card border border-border rounded-2xl overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border bg-card">
+        <span className="text-[11px] text-muted-foreground">
           {orders.length.toLocaleString("fa-IR")} سفارش در این صفحه
         </span>
         <DropdownMenu dir="rtl">
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white/5 border border-white/10 text-gray-300 hover:text-white hover:bg-white/10 text-xs font-bold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-muted border border-border text-foreground hover:bg-accent text-xs font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Columns3 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>ستون‌ها</span>
@@ -292,9 +295,9 @@ export function OrdersTable({
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="bg-[#161616] border border-white/10 text-gray-200 w-52"
+            className="bg-card border border-border text-foreground w-52"
           >
-            <DropdownMenuLabel className="text-[11px] text-gray-500">نمایش ستون‌ها</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-[11px] text-muted-foreground">نمایش ستون‌ها</DropdownMenuLabel>
             {table
               .getAllLeafColumns()
               .filter((column) => column.getCanHide())
@@ -304,7 +307,7 @@ export function OrdersTable({
                   checked={column.getIsVisible()}
                   onCheckedChange={(checked) => column.toggleVisibility(Boolean(checked))}
                   onSelect={(e) => e.preventDefault()}
-                  className="text-xs focus:bg-white/10 focus:text-white"
+                  className="text-xs focus:bg-accent focus:text-foreground"
                 >
                   {COLUMN_LABELS[column.id] || column.id}
                 </DropdownMenuCheckboxItem>
@@ -314,8 +317,8 @@ export function OrdersTable({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-right text-xs">
-          <thead className="bg-[#161616] text-gray-400 border-b border-white/10">
+        <table className="w-full text-end text-xs">
+          <thead className="bg-card text-muted-foreground border-b border-border">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -338,14 +341,14 @@ export function OrdersTable({
                       }
                       className={cn(
                         "p-4 md:p-5 font-bold whitespace-nowrap",
-                        isActions && "text-left"
+                        isActions && "text-start"
                       )}
                     >
                       {header.isPlaceholder ? null : canSort ? (
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className="inline-flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
+                          className="inline-flex items-center gap-1.5 min-h-10 cursor-pointer hover:text-foreground transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           {direction === "asc" ? (
@@ -365,26 +368,30 @@ export function OrdersTable({
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-border">
             {isLoading ? (
-              <tr>
-                <td colSpan={visibleColumnCount} className="text-center py-12 text-gray-500">
-                  در حال دریافت سفارشات...
-                </td>
-              </tr>
+              Array.from({ length: 5 }).map((_, rowIdx) => (
+                <tr key={`skeleton-${rowIdx}`} aria-hidden="true">
+                  {Array.from({ length: visibleColumnCount }).map((__, cellIdx) => (
+                    <td key={`skeleton-${rowIdx}-${cellIdx}`} className="p-4 md:p-5">
+                      <div className={cn("h-4 rounded-lg bg-muted", cellIdx === 0 ? "w-28" : "w-20")} />
+                    </td>
+                  ))}
+                </tr>
+              ))
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={visibleColumnCount} className="text-center py-12 text-gray-500">
+                <td colSpan={visibleColumnCount} className="text-center py-12 text-muted-foreground">
                   هیچ سفارشی در این وضعیت یافت نشد.
                 </td>
               </tr>
             ) : (
               rows.map((row) => (
-                <tr key={row.id} className="hover:bg-white/5 transition-colors">
+                <tr key={row.id} className="hover:bg-accent/60 transition-colors">
                   {row.getVisibleCells().map((cell) => (
                     <td
                       key={cell.id}
-                      className={cn("p-4 md:p-5", cell.column.id === "actions" && "text-left")}
+                      className={cn("p-4 md:p-5", cell.column.id === "actions" && "text-start")}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>

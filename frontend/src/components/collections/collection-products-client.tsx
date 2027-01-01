@@ -9,10 +9,9 @@ import {
   Tag,
   CheckCircle2,
   ShoppingBag,
-  Sparkles,
   RotateCcw,
 } from "lucide-react";
-import { formatPrice, getDiscountInfo } from "@/lib/price-utils";
+import { formatPrice, getDiscountInfo, toPersianDigits } from "@/lib/price-utils";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -53,6 +52,13 @@ const SORT_LABELS: Record<SortOption, string> = {
   price_desc: "گران‌ترین",
 };
 
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+const CHIP_BASE = `inline-flex items-center gap-1.5 min-h-11 px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer ${FOCUS_RING}`;
+const CHIP_ACTIVE = "bg-primary text-white";
+const CHIP_IDLE = "bg-sky-50 text-slate-700 hover:bg-sky-100 hover:text-primary";
+
 export default function CollectionProductsClient({
   initialProducts,
   collectionName,
@@ -63,7 +69,6 @@ export default function CollectionProductsClient({
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
-  // Extract available categories if present in items
   const availableCategories = useMemo(() => {
     const cats = new Set<string>();
     initialProducts.forEach((p) => {
@@ -76,11 +81,9 @@ export default function CollectionProductsClient({
     return Array.from(cats);
   }, [initialProducts]);
 
-  // Compute filtered & sorted products
   const filteredProducts = useMemo(() => {
     let result = [...initialProducts];
 
-    // Search query filter (Persian-friendly)
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       result = result.filter((p) => {
@@ -89,15 +92,10 @@ export default function CollectionProductsClient({
       });
     }
 
-    // Discount filter
     if (onlyDiscounted) {
-      result = result.filter((p) => {
-        const disc = getDiscountInfo(p);
-        return disc.hasDiscount;
-      });
+      result = result.filter((p) => getDiscountInfo(p).hasDiscount);
     }
 
-    // In-stock filter
     if (onlyInStock) {
       result = result.filter((p) => {
         if (typeof p.is_in_stock === "boolean") return p.is_in_stock;
@@ -106,18 +104,13 @@ export default function CollectionProductsClient({
       });
     }
 
-    // Category filter
     if (selectedCategory !== "all") {
       result = result.filter((p) => {
-        const catName =
-          typeof p.category === "string"
-            ? p.category
-            : p.category?.name;
+        const catName = typeof p.category === "string" ? p.category : p.category?.name;
         return catName === selectedCategory;
       });
     }
 
-    // Sort order
     result.sort((a, b) => {
       const priceA = Number(a.price) || 0;
       const priceB = Number(b.price) || 0;
@@ -158,14 +151,17 @@ export default function CollectionProductsClient({
 
   if (initialProducts.length === 0) {
     return (
-      <div className="text-center text-slate-500 py-16 bg-white rounded-3xl border border-sky-100 p-8 shadow-sm">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-sky-50 text-[#0082CA] flex items-center justify-center mb-4">
-          <ShoppingBag className="w-6 h-6" />
+      <div className="text-center bg-white rounded-2xl border border-sky-100 p-8 sm:p-12">
+        <div
+          aria-hidden="true"
+          className="w-12 h-12 mx-auto rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4"
+        >
+          <ShoppingBag className="w-5 h-5" />
         </div>
         <p className="font-bold text-base text-[#0B192C] mb-1">
           محصولی در این کالکشن قرار ندارد.
         </p>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-600">
           به زودی جدیدترین آیتم‌های کالکشن «{collectionName}» اضافه خواهند شد.
         </p>
       </div>
@@ -174,60 +170,66 @@ export default function CollectionProductsClient({
 
   return (
     <div className="space-y-6">
-      {/* Control Toolbar */}
-      <div className="bg-white border border-sky-100 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
-        {/* Row 1: Search Input & Sort Dropdown */}
+      <div className="bg-white border border-sky-100 rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          {/* Live Search Input */}
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search
+              aria-hidden="true"
+              className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="جستجو در بین محصولات این کالکشن..."
-              className="w-full h-11 pr-10 pl-10 rounded-xl bg-slate-50/70 border border-slate-200/80 focus:border-[#0082CA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0082CA]/20 text-xs sm:text-sm text-slate-800 placeholder-slate-400 transition-all font-medium"
+              aria-label="جستجو در محصولات کالکشن"
+              className={`w-full h-11 ps-10 pe-12 rounded-xl bg-sky-50/60 border border-sky-100 text-xs sm:text-sm text-slate-800 placeholder:text-slate-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-colors`}
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute left-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-md transition-colors"
-                title="پاک کردن جستجو"
+                aria-label="پاک کردن جستجو"
+                className={`absolute end-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:text-primary transition-colors cursor-pointer ${FOCUS_RING}`}
               >
-                <X className="w-4 h-4" />
+                <X aria-hidden="true" className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          {/* Sort Menu */}
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs text-slate-400 hidden sm:inline-block">مرتب‌سازی:</span>
+            <span id="collection-sort-label" className="text-xs text-slate-600 hidden sm:inline-block">
+              مرتب‌سازی:
+            </span>
             <DropdownMenu dir="rtl">
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="outline"
-                  className="h-11 px-4 rounded-xl border-sky-200/80 bg-white hover:bg-sky-50 text-slate-700 font-bold text-xs flex items-center gap-2 cursor-pointer shadow-sm w-full sm:w-auto justify-between"
+                  aria-labelledby="collection-sort-label"
+                  className={`h-11 px-4 rounded-xl border-sky-200 bg-white hover:bg-sky-50 text-slate-700 font-bold text-xs flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-between ${FOCUS_RING}`}
                 >
                   <span className="flex items-center gap-2">
-                    <ArrowUpDown className="w-3.5 h-3.5 text-[#0082CA]" />
+                    <ArrowUpDown aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
                     <span>{SORT_LABELS[sortBy]}</span>
                   </span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-white border-sky-100 text-slate-800 rounded-xl shadow-xl z-50 min-w-[160px]">
+              <DropdownMenuContent className="bg-popover text-foreground border border-border rounded-xl z-50 min-w-[160px] p-1.5">
                 {(Object.keys(SORT_LABELS) as SortOption[]).map((key) => (
                   <DropdownMenuItem
                     key={key}
                     onClick={() => setSortBy(key)}
-                    className={`text-xs cursor-pointer py-2.5 px-3.5 rounded-lg flex items-center justify-between ${
+                    className={`min-h-11 cursor-pointer px-3 rounded-xl flex items-center justify-between text-xs ${
                       sortBy === key
-                        ? "bg-sky-50 font-bold text-[#0082CA]"
-                        : "hover:bg-slate-50 text-slate-600"
+                        ? "bg-primary/10 font-bold text-primary"
+                        : "text-slate-700 focus:bg-accent focus:text-primary"
                     }`}
                   >
                     <span>{SORT_LABELS[key]}</span>
-                    {sortBy === key && <span className="w-1.5 h-1.5 rounded-full bg-[#0082CA]" />}
+                    <span
+                      aria-hidden="true"
+                      className={`w-1.5 h-1.5 rounded-full bg-primary ${sortBy === key ? "" : "invisible"}`}
+                    />
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -235,86 +237,73 @@ export default function CollectionProductsClient({
           </div>
         </div>
 
-        {/* Row 2: Filter Chips & Count Summary */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-sky-100/70">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-sky-100">
           <div className="flex items-center gap-2 flex-wrap">
-            {/* All items chip */}
             <button
               type="button"
+              aria-pressed={!onlyDiscounted && !onlyInStock && selectedCategory === "all"}
               onClick={() => {
                 setOnlyDiscounted(false);
                 setOnlyInStock(false);
                 setSelectedCategory("all");
               }}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                !onlyDiscounted && !onlyInStock && selectedCategory === "all"
-                  ? "bg-[#0082CA] text-white shadow-md shadow-[#0082CA]/25"
-                  : "bg-slate-100/80 text-slate-600 hover:bg-sky-50 hover:text-[#0082CA]"
-              }`}
+              className={`${CHIP_BASE} ${!onlyDiscounted && !onlyInStock && selectedCategory === "all" ? CHIP_ACTIVE : CHIP_IDLE}`}
             >
               همه کالاها
             </button>
 
-            {/* Discounts only chip */}
             <button
               type="button"
+              aria-pressed={onlyDiscounted}
               onClick={() => setOnlyDiscounted(!onlyDiscounted)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                onlyDiscounted
-                  ? "bg-rose-500 text-white shadow-md shadow-rose-500/25"
-                  : "bg-slate-100/80 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
-              }`}
+              className={`${CHIP_BASE} ${onlyDiscounted ? CHIP_ACTIVE : CHIP_IDLE}`}
             >
-              <Tag className="w-3.5 h-3.5" />
+              <Tag aria-hidden="true" className="w-3.5 h-3.5" />
               <span>تخفیف‌دارها</span>
             </button>
 
-            {/* In-stock only chip */}
             <button
               type="button"
+              aria-pressed={onlyInStock}
               onClick={() => setOnlyInStock(!onlyInStock)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                onlyInStock
-                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
-                  : "bg-slate-100/80 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
-              }`}
+              className={`${CHIP_BASE} ${onlyInStock ? CHIP_ACTIVE : CHIP_IDLE}`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5" />
+              <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5" />
               <span>فقط کالاهای موجود</span>
             </button>
 
-            {/* Dynamic category chips (if available) */}
             {availableCategories.map((cat) => (
               <button
                 key={cat}
                 type="button"
+                aria-pressed={selectedCategory === cat}
                 onClick={() => setSelectedCategory(selectedCategory === cat ? "all" : cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  selectedCategory === cat
-                    ? "bg-[#0082CA] text-white shadow-md shadow-[#0082CA]/25"
-                    : "bg-slate-100/80 text-slate-600 hover:bg-sky-50 hover:text-[#0082CA]"
-                }`}
+                className={`${CHIP_BASE} ${selectedCategory === cat ? CHIP_ACTIVE : CHIP_IDLE}`}
               >
                 {cat}
               </button>
             ))}
           </div>
 
-          {/* Result Count and Clear Filters */}
-          <div className="flex items-center gap-3 mr-auto sm:mr-0">
-            <span className="text-xs text-slate-500 font-medium">
-              نمایش <span className="font-bold text-[#0082CA]">{filteredProducts.length.toLocaleString("fa-IR")}</span> کالا از مجموع{" "}
-              <span className="font-bold text-slate-700">{initialProducts.length.toLocaleString("fa-IR")}</span>
+          <div className="flex items-center gap-3 ms-auto sm:ms-0">
+            <span className="text-xs text-slate-600 font-medium" aria-live="polite">
+              نمایش{" "}
+              <span className="font-bold text-primary">
+                {toPersianDigits(filteredProducts.length)}
+              </span>{" "}
+              کالا از مجموع{" "}
+              <span className="font-bold text-slate-700">
+                {toPersianDigits(initialProducts.length)}
+              </span>
             </span>
 
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="flex items-center gap-1 text-[11px] font-bold text-rose-500 hover:text-rose-600 transition-colors cursor-pointer"
-                title="پاک کردن تمام فیلترها"
+                className={`inline-flex items-center gap-1 min-h-11 px-2 rounded-xl text-[11px] font-bold text-rose-600 hover:text-rose-700 transition-colors cursor-pointer ${FOCUS_RING}`}
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw aria-hidden="true" className="w-3 h-3" />
                 <span>حذف فیلترها</span>
               </button>
             )}
@@ -322,24 +311,26 @@ export default function CollectionProductsClient({
         </div>
       </div>
 
-      {/* Products Grid or Empty Match State */}
       {filteredProducts.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-sky-100 p-12 text-center space-y-4 shadow-sm">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-sky-50 text-[#0082CA] flex items-center justify-center">
-            <Search className="w-6 h-6" />
+        <div className="bg-white rounded-2xl border border-sky-100 p-10 sm:p-12 text-center space-y-4">
+          <div
+            aria-hidden="true"
+            className="w-12 h-12 mx-auto rounded-xl bg-primary/10 text-primary flex items-center justify-center"
+          >
+            <Search className="w-5 h-5" />
           </div>
           <h2 className="text-base font-black text-[#0B192C]">
             محصولی مطابق با فیلترها یا جستجوی شما یافت نشد
           </h2>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-            لطفاً عبارت دیگری را جستجو کنید یا فیلترهای فعال را بازنشانی نمایید.
+          <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
+            عبارت دیگری را جستجو کنید یا فیلترهای فعال را بازنشانی کنید.
           </p>
           <Button
             type="button"
             onClick={clearAllFilters}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0082CA] hover:bg-[#0072B3] text-white text-xs font-bold transition-all shadow-md shadow-[#0082CA]/25 cursor-pointer"
+            className={`inline-flex items-center gap-2 min-h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer ${FOCUS_RING}`}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
             <span>حذف تمام فیلترها و نمایش همه</span>
           </Button>
         </div>
@@ -366,36 +357,34 @@ export default function CollectionProductsClient({
                 key={product.id || product.slug}
                 href={`/products/${product.slug || product.id}`}
                 prefetch={false}
-                className="group flex flex-col bg-white rounded-2xl border border-sky-100 hover:border-sky-300 shadow-sm hover:shadow-xl hover:shadow-sky-950/5 transition-all overflow-hidden"
+                className={`group flex flex-col bg-white rounded-2xl border border-sky-100 hover:border-primary/50 transition-colors duration-200 overflow-hidden ${FOCUS_RING}`}
               >
                 <div className="relative aspect-[3/4] bg-sky-50/50 overflow-hidden">
                   <img
                     src={imgUrl}
-                    alt={product.title || product.name || "محصول"}
+                    alt=""
                     loading="lazy"
                     decoding="async"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = "/placeholder.webp";
                     }}
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                   />
                   {disc.hasDiscount && (
-                    <div className="absolute top-2.5 right-2.5 z-20">
-                      <span className="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black shadow-md">
-                        ٪{disc.discountPercent} تخفیف
-                      </span>
-                    </div>
+                    <span className="absolute top-2.5 start-2.5 z-10 px-2.5 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold">
+                      {toPersianDigits(disc.discountPercent)}٪ تخفیف
+                    </span>
                   )}
                 </div>
 
                 <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between space-y-2">
                   <div className="space-y-1">
                     {productCategory && (
-                      <span className="inline-block px-2 py-0.5 rounded-md bg-sky-50 text-[#0072B3] text-[10px] font-bold">
+                      <span className="inline-block px-2 py-0.5 rounded-md bg-sky-50 text-primary text-[11px] font-semibold">
                         {productCategory}
                       </span>
                     )}
-                    <h3 className="text-xs sm:text-sm font-bold text-[#0B192C] group-hover:text-[#0082CA] transition-colors line-clamp-2">
+                    <h3 className="text-xs sm:text-sm font-bold text-[#0B192C] group-hover:text-primary transition-colors line-clamp-2">
                       {product.name || product.title}
                     </h3>
                   </div>
@@ -403,15 +392,15 @@ export default function CollectionProductsClient({
                   <div className="flex flex-col pt-1">
                     {disc.hasDiscount ? (
                       <>
-                        <span className="text-[11px] text-slate-400 line-through">
+                        <span className="text-[11px] text-slate-500 line-through text-start">
                           {formatPrice(product.price)}
                         </span>
-                        <span className="text-xs sm:text-sm font-black text-[#0082CA]">
+                        <span className="text-xs sm:text-sm font-black text-primary text-start">
                           {formatPrice(disc.discountPrice)}
                         </span>
                       </>
                     ) : (
-                      <span className="text-xs sm:text-sm font-black text-[#0B192C]">
+                      <span className="text-xs sm:text-sm font-black text-[#0B192C] text-start">
                         {formatPrice(product.price)}
                       </span>
                     )}

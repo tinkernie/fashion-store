@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/store/cart";
@@ -24,7 +24,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
-  Sparkles,
+  Shirt,
   Sliders,
   FileText,
   Bell,
@@ -41,7 +41,7 @@ import { useIsSuperuser } from "@/lib/use-superuser";
 import { useAuthModal } from "@/store/auth-modal";
 import { HoneycombLoader } from "@/components/ui/honeycomb-loader";
 import { getColorBackground } from "@/lib/color-utils";
-import { formatPrice, formatPriceNumber, parsePrice, getDiscountInfo } from "@/lib/price-utils";
+import { formatPrice, formatPriceNumber, parsePrice, getDiscountInfo, toPersianDigits } from "@/lib/price-utils";
 import ProductGallery from "@/components/products/product-gallery";
 import RelatedProductsSlider, { RelatedProductItem } from "@/components/products/related-products-slider";
 import SizeGuideModal from "@/components/products/size-guide-modal";
@@ -307,6 +307,8 @@ export default function ProductDetailClient({
   const [userStockAlerts, setUserStockAlerts] = useState<StockAlert[]>([]);
   const [isTogglingAlert, setIsTogglingAlert] = useState(false);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const sizeGuide = useMemo(
     () => normalizePublicSizeGuide(product?.size_guide),
@@ -463,7 +465,7 @@ export default function ProductDetailClient({
       });
     });
 
-    if (candidates.length === 0) return candidatePool[0];
+    if (candidates.length === 0) return null;
 
     // Sort candidates by specificity: highest number of defined matching options first
     candidates.sort((a, b) => {
@@ -474,6 +476,27 @@ export default function ProductDetailClient({
 
     return candidates[0];
   }, [variants, selectedOptions]);
+
+  // A value is selectable only when some real variant carries it alongside the other selected values.
+  const isOptionValueAvailable = (optionName: string, value: string) => {
+    if (!variants || variants.length === 0) return true;
+    const realVariants = variants.filter((v) => !v.is_placeholder && !v.sku?.endsWith("-DEFAULT"));
+    const pool = realVariants.length > 0 ? realVariants : variants;
+    return pool.some((v) => {
+      const vOpts = getNormalizedOptions(v.options);
+      if (vOpts.length === 0) return true;
+      const hasValue = vOpts.some(
+        (o) => o.option_name === optionName && o.value.toLowerCase() === value.toLowerCase()
+      );
+      if (!hasValue) return false;
+      return vOpts.every(
+        (o) =>
+          o.option_name === optionName ||
+          !selectedOptions[o.option_name] ||
+          selectedOptions[o.option_name].toLowerCase() === o.value.toLowerCase()
+      );
+    });
+  };
 
   // Calculate actual rating average and count
   const ratingStats = useMemo(() => {
@@ -537,7 +560,7 @@ export default function ProductDetailClient({
         <div className="text-center space-y-4">
           <h1 className="text-3xl font-black text-[#0B192C]">محصول مورد نظر یافت نشد</h1>
           <p className="text-xs text-slate-500">ممکن است این کالا حذف یا ناموجود شده باشد.</p>
-          <Button asChild className="h-11 px-6 rounded-xl bg-[#0082CA] text-white font-bold text-xs hover:bg-[#006CA8] shadow-md shadow-[#0082CA]/25">
+          <Button asChild className="min-h-11 px-6 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
             <Link href="/products">بازگشت به کاتالوگ فروشگاه</Link>
           </Button>
         </div>
@@ -594,6 +617,11 @@ export default function ProductDetailClient({
   };
 
   const handleAddToCart = async () => {
+    if (variants.length > 0 && !matchedVariant) {
+      toast.error("این ترکیب از گزینه‌ها در حال حاضر موجود نیست.");
+      return;
+    }
+
     if (isOutOfStock) {
       toast.error("این محصول در حال حاضر در انبار موجود نمی‌باشد.");
       return;
@@ -618,6 +646,7 @@ export default function ProductDetailClient({
       product?.weight ||
       500;
 
+    setIsAdding(true);
     try {
       await addToCart({
         id: product.id,
@@ -638,6 +667,8 @@ export default function ProductDetailClient({
       });
     } catch (error) {
       toast.error(getApiErrorMessage(error, "افزودن به سبد خرید با خطا مواجه شد."));
+    } finally {
+      setIsAdding(false);
     }
   };
 
@@ -732,31 +763,31 @@ export default function ProductDetailClient({
       {/* Breadcrumbs & Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
         {product?.breadcrumbs && product.breadcrumbs.length > 0 ? (
-          <nav aria-label="مسیر راهنما" className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <nav aria-label="مسیر راهنما" className="flex flex-wrap items-center gap-1 text-xs text-slate-600">
             {product.breadcrumbs.map((bc: { name: string; url: string }, idx: number) => {
               const localUrl = bc.url ? bc.url.replace(/^https?:\/\/[^\/]+/, "") : "/";
               return (
-                <span key={bc.url || idx} className="flex items-center gap-2">
+                <span key={bc.url || idx} className="flex items-center gap-1">
                   <Link
                     href={localUrl || "/"}
-                    className="hover:text-[#0082CA] transition-colors"
+                    className="inline-flex items-center min-h-11 rounded-lg px-1 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     {bc.name}
                   </Link>
-                  <span className="text-slate-300">/</span>
+                  <span aria-hidden="true" className="text-slate-500">/</span>
                 </span>
               );
             })}
-            <span className="text-[#0B192C] font-bold truncate max-w-[200px] md:max-w-xs">
+            <span aria-current="page" className="text-[#0B192C] font-bold truncate max-w-[200px] md:max-w-xs px-1">
               {product.title || product.name}
             </span>
           </nav>
         ) : (
           <Link
             href="/products"
-            className="inline-flex items-center gap-2 text-xs md:text-sm text-slate-500 hover:text-[#0082CA] transition-colors"
+            className="inline-flex items-center gap-2 min-h-11 px-1 rounded-lg text-xs md:text-sm text-slate-600 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight aria-hidden="true" className="w-4 h-4" />
             بازگشت به کاتالوگ لباس‌ها
           </Link>
         )}
@@ -764,9 +795,9 @@ export default function ProductDetailClient({
         <div className="flex items-center gap-3">
           <Link
             href="/products"
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0082CA] transition-colors"
+            className="hidden sm:inline-flex items-center gap-1.5 min-h-11 px-1 rounded-lg text-xs text-slate-600 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
             مشاهده همه محصولات
           </Link>
 
@@ -774,9 +805,9 @@ export default function ProductDetailClient({
             <Link
               href={`/admin/products?edit=${product.id}`}
               aria-label="ویرایش این محصول در پنل مدیریت"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0082CA] focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-1.5 min-h-11 px-4 rounded-xl border border-sky-200 bg-white text-slate-700 hover:bg-sky-50 hover:text-primary text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <Pencil className="w-3.5 h-3.5" />
+              <Pencil aria-hidden="true" className="w-3.5 h-3.5" />
               ویرایش محصول
             </Link>
           )}
@@ -785,7 +816,11 @@ export default function ProductDetailClient({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-16 mb-12 sm:mb-16">
         {/* Product Image Gallery Slideshow */}
-        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.23, 1, 0.32, 1] }}
+        >
           <ProductGallery
             product={product}
             discountInfo={discInfo}
@@ -794,11 +829,16 @@ export default function ProductDetailClient({
         </motion.div>
 
         {/* Product Info & Options */}
-        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="flex flex-col justify-center space-y-4 sm:space-y-6">
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.23, 1, 0.32, 1] }}
+          className="flex flex-col justify-center space-y-4 sm:space-y-6"
+        >
           {/* Header Badges & Rating */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <span className="bg-sky-50 text-[#0082CA] border border-sky-200 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider">
-              {product.category || product.category_name || "پوشاک لوکس"}
+            <span className="bg-sky-50 text-primary border border-sky-200 px-3 py-1 rounded-full text-[11px] font-bold">
+              {product.category || product.category_name || "پوشاک ماوی"}
             </span>
 
             {/* Instagram / In-Store Sequential Code Badge */}
@@ -806,8 +846,8 @@ export default function ProductDetailClient({
               <span
                 className="bg-slate-100 text-slate-700 border border-slate-200/90 px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5"
               >
-                <span className="text-slate-400 font-normal">کد کالا:</span>
-                <span className="font-black text-[#0082CA] font-mono" dir="ltr">
+                <span className="text-slate-600 font-normal">کد کالا:</span>
+                <span className="font-black text-primary font-mono" dir="ltr">
                   {product.insta_id}
                 </span>
               </span>
@@ -818,36 +858,36 @@ export default function ProductDetailClient({
                 type="button"
                 onClick={() => {
                   const el = document.getElementById("reviews-section");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
+                  if (el) el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
                 }}
-                className="flex items-center gap-1.5 text-amber-500 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full text-xs font-bold transition-colors hover:bg-amber-100 cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-11 px-3 text-amber-800 bg-amber-50 border border-amber-200 rounded-full text-xs font-bold transition-colors hover:bg-amber-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 title={`${ratingStats.count.toLocaleString("fa-IR")} دیدگاه خریداران`}
               >
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span className="text-amber-600 font-bold">
+                <Star aria-hidden="true" className="w-3.5 h-3.5 fill-current text-amber-500" />
+                <span className="text-amber-800 font-bold">
                   {ratingStats.average.toLocaleString("fa-IR", {
                     minimumFractionDigits: 1,
                     maximumFractionDigits: 1,
                   })}
                 </span>
-                <span className="text-[10px] text-slate-500 font-normal">
+                <span className="text-[11px] text-slate-500 font-normal">
                   ({ratingStats.count.toLocaleString("fa-IR")})
                 </span>
               </button>
             )}
             {isOutOfStock ? (
-              <span className="bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" />
+              <span className="bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                <AlertTriangle aria-hidden="true" className="w-3.5 h-3.5" />
                 ناموجود در انبار
               </span>
             ) : isPreOrder ? (
-              <span className="bg-purple-50 text-purple-600 border border-purple-200 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <Clock className="w-3 h-3" />
+              <span className="bg-sky-50 text-primary border border-sky-200 text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                <Clock aria-hidden="true" className="w-3.5 h-3.5" />
                 پیش‌سفارش
               </span>
             ) : (
-              <span className="bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3" />
+              <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5" />
                 موجود در انبار
               </span>
             )}
@@ -862,17 +902,17 @@ export default function ProductDetailClient({
           {discInfo.hasDiscount ? (
             <div className="space-y-2">
               <div className="flex items-baseline gap-2.5 sm:gap-3 flex-wrap">
-                <span className="text-sm sm:text-base md:text-lg text-slate-400 line-through decoration-rose-400/50 font-medium">
+                <span className="text-sm sm:text-base md:text-lg text-slate-500 line-through font-medium">
                   {formatPriceNumber(currentPrice)}
                 </span>
-                <span className="text-xl sm:text-2xl md:text-4xl font-black text-[#0082CA]">
+                <span className="text-xl sm:text-2xl md:text-4xl font-black text-primary">
                   {formatPriceNumber(discInfo.discountPrice)}
                 </span>
-                <span className="text-xs text-[#0082CA] font-bold">تومان</span>
+                <span className="text-xs text-primary font-bold">تومان</span>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-3 py-1 rounded-full bg-sky-50 text-[#0082CA] border border-sky-200 text-xs font-bold shadow-sm">
-                  سود شما از این خرید: {formatPriceNumber(discInfo.savings)} تومان ({discInfo.discountPercent}٪ تخفیف)
+                <span className="px-3 py-1 rounded-full bg-sky-50 text-primary border border-sky-200 text-[11px] sm:text-xs font-bold">
+                  سود شما از این خرید: {formatPriceNumber(discInfo.savings)} تومان ({toPersianDigits(discInfo.discountPercent)}٪ تخفیف)
                 </span>
                 {discInfo.remainingTime && (
                   <span className="text-xs text-slate-500">
@@ -891,11 +931,13 @@ export default function ProductDetailClient({
           )}
 
           {/* Description */}
-          <p className="text-xs md:text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words">
-            {(product.description
-              ? product.description.replace(/\\n/g, "\n").trim()
-              : "طراحی اختصاصی با برترین متریال‌های ارگانیک و دوخت سفارشی پریمیوم، مناسب برای استایل‌های روزمره، رسمی و ترند روز.")}
-          </p>
+          {product.description?.replace(/\\n/g, "\n").trim() ? (
+            <p className="text-xs md:text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words">
+              {product.description.replace(/\\n/g, "\n").trim()}
+            </p>
+          ) : (
+            <p className="text-xs md:text-sm text-slate-500 leading-relaxed">توضیحاتی ثبت نشده است.</p>
+          )}
 
           {/* Dynamic Product Options (Colors, Sizes, etc.) */}
           {(() => {
@@ -906,9 +948,9 @@ export default function ProductDetailClient({
               <button
                 type="button"
                 onClick={() => setIsSizeGuideOpen(true)}
-                className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-xl border border-sky-200 bg-sky-50 text-[#006CA8] hover:bg-sky-100 hover:border-sky-300 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-xl border border-sky-200 bg-sky-50 text-primary hover:bg-sky-100 hover:border-sky-300 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                <Ruler className="w-3.5 h-3.5 shrink-0" />
+                <Ruler aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
                 <span>راهنمای سایز</span>
               </button>
             ) : null;
@@ -928,7 +970,7 @@ export default function ProductDetailClient({
                         <div key={opt.id || opt.name} className="space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-bold text-[#0B192C] flex items-center gap-1.5">
-                              <Tag className="w-3.5 h-3.5 text-[#0082CA]" />
+                              <Tag aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
                               {opt.name}:
                               <span className="text-slate-600 font-normal">
                                 {currentSelectedVal || "انتخاب نشده"}
@@ -942,6 +984,7 @@ export default function ProductDetailClient({
                             {opt.values?.map((valItem) => {
                               const val = valItem.value;
                               const isSelected = currentSelectedVal === val;
+                              const available = isOptionValueAvailable(opt.name, val);
                               const colorBg =
                                 colorHexByName.get(val) || (isColorOption ? getColorBackground(val) : null);
 
@@ -949,17 +992,22 @@ export default function ProductDetailClient({
                                 return (
                                   <button
                                     key={valItem.id || val}
+                                    type="button"
                                     onClick={() => handleOptionChange(opt.name, val)}
-                                    title={val}
-                                    className={`relative w-11 h-11 rounded-full border transition-all flex items-center justify-center cursor-pointer active:scale-95 ${
+                                    disabled={!available}
+                                    aria-pressed={isSelected}
+                                    aria-label={`${opt.name}: ${val}`}
+                                    title={available ? val : `${val} در این ترکیب موجود نیست`}
+                                    className={`relative w-11 h-11 rounded-full border-2 transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${
                                       isSelected
-                                        ? "border-[#0082CA] ring-2 ring-[#0082CA]/40 scale-105 shadow-md"
+                                        ? "border-primary ring-2 ring-primary/40"
                                         : "border-slate-200 hover:border-slate-400"
                                     }`}
                                     style={{ background: colorBg }}
                                   >
                                     {isSelected && (
                                       <Check
+                                        aria-hidden="true"
                                         className={`w-4 h-4 ${
                                           val === "سفید" || val === "کرم" ? "text-black" : "text-white"
                                         }`}
@@ -972,11 +1020,14 @@ export default function ProductDetailClient({
                               return (
                                 <button
                                   key={valItem.id || val}
+                                  type="button"
                                   onClick={() => handleOptionChange(opt.name, val)}
-                                  className={`min-w-12 h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center border cursor-pointer active:scale-95 ${
+                                  disabled={!available}
+                                  aria-pressed={isSelected}
+                                  className={`min-w-12 h-11 px-4 rounded-xl text-xs font-bold transition-colors flex items-center justify-center border cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through disabled:active:scale-100 ${
                                     isSelected
-                                      ? "bg-[#0082CA] text-white border-[#0082CA] shadow-md"
-                                      : "bg-white text-slate-700 border-sky-200 hover:border-[#0082CA] hover:bg-sky-50"
+                                      ? "bg-primary text-white border-primary"
+                                      : "bg-white text-slate-700 border-sky-200 hover:border-primary hover:bg-sky-50"
                                   }`}
                                 >
                                   {val}
@@ -988,6 +1039,12 @@ export default function ProductDetailClient({
                       );
                     })}
                   </div>
+                )}
+
+                {options.length > 0 && variants.length > 0 && !matchedVariant && (
+                  <p role="alert" className="text-xs font-medium text-destructive">
+                    این ترکیب از گزینه‌ها در حال حاضر موجود نیست. گزینه دیگری انتخاب کنید.
+                  </p>
                 )}
 
                 {sizeGuideButton && !hasSizeOption && (
@@ -1011,21 +1068,21 @@ export default function ProductDetailClient({
                 }`}
               >
                 {isSubscribedToActiveVariant ? (
-                  <BellRing className="w-5 h-5 text-[#0082CA] shrink-0" />
+                  <BellRing aria-hidden="true" className="w-5 h-5 text-primary shrink-0" />
                 ) : (
-                  <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" />
+                  <AlertTriangle aria-hidden="true" className="w-5 h-5 text-rose-600 shrink-0" />
                 )}
-                <div className="space-y-0.5 text-right">
+                <div className="space-y-0.5 text-start">
                   <span
                     className={`text-xs font-bold block ${
-                      isSubscribedToActiveVariant ? "text-[#006CA8]" : "text-rose-700"
+                      isSubscribedToActiveVariant ? "text-primary" : "text-rose-700"
                     }`}
                   >
                     {isSubscribedToActiveVariant
                       ? "اطلاع‌رسانی پیامکی موجودی برای شما فعال است"
                       : "این کالا در حال حاضر در انبار موجود نمی‌باشد"}
                   </span>
-                  <span className="text-[11px] text-slate-500 block">
+                  <span className="text-[11px] text-slate-600 block">
                     {isSubscribedToActiveVariant
                       ? "به محض شارژ مجدد کالا در انبار، پیامک اطلاع‌رسانی به شماره موبایل شما ارسال خواهد شد."
                       : "می‌توانید با فعال‌سازی اطلاع‌رسانی، به محض شارژ مجدد کالا از طریق پیامک باخبر شوید."}
@@ -1037,22 +1094,24 @@ export default function ProductDetailClient({
                 <span className="text-xs font-bold text-slate-700">تعداد سفارش:</span>
                 <div className="flex items-center gap-3 bg-sky-50/60 border border-sky-200 rounded-xl p-1">
                   <button
+                    type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                     disabled={quantity <= 1}
                     aria-label="کاهش تعداد"
-                    className="w-10 h-10 rounded-lg flex items-center justify-center text-slate-500 hover:text-[#0082CA] hover:bg-white disabled:opacity-30 transition-colors cursor-pointer"
+                    className="w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 hover:text-primary hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
-                    <Minus className="w-4 h-4" />
+                    <Minus aria-hidden="true" className="w-4 h-4" />
                   </button>
-                  <span className="w-10 text-center text-sm font-bold text-[#0B192C]">
-                    {quantity.toLocaleString("fa-IR")}
+                  <span className="w-10 text-center text-sm font-bold text-[#0B192C]" aria-live="polite">
+                    {toPersianDigits(quantity)}
                   </span>
                   <button
+                    type="button"
                     onClick={() => setQuantity(quantity + 1)}
                     aria-label="افزایش تعداد"
-                    className="w-10 h-10 rounded-lg flex items-center justify-center text-slate-500 hover:text-[#0082CA] hover:bg-white transition-colors cursor-pointer"
+                    className="w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 hover:text-primary hover:bg-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
-                    <Plus className="w-4 h-4" />
+                    <Plus aria-hidden="true" className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -1062,62 +1121,74 @@ export default function ProductDetailClient({
             <div className="hidden md:flex gap-3 pt-2">
               {isOutOfStock ? (
                 <Button
+                  type="button"
                   onClick={handleToggleStockAlert}
                   disabled={isTogglingAlert}
-                  className={`flex-1 h-14 rounded-2xl text-sm font-black transition-all shadow-md gap-2.5 cursor-pointer ${
+                  aria-busy={isTogglingAlert}
+                  className={`flex-1 h-14 rounded-2xl text-sm font-black transition-colors gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                     isSubscribedToActiveVariant
-                      ? "bg-sky-50 text-[#0082CA] border border-sky-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 shadow-sky-500/10 group"
-                      : "bg-[#0082CA] text-white hover:bg-[#006CA8] shadow-[#0082CA]/25 active:scale-[0.98]"
+                      ? "bg-sky-50 text-primary border border-sky-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 group"
+                      : "bg-primary text-white hover:bg-primary-hover active:scale-[0.98]"
                   }`}
                 >
                   {isTogglingAlert ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
                   ) : isSubscribedToActiveVariant ? (
                     <>
-                      <Check className="w-4 h-4 text-[#0082CA] group-hover:hidden" />
-                      <Bell className="w-4 h-4 hidden text-rose-600 group-hover:inline" />
+                      <Check aria-hidden="true" className="w-4 h-4 group-hover:hidden" />
+                      <Bell aria-hidden="true" className="w-4 h-4 hidden text-rose-700 group-hover:inline" />
                       <span className="group-hover:hidden">اطلاع‌رسانی پیامکی فعال است</span>
                       <span className="hidden group-hover:inline">لغو اطلاع‌رسانی موجودی</span>
                     </>
                   ) : (
                     <>
-                      <BellRing className="w-4 h-4" />
+                      <BellRing aria-hidden="true" className="w-4 h-4" />
                       <span>موجود شد به من اطلاع بده</span>
                     </>
                   )}
                 </Button>
               ) : (
                 <Button
+                  type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 h-14 rounded-2xl bg-[#0082CA] text-white hover:bg-[#006CA8] text-sm font-black transition-all shadow-md shadow-[#0082CA]/25 gap-2 cursor-pointer active:scale-[0.98]"
+                  disabled={isAdding}
+                  aria-busy={isAdding}
+                  className="flex-1 h-14 rounded-2xl bg-primary text-white hover:bg-primary-hover text-sm font-black transition-colors gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
-                  <ShoppingBag className="w-4 h-4" />
-                  افزودن به سبد خرید
+                  {isAdding ? (
+                    <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <ShoppingBag aria-hidden="true" className="w-4 h-4" />
+                  )}
+                  {isAdding ? "در حال افزودن..." : "افزودن به سبد خرید"}
                 </Button>
               )}
 
               <Button
+                type="button"
                 onClick={toggleWishlist}
                 variant="outline"
-                className={`w-14 h-14 rounded-2xl border transition-colors flex items-center justify-center shrink-0 cursor-pointer shadow-sm ${
+                aria-label={isSaved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
+                aria-pressed={isSaved}
+                className={`w-14 h-14 rounded-2xl border transition-colors flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                   isSaved
-                    ? "border-rose-300 bg-rose-50 text-rose-600 hover:bg-rose-100"
-                    : "border-sky-200 bg-white text-slate-600 hover:text-[#0082CA] hover:bg-sky-50"
+                    ? "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                    : "border-sky-200 bg-white text-slate-600 hover:text-primary hover:bg-sky-50"
                 }`}
               >
-                <Heart className={`w-5 h-5 ${isSaved ? "fill-current" : ""}`} />
+                <Heart aria-hidden="true" className={`w-5 h-5 ${isSaved ? "fill-current" : ""}`} />
               </Button>
             </div>
           </div>
 
           {/* Guarantees */}
-          <div className="grid grid-cols-2 gap-3 pt-4 border-t border-sky-100 text-xs text-slate-500">
+          <div className="grid grid-cols-2 gap-3 pt-4 border-t border-sky-100 text-xs text-slate-600">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#0082CA]" />
+              <ShieldCheck aria-hidden="true" className="w-4 h-4 text-primary shrink-0" />
               <span>ضمانت اصالت و سلامت فیزیکی</span>
             </div>
             <div className="flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#0082CA]" />
+              <Truck aria-hidden="true" className="w-4 h-4 text-primary shrink-0" />
               <span>ارسال اکسپرس پستی در سراسر کشور</span>
             </div>
           </div>
@@ -1202,13 +1273,18 @@ export default function ProductDetailClient({
         if (!hasSpecsToShow) return null;
 
         return (
-          <div className="mb-12 sm:mb-16 bg-white border border-sky-100 rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="mb-12 sm:mb-16 bg-white border border-sky-100 rounded-2xl p-6 sm:p-8">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-sky-100">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full bg-white border border-sky-200/90 flex items-center justify-center shadow-sm shadow-sky-500/10 p-2 shrink-0">
+                <div
+                  aria-hidden="true"
+                  className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center p-2 shrink-0"
+                >
                   <img
                     src="/clothes.svg"
-                    alt="مشخصات پوشاک ماوی"
+                    alt=""
+                    width={24}
+                    height={24}
                     className="w-6 h-6 object-contain"
                   />
                 </div>
@@ -1216,7 +1292,7 @@ export default function ProductDetailClient({
                   <h2 className="text-lg sm:text-xl font-black text-[#0B192C]">
                     مشخصات و ویژگی‌های کالا
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     اطلاعات تکمیلی و مشخصات فنی کالا
                   </p>
                 </div>
@@ -1226,13 +1302,13 @@ export default function ProductDetailClient({
                   <button
                     type="button"
                     onClick={() => setIsSizeGuideOpen(true)}
-                    className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-[#006CA8] hover:bg-sky-100 hover:border-sky-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                    className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-primary hover:bg-sky-100 hover:border-sky-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
-                    <Ruler className="w-3.5 h-3.5 shrink-0" />
+                    <Ruler aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
                     <span>مشاهده راهنمای سایز</span>
                   </button>
                 )}
-                <span className="text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
+                <span className="text-xs font-bold text-primary bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
                   {product?.category || product?.category_name || "پوشاک ماوی"}
                 </span>
               </div>
@@ -1241,8 +1317,8 @@ export default function ProductDetailClient({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
               {hasInstaId && (
                 <div className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-sky-50/40 border border-sky-100/80 hover:border-sky-200 transition-colors">
-                  <span className="text-xs text-slate-500 font-medium">کد کالا:</span>
-                  <span className="text-xs font-bold text-[#0082CA] font-mono" dir="ltr">
+                  <span className="text-xs text-slate-600 font-medium">کد کالا:</span>
+                  <span className="text-xs font-bold text-primary font-mono" dir="ltr">
                     {product.insta_id}
                   </span>
                 </div>
@@ -1253,8 +1329,8 @@ export default function ProductDetailClient({
                   key={`custom-spec-${sIdx}`}
                   className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-sky-50/40 border border-sky-100/80 hover:border-sky-200 transition-colors"
                 >
-                  <span className="text-xs text-slate-500 font-medium">{spec.label}:</span>
-                  <span className="text-xs font-bold text-[#0B192C]">{String(spec.value)}</span>
+                  <span className="text-xs text-slate-600 font-medium shrink-0">{spec.label}:</span>
+                  <span className="text-xs font-bold text-[#0B192C] break-words text-end">{String(spec.value)}</span>
                 </div>
               ))}
             </div>
@@ -1272,7 +1348,7 @@ export default function ProductDetailClient({
           subtitle="پیشنهاد استایلیست‌ها برای ست کردن و تکمیل این لباس"
           badgeLabel="آیتم ست"
           headingId="complete-look-heading"
-          icon={<Sparkles className="w-4 h-4 text-[#0082CA]" />}
+          icon={<Shirt aria-hidden="true" className="w-4 h-4 text-white" />}
           className="border-sky-100 bg-sky-50/40 rounded-2xl p-4 md:p-6"
         />
       )}
@@ -1287,7 +1363,7 @@ export default function ProductDetailClient({
           subtitle="محصولاتی که در کنار این لباس در تصویر دیده می‌شوند"
           badgeLabel="قلم"
           headingId="set-items-heading"
-          icon={<Boxes className="w-4 h-4 text-[#0082CA]" />}
+          icon={<Boxes aria-hidden="true" className="w-4 h-4 text-white" />}
           className="border-sky-100 bg-sky-50/40 rounded-2xl p-4 md:p-6"
         />
       )}
@@ -1303,19 +1379,19 @@ export default function ProductDetailClient({
       <div id="reviews-section" className="border-t border-sky-100 pt-12 space-y-8 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <h2 className="text-xl md:text-2xl font-black text-[#0B192C] flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#0082CA] text-white flex items-center justify-center shadow-md shadow-[#0082CA]/25">
+            <div aria-hidden="true" className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center">
               <MessageSquare className="w-4 h-4 text-white" />
             </div>
             دیدگاه‌ها و نظرات خریداران ({ratingStats.count.toLocaleString("fa-IR")})
           </h2>
           {ratingStats.average !== null && (
-            <div className="flex items-center gap-2 bg-white border border-sky-200 px-3.5 py-1.5 rounded-2xl self-start sm:self-auto shadow-sm">
-              <div className="flex items-center gap-1 text-amber-400">
+            <div className="flex items-center gap-2 bg-white border border-sky-100 px-3.5 py-1.5 rounded-2xl self-start sm:self-auto">
+              <div aria-hidden="true" className="flex items-center gap-1 text-amber-500">
                 {[1, 2, 3, 4, 5].map((i) => (
                   <Star
                     key={i}
                     className={`w-3.5 h-3.5 ${
-                      i <= Math.round(ratingStats.average!) ? "fill-current text-amber-400" : "text-slate-300"
+                      i <= Math.round(ratingStats.average!) ? "fill-current text-amber-500" : "text-slate-300"
                     }`}
                   />
                 ))}
@@ -1331,8 +1407,8 @@ export default function ProductDetailClient({
           {/* Review List */}
           <div className="lg:col-span-7 space-y-4">
             {reviews.length === 0 ? (
-              <div className="bg-white border border-sky-100 rounded-3xl p-8 text-center space-y-2 shadow-sm">
-                <p className="text-slate-500 text-xs md:text-sm">
+              <div className="bg-white border border-sky-100 rounded-2xl p-8 text-center space-y-2">
+                <p className="text-slate-600 text-xs md:text-sm">
                   هنوز نظری برای این محصول ثبت نشده است. اولین نفری باشید که نظر خود را ثبت می‌کند!
                 </p>
               </div>
@@ -1340,18 +1416,23 @@ export default function ProductDetailClient({
               reviews.map((r) => (
                 <div
                   key={r.id}
-                  className="bg-white border border-sky-100 rounded-2xl p-5 space-y-3 shadow-sm"
+                  className="bg-white border border-sky-100 rounded-2xl p-5 space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[#0B192C]">
                       {r.user_name || "کاربر خریدار"}
                     </span>
-                    <div className="flex items-center gap-1 text-amber-400">
+                    <div
+                      role="img"
+                      aria-label={`امتیاز ${toPersianDigits(r.rating || 5)} از ۵`}
+                      className="flex items-center gap-1 text-amber-500"
+                    >
                       {[...Array(5)].map((_, i) => (
                         <Star
                           key={i}
+                          aria-hidden="true"
                           className={`w-3.5 h-3.5 ${
-                            i < (r.rating || 5) ? "fill-current text-amber-400" : "text-slate-300"
+                            i < (r.rating || 5) ? "fill-current text-amber-500" : "text-slate-300"
                           }`}
                         />
                       ))}
@@ -1366,42 +1447,60 @@ export default function ProductDetailClient({
           </div>
 
           {/* New Review Form */}
-          <div className="lg:col-span-5 bg-white border border-sky-100 rounded-3xl p-6 space-y-4 shadow-sm sticky top-28">
+          <div className="lg:col-span-5 bg-white border border-sky-100 rounded-2xl p-6 space-y-4 sticky top-28">
             <h3 className="text-sm font-black text-[#0B192C]">ثبت تجربه خرید شما</h3>
-            <form onSubmit={handleReviewSubmit} className="space-y-4">
+            <form onSubmit={handleReviewSubmit} noValidate className="space-y-4">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-700">امتیاز به کیفیت لباس</label>
-                <div className="flex items-center gap-1 cursor-pointer">
+                <span id="review-rating-label" className="block text-xs font-medium text-slate-700">
+                  امتیاز به کیفیت لباس
+                </span>
+                <div role="group" aria-labelledby="review-rating-label" className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
+                    <button
                       key={star}
+                      type="button"
                       onClick={() => setRating(star)}
-                      className={`w-5 h-5 transition-colors ${
-                        star <= rating ? "text-amber-400 fill-current" : "text-slate-300 hover:text-amber-400"
-                      }`}
-                    />
+                      aria-label={`امتیاز ${toPersianDigits(star)} از ۵`}
+                      aria-pressed={rating === star}
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl cursor-pointer transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    >
+                      <Star
+                        aria-hidden="true"
+                        className={`w-5 h-5 transition-colors ${
+                          star <= rating ? "text-amber-500 fill-current" : "text-slate-300"
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-700">متن دیدگاه</label>
+                <label htmlFor="review-text" className="block text-xs font-medium text-slate-700">
+                  متن دیدگاه
+                </label>
                 <textarea
+                  id="review-text"
                   value={reviewText}
                   onChange={(e) => setReviewText(e.target.value)}
                   placeholder="کیفیت دوخت، رنگ و تن‌خور لباس چگونه بود؟"
                   rows={4}
                   required
-                  className="w-full bg-sky-50/60 border border-sky-200 rounded-xl p-3 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#0082CA] resize-none"
+                  className="w-full bg-sky-50/60 border border-sky-200 rounded-xl p-3 text-xs text-slate-800 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:border-primary resize-none"
                 />
               </div>
 
               <Button
                 type="submit"
                 disabled={isSubmittingReview}
-                className="w-full h-11 rounded-xl bg-[#0082CA] text-white hover:bg-[#006CA8] font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-[#0082CA]/25 cursor-pointer"
+                aria-busy={isSubmittingReview}
+                className="w-full h-12 rounded-xl bg-primary text-white hover:bg-primary-hover font-bold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                <Send className="w-3.5 h-3.5" />
+                {isSubmittingReview ? (
+                  <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send aria-hidden="true" className="w-3.5 h-3.5" />
+                )}
                 {isSubmittingReview ? "در حال ثبت..." : "ارسال دیدگاه"}
               </Button>
             </form>
@@ -1410,50 +1509,61 @@ export default function ProductDetailClient({
       </div>
 
       {/* Sticky Mobile Add to Cart Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 p-3.5 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white/95 backdrop-blur-xl border-t border-sky-100 z-40 md:hidden flex items-center gap-3 shadow-[0_-8px_30px_rgba(0,130,202,0.08)]">
+      <div className="fixed bottom-0 inset-x-0 p-3.5 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white border-t border-sky-100 z-40 md:hidden flex items-center gap-3">
         <Button
+          type="button"
           onClick={toggleWishlist}
           variant="outline"
           aria-label={isSaved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
-          className={`w-12 h-12 rounded-xl border transition-colors flex items-center justify-center shrink-0 cursor-pointer shadow-sm ${
+          aria-pressed={isSaved}
+          className={`w-12 h-12 rounded-xl border transition-colors flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
             isSaved
-              ? "border-rose-300 bg-rose-50 text-rose-600 hover:bg-rose-100"
-              : "border-sky-200 bg-white text-slate-700 hover:text-[#0082CA] hover:bg-sky-50"
+              ? "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
+              : "border-sky-200 bg-white text-slate-700 hover:text-primary hover:bg-sky-50"
           }`}
         >
-          <Heart className={`w-5 h-5 ${isSaved ? "fill-current" : ""}`} />
+          <Heart aria-hidden="true" className={`w-5 h-5 ${isSaved ? "fill-current" : ""}`} />
         </Button>
         {isOutOfStock ? (
           <Button
+            type="button"
             onClick={handleToggleStockAlert}
             disabled={isTogglingAlert}
-            className={`flex-1 h-12 rounded-xl text-xs sm:text-sm font-black transition-all shadow-md gap-2 cursor-pointer ${
+            aria-busy={isTogglingAlert}
+            className={`flex-1 h-12 rounded-xl text-xs sm:text-sm font-black transition-colors gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
               isSubscribedToActiveVariant
-                ? "bg-sky-50 text-[#0082CA] border border-sky-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300"
-                : "bg-[#0082CA] text-white hover:bg-[#006CA8] shadow-[#0082CA]/25 active:scale-[0.98]"
+                ? "bg-sky-50 text-primary border border-sky-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200"
+                : "bg-primary text-white hover:bg-primary-hover active:scale-[0.98]"
             }`}
           >
             {isTogglingAlert ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
             ) : isSubscribedToActiveVariant ? (
               <>
-                <Check className="w-4 h-4 text-[#0082CA]" />
+                <Check aria-hidden="true" className="w-4 h-4" />
                 <span>اطلاع پیامکی فعال است</span>
               </>
             ) : (
               <>
-                <BellRing className="w-4 h-4" />
+                <BellRing aria-hidden="true" className="w-4 h-4" />
                 <span>موجود شد به من اطلاع بده</span>
               </>
             )}
           </Button>
         ) : (
           <Button
+            type="button"
             onClick={handleAddToCart}
-            className="flex-1 h-12 rounded-xl bg-[#0082CA] text-white hover:bg-[#006CA8] text-xs sm:text-sm font-black transition-all shadow-md shadow-[#0082CA]/25 gap-2 cursor-pointer active:scale-[0.98]"
+            disabled={isAdding}
+            aria-busy={isAdding}
+            className="flex-1 h-12 rounded-xl bg-primary text-white hover:bg-primary-hover text-xs sm:text-sm font-black transition-colors gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <ShoppingBag className="w-4 h-4" />
-            {`افزودن به سبد (${formatPrice(currentPrice)})`}
+            {isAdding ? (
+              <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
+            ) : (
+              <ShoppingBag aria-hidden="true" className="w-4 h-4" />
+            )}
+            {isAdding ? "در حال افزودن..." : `افزودن به سبد (${formatPrice(finalPayablePrice)})`}
           </Button>
         )}
       </div>

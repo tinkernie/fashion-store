@@ -12,7 +12,6 @@ import {
   LayoutGrid,
   Loader2,
   Search,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -55,10 +54,10 @@ interface SearchProduct {
 }
 
 const itemClass =
-  "flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-right text-xs text-slate-700 outline-none data-[selected=true]:bg-sky-50 data-[selected=true]:text-[#0082CA]";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-right text-xs text-slate-700 outline-none data-[selected=true]:bg-primary/10 data-[selected=true]:text-primary";
 
 const groupHeadingClass =
-  "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:text-slate-400";
+  "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:text-slate-500";
 
 export function SearchCommand({
   open,
@@ -113,7 +112,7 @@ export function SearchCommand({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="top-[12%] translate-y-0 gap-0 overflow-hidden rounded-2xl border border-sky-100 bg-white p-0 text-slate-800 shadow-2xl w-[min(40rem,calc(100vw-2rem))] max-w-none"
+        className="top-[12%] translate-y-0 gap-0 overflow-hidden rounded-2xl border border-sky-100 bg-white p-0 text-slate-800 w-[min(40rem,calc(100vw-2rem))] max-w-none data-open:animate-none data-closed:animate-none"
       >
         <DialogTitle className="sr-only">جستجوی محصولات</DialogTitle>
         <DialogDescription className="sr-only">
@@ -122,20 +121,20 @@ export function SearchCommand({
 
         <Command label="جستجوی محصولات" shouldFilter={false} dir="rtl" className="flex flex-col">
           <div className="flex items-center gap-2.5 border-b border-sky-100 px-4">
-            <Search className="w-4 h-4 shrink-0 text-[#0082CA]" aria-hidden="true" />
+            <Search className="w-4 h-4 shrink-0 text-primary" aria-hidden="true" />
             <Command.Input
               value={query}
               onValueChange={setQuery}
               placeholder="جستجوی محصول، برند، استایل..."
-              className="h-12 flex-1 bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
+              className="h-12 flex-1 bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:text-slate-500"
             />
-            {loading && <Loader2 className="w-4 h-4 shrink-0 animate-spin text-[#0082CA]" aria-hidden="true" />}
-            <kbd className="hidden sm:inline-block shrink-0 rounded border border-sky-100 bg-sky-50 px-1.5 py-0.5 text-[10px] font-mono text-slate-500">
+            {loading && <Loader2 className="w-4 h-4 shrink-0 animate-spin text-primary" aria-hidden="true" />}
+            <kbd className="hidden sm:inline-block shrink-0 rounded border border-sky-100 bg-sky-50 px-1.5 py-0.5 text-[11px] font-mono text-slate-500">
               ESC
             </kbd>
           </div>
 
-          <Command.List className="max-h-[min(360px,60vh)] overflow-y-auto p-2">
+          <Command.List data-lenis-prevent className="max-h-[min(360px,60vh)] overflow-y-auto p-2">
             {!hasQuery ? (
               <>
                 <Command.Group heading="دسترسی سریع" className={groupHeadingClass}>
@@ -148,7 +147,7 @@ export function SearchCommand({
                         onSelect={() => go(link.href)}
                         className={itemClass}
                       >
-                        <Icon className="w-4 h-4 shrink-0 text-[#0082CA]" aria-hidden="true" />
+                        <Icon className="w-4 h-4 shrink-0 text-primary" aria-hidden="true" />
                         <span className="font-medium">{link.label}</span>
                       </Command.Item>
                     );
@@ -160,8 +159,8 @@ export function SearchCommand({
                 <Command.Group
                   heading={
                     <span className="inline-flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#0082CA]" aria-hidden="true" />
-                      پیشنهادهای سریع
+                      <Search className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                      جستجوهای پرتکرار
                     </span>
                   }
                   className={groupHeadingClass}
@@ -173,7 +172,7 @@ export function SearchCommand({
                       onSelect={() => go(`/search?q=${encodeURIComponent(tag)}`)}
                       className={itemClass}
                     >
-                      <span className="rounded-full border border-sky-200/60 bg-sky-50 px-2.5 py-0.5 text-[11px] font-medium text-[#006CA8]">
+                      <span className="rounded-full border border-sky-200/60 bg-sky-50 px-2.5 py-0.5 text-[11px] font-medium text-primary">
                         {tag}
                       </span>
                     </Command.Item>
@@ -186,7 +185,7 @@ export function SearchCommand({
                 <button
                   type="button"
                   onClick={() => refetch()}
-                  className="rounded-lg border border-sky-200 px-3 py-1.5 font-bold text-[#0082CA] hover:bg-sky-50 cursor-pointer"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-sky-200 px-4 font-bold text-primary hover:bg-sky-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   تلاش دوباره
                 </button>
@@ -194,7 +193,7 @@ export function SearchCommand({
             ) : loading ? (
               <Command.Loading>
                 <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#0082CA]" aria-hidden="true" />
+                  <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
                   در حال جستجو...
                 </div>
               </Command.Loading>
@@ -204,7 +203,7 @@ export function SearchCommand({
                 <button
                   type="button"
                   onClick={() => go(viewAllHref)}
-                  className="rounded-xl border border-sky-200 px-3 py-1.5 text-xs font-bold text-[#0082CA] hover:bg-sky-50 cursor-pointer"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-sky-200 px-4 text-xs font-bold text-primary hover:bg-sky-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   جستجوی جامع در کاتالوگ
                 </button>
@@ -230,7 +229,7 @@ export function SearchCommand({
                         e.currentTarget.onerror = null;
                         e.currentTarget.src = "/placeholder.webp";
                       }}
-                      className="w-11 h-13 shrink-0 rounded-xl border border-sky-100 object-cover shadow-sm"
+                      className="w-11 h-13 shrink-0 rounded-xl border border-sky-100 object-cover"
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-center gap-2">
@@ -238,14 +237,14 @@ export function SearchCommand({
                           {product.name || product.title}
                         </h4>
                         {product.insta_id !== undefined && product.insta_id !== null && (
-                          <span className="shrink-0 rounded border border-sky-200 bg-sky-50 px-1.5 text-[9px] font-bold font-mono text-[#0082CA]">
+                          <span className="shrink-0 rounded border border-sky-200 bg-sky-50 px-1.5 text-[11px] font-bold font-mono text-primary">
                             کد: {product.insta_id}
                           </span>
                         )}
                       </div>
                       <span className="mt-0.5 truncate text-[11px] text-slate-400">{product.category}</span>
                     </div>
-                    <div className="shrink-0 text-xs font-bold text-[#0082CA]">
+                    <div className="shrink-0 text-xs font-bold text-primary">
                       {formatPrice(product.price)}
                     </div>
                   </Command.Item>
@@ -259,7 +258,7 @@ export function SearchCommand({
               <Command.Item
                 value="__view_all__"
                 onSelect={() => go(viewAllHref)}
-                className={cn(itemClass, "justify-center py-2 text-xs font-bold text-[#0082CA]")}
+                className={cn(itemClass, "justify-center py-2 text-xs font-bold text-primary")}
               >
                 <span>مشاهده تمام نتایج جستجو در کاتالوگ</span>
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />

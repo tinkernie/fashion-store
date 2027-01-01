@@ -13,6 +13,7 @@
 - **Locked Accent Palette:** Centered on MAVi Blue (`#0082CA` / `#0091DF`) and luminous white surfaces, avoiding pure monochrome black/white or generic palettes.
 - **RTL-First Mechanics & Universal RTL Preservation:** Flawless right-to-left layout alignment with IRANYekan Persian typography. ALWAYS preserve native RTL (`dir="rtl"`) across all components, modal dialogs, popovers, select dropdowns, and date pickers. Floating portals must explicitly declare or inherit `dir="rtl"`, and calendar grids must strictly order days from Saturday (`ش`) to Friday (`ج`).
 - **Interactive Discipline:** Strict adherence to the 8-state interactive checklist (default, hover, active/pressed, focus-visible, disabled, loading, empty, error) defined in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+- **Flat Surfaces & Semantic Tokens:** cards, modals, and panels are flat bordered surfaces without decorative shadows; colors come from semantic tokens (`bg-primary`, `bg-primary-hover`, `bg-card`, `border-border`, `ring-ring`), never raw hex in new code. Full rules in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) §2.4, §4.3, §8.
 
 ---
 
@@ -21,8 +22,10 @@ When designing or modifying UI components, follow this strict precedence:
 1. Explicit requirements and visual references provided by the user.
 2. Established rules and tokens in `DESIGN.md` and [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 3. Existing project-specific reusable components (`frontend/src/components`).
-4. Anti-slop core filter & specialized design skills (`antislop`, `antislop-ui`, `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `antislop-code`, `/impeccable`, `/hallmark`, `/design-taste-frontend`, `/ui-ux-pro-max`, `/ux-ui-agent-skills`, `/high-end-visual-design`).
+4. Project-installed design skills in `.claude/skills/` (mandatory, see `DESIGN_SYSTEM.md` §11 and `CLAUDE.md` § Mandatory Design Skills): `antislop` core + `antislop-ui`, `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `antislop-code`, `antislop-pixel`; `impeccable`; the `emilkowalski/skills` bundle (`emil-design-eng`, `animate`, `review-animations`, `apple-design`, and the rest); the `egm` bundle.
 5. Established accessibility (WCAG 2.2 AA) and engineering standards.
+
+**Enforcement:** these skills are mounted project-scoped in `.claude/skills/` and enabled in `.claude/settings.json`. Every UI change MUST consult `impeccable` + `antislop` (core and the matching sub-skill) before building, reviewing, or polishing, and `emil-design-eng` + `animate` before any motion change. See `DESIGN_SYSTEM.md` §11 for the full table and `AGENTS.md` §6 for the process rule.
 
 ---
 
@@ -33,7 +36,7 @@ All UI implementations must strictly avoid generic AI template patterns (active 
 - **BANNED:** Low-contrast cyan on white, illegible ghost buttons, generic cards without hierarchy.
 - **BANNED:** Fake UI chrome (fake browser bars, fake traffic lights, fake mobile frames), fake counters, and arbitrary animation noise.
 - **ENFORCED:** Single locked accent palette, crisp physical micro-interactions, WCAG 2.2 AA contrast (>4.5:1 text, >3:1 UI components via `antislop-human`), and clean typography.
-- **ENFORCED:** Human-written copy audited via `antislop-copywriting` and `/humanizer` for all user-facing strings.
+- **ENFORCED:** Human-written copy audited via `antislop-copywriting` (`.claude/skills/antislop-copywriting/`) for all user-facing strings.
 - **ENFORCED:** Responsive stability across 320px–1440px+ without horizontal overflow via `antislop-layoutmobile`.
 - **DELIVERY GATE:** Verification before declaring completion using `antislop` Delivery Gate checklist.
 

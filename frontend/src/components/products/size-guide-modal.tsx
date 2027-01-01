@@ -31,7 +31,7 @@ export function SizeGuideTable({ sizeGuide, productTitle }: SizeGuideTableProps)
           {sizes.map((size) => (
             <span
               key={size.id}
-              className="inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-xs font-bold text-[#0082CA]"
+              className="inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-xs font-bold text-primary"
             >
               {size.label}
             </span>
@@ -67,8 +67,8 @@ export function SizeGuideTable({ sizeGuide, productTitle }: SizeGuideTableProps)
 
   return (
     <div className="space-y-2.5" dir="rtl">
-      <div className="overflow-x-auto rounded-2xl border border-sky-100 bg-white shadow-xs">
-        <table className="w-full border-collapse text-xs sm:text-sm text-right">
+      <div data-lenis-prevent className="overflow-x-auto rounded-2xl border border-sky-100 bg-white">
+        <table className="w-full border-collapse text-xs sm:text-sm text-start">
           <caption className="sr-only">
             {productTitle ? `جدول راهنمای سایز ${productTitle}` : "جدول راهنمای سایز محصول"}
           </caption>
@@ -76,7 +76,7 @@ export function SizeGuideTable({ sizeGuide, productTitle }: SizeGuideTableProps)
             <tr className="bg-sky-50 border-b border-sky-100">
               <th
                 scope="col"
-                className="sticky right-0 z-10 bg-sky-50 px-4 py-3 font-bold text-[#0B192C] border-l border-sky-100 min-w-[130px] whitespace-nowrap"
+                className="sticky start-0 z-10 bg-sky-50 px-4 py-3 font-bold text-[#0B192C] border-e border-sky-100 min-w-[130px] whitespace-nowrap"
               >
                 بخش اندازه
               </th>
@@ -84,7 +84,7 @@ export function SizeGuideTable({ sizeGuide, productTitle }: SizeGuideTableProps)
                 <th
                   key={size.id}
                   scope="col"
-                  className="px-4 py-3 text-center font-black text-[#0082CA] min-w-[80px] whitespace-nowrap"
+                  className="px-4 py-3 text-center font-black text-primary min-w-[80px] whitespace-nowrap"
                 >
                   {size.label}
                 </th>
@@ -101,7 +101,7 @@ export function SizeGuideTable({ sizeGuide, productTitle }: SizeGuideTableProps)
                 >
                   <th
                     scope="row"
-                    className={`sticky right-0 z-10 ${rowBg} px-4 py-3 font-bold text-[#0B192C] border-l border-sky-100 whitespace-nowrap`}
+                    className={`sticky start-0 z-10 ${rowBg} px-4 py-3 font-bold text-[#0B192C] border-e border-sky-100 whitespace-nowrap`}
                   >
                     {measurement.label}
                   </th>
@@ -115,9 +115,7 @@ export function SizeGuideTable({ sizeGuide, productTitle }: SizeGuideTableProps)
                         {value ? (
                           <span>{value}</span>
                         ) : (
-                          <span className="text-[#4B6178]" aria-label="ثبت نشده">
-                            —
-                          </span>
+                          <span className="text-slate-500">ثبت نشده</span>
                         )}
                       </td>
                     );
@@ -159,13 +157,13 @@ export default function SizeGuideModal({
       <DialogContent
         showCloseButton={false}
         dir="rtl"
-        className="w-[95vw] sm:max-w-2xl bg-white border border-sky-100 text-[#0B192C] p-0 overflow-hidden rounded-3xl shadow-2xl"
+        className="w-[95vw] sm:max-w-2xl bg-white border border-sky-100 text-[#0B192C] p-0 overflow-hidden rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 border-b border-sky-100 bg-[#FAFCFE]">
           <DialogHeader className="text-right space-y-1">
             <DialogTitle className="text-base sm:text-lg font-black text-[#0B192C] flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-[#0082CA] flex items-center justify-center shrink-0">
-                <Ruler className="w-4 h-4" />
+              <span className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-primary flex items-center justify-center shrink-0">
+                <Ruler aria-hidden="true" className="w-4 h-4" />
               </span>
               <span>راهنمای سایز</span>
             </DialogTitle>
@@ -180,14 +178,14 @@ export default function SizeGuideModal({
             <button
               type="button"
               aria-label="بستن راهنمای سایز"
-              className="w-11 h-11 rounded-xl border border-sky-200 bg-white text-[#0B192C] hover:bg-sky-50 hover:text-[#0082CA] flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+              className="w-11 h-11 rounded-xl border border-sky-200 bg-white text-[#0B192C] hover:bg-sky-50 hover:text-primary flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X className="w-4 h-4" />
+              <X aria-hidden="true" className="w-4 h-4" />
             </button>
           </DialogClose>
         </div>
 
-        <div className="max-h-[75vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+        <div data-lenis-prevent className="max-h-[75vh] overflow-y-auto p-5 sm:p-6 space-y-4">
           <SizeGuideTable sizeGuide={normalized} productTitle={productTitle} />
 
           <p className="text-xs text-[#4B6178] leading-relaxed">

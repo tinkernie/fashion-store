@@ -3,26 +3,24 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   ChevronRight,
   ChevronLeft,
-  TrendingUp,
-  Sparkles,
   Truck,
   ShieldCheck,
   RefreshCw,
   Headphones,
-  ArrowRight,
   Clock,
   Percent,
+  Shirt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Banner } from "@/components/ui/banner";
 import { cn } from "@/lib/utils";
 import ProductRail, { type RailProduct } from "@/components/home/product-rail";
-import { getDiscountInfo } from "@/lib/price-utils";
+import { getDiscountInfo, toPersianDigits } from "@/lib/price-utils";
 import { api } from "@/lib/api";
 import { getCategoriesWithImages, CategoryItem } from "@/lib/categories";
 import { normalizeSuggestedSets } from "@/lib/suggested-sets";
@@ -34,7 +32,7 @@ const CollectionsSection = dynamic(
   {
     ssr: true,
     loading: () => (
-      <div className="py-12 px-4 md:px-12 max-w-7xl mx-auto animate-pulse">
+      <div aria-hidden="true" className="py-12 px-4 md:px-12 max-w-7xl mx-auto">
         <div className="h-6 w-36 bg-sky-100 rounded-xl mb-6" />
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
           <div className="aspect-[4/3] bg-sky-50 rounded-2xl sm:rounded-3xl" />
@@ -66,36 +64,15 @@ interface HeroSlide {
   image_url: string;
 }
 
+// Neutral placeholder shown only until CMS hero content exists. No promo copy, no stock photo.
 const PLACEHOLDER_HERO_SLIDE: HeroSlide = {
   id: "placeholder-slide",
   title: "فروشگاه تخصصی مد و پوشاک ماوی",
-  subtitle: "مجموعه‌ای فاخر از برترین استایل‌ها و پوشاک باکیفیت و بااصالت",
-  badge: "ماوی MAVI",
+  subtitle: "",
   cta_label: "مشاهده محصولات",
   cta_link: "/products",
-  image_url: "/placeholder.webp",
+  image_url: "",
 };
-
-const DEFAULT_ADDITIONAL_SLIDES: HeroSlide[] = [
-  {
-    id: "hero-slide-2",
-    title: "کالکشن شیک و بهاره ماوی",
-    subtitle: "ترکیب اصالت و مینیمالیسم مدرن با پارچه‌های فوق‌العاده باکیفیت و تن‌خور عالی",
-    badge: "استایل برتر فصل",
-    cta_label: "مشاهده کالکشن بهاره",
-    cta_link: "/collections/spring-2026",
-    image_url: "https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=1600&auto=format&fit=crop",
-  },
-  {
-    id: "hero-slide-3",
-    title: "استایل مینیمال و پرفروش",
-    subtitle: "ظرافت در جزئیات، راحتی در هر حرکت و طراحی بدون تاریخ انقضا برای خاص‌پسندان",
-    badge: "منتخب استایلیست‌ها",
-    cta_label: "خرید پرفروش‌ترین‌ها",
-    cta_link: "/collections/best-sellers",
-    image_url: "https://images.unsplash.com/photo-1469334031218-e382a71b716b?q=80&w=1600&auto=format&fit=crop",
-  },
-];
 
 interface HomeClientProps {
   initialHero?: any;
@@ -154,23 +131,18 @@ export default function HomeClient({
         {
           id: "hero-db-1",
           title: sanitizeTitle(unwrapped.headline || unwrapped.title),
-          subtitle: unwrapped.subtitle || "طراحی‌های اختصاصی و دوخت باکیفیت برای درخشش شما در هر موقعیت",
-          badge: unwrapped.badge || "کالکشن جدید ۲۰۲۶",
-          cta_label: unwrapped.cta_label || "مشاهده جدیدترین‌ها",
+          subtitle: unwrapped.subtitle || "",
+          badge: unwrapped.badge,
+          cta_label: unwrapped.cta_label || "مشاهده محصولات",
           cta_link: unwrapped.cta_link || "/products",
           image_url: unwrapped.image_url,
         },
       ];
-      if (list.length === 1) {
-        list = [...list, ...DEFAULT_ADDITIONAL_SLIDES];
-      }
     }
-    if (list.length === 0) {
-      return [PLACEHOLDER_HERO_SLIDE, ...DEFAULT_ADDITIONAL_SLIDES];
-    }
-    return list;
+    return list.length > 0 ? list : [PLACEHOLDER_HERO_SLIDE];
   });
 
+  const reduceMotion = useReducedMotion();
   const [activeSlide, setActiveSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -346,16 +318,13 @@ export default function HomeClient({
               {
                 id: "hero-db-1",
                 title: sanitizeTitle(heroData.headline || heroData.title),
-                subtitle: heroData.subtitle || "طراحی‌های اختصاصی و دوخت باکیفیت برای درخشش شما در هر موقعیت",
-                badge: heroData.badge || "کالکشن جدید ۲۰۲۶",
-                cta_label: heroData.cta_label || "مشاهده جدیدترین‌ها",
+                subtitle: heroData.subtitle || "",
+                badge: heroData.badge,
+                cta_label: heroData.cta_label || "مشاهده محصولات",
                 cta_link: heroData.cta_link || "/products",
                 image_url: heroData.image_url,
               },
             ];
-            if (list.length === 1) {
-              list = [...list, ...DEFAULT_ADDITIONAL_SLIDES];
-            }
           }
           if (list.length > 0) {
             setHeroSlides(list);
@@ -405,12 +374,12 @@ export default function HomeClient({
   }, [heroSlides.length]);
 
   useEffect(() => {
-    if (isPaused || heroSlides.length <= 1) return;
+    if (reduceMotion || isPaused || heroSlides.length <= 1) return;
     const interval = setInterval(() => {
       nextSlide();
     }, 5000);
     return () => clearInterval(interval);
-  }, [isPaused, nextSlide, heroSlides.length]);
+  }, [reduceMotion, isPaused, nextSlide, heroSlides.length]);
 
   // Fallback image healer for missing/broken product images
   useEffect(() => {
@@ -458,30 +427,29 @@ export default function HomeClient({
         {isBannerVisible && (
           <motion.div
             key="top-announcement-sticky"
-            initial={{ opacity: 0, y: -10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.96, height: 0, transition: { duration: 0.35, ease: "easeInOut" } }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.23, 1, 0.32, 1] }}
             className="fixed top-[5.375rem] md:top-24 left-0 right-0 z-40 flex justify-center px-2 sm:px-4 pointer-events-none"
           >
             <div className="w-full max-w-5xl pointer-events-auto">
               <Banner
                 id="top-mavi-announcement"
-                variant="rainbow"
+                variant="normal"
                 persistDismiss={false}
                 onClose={() => setIsBannerDismissed(true)}
-                xColor="text-slate-500 hover:text-[#0082CA] hover:bg-sky-100/60"
-                className="rounded-2xl sm:rounded-full border border-sky-300/80 bg-gradient-to-l from-sky-50/95 via-white to-sky-50/95 shadow-md shadow-[#0082CA]/10 ring-1 ring-sky-200/50 backdrop-blur-xl w-full py-2 sm:py-2.5 px-8 sm:px-6"
+                xColor="text-slate-600 hover:text-primary hover:bg-sky-100/60 min-h-11 min-w-11"
+                className="rounded-2xl sm:rounded-full border border-sky-200 bg-white text-[#0B192C] w-full py-2 sm:py-2.5 px-12"
               >
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 text-center max-w-full">
-                  <span className="bg-amber-400 text-[#0B192C] font-black text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0 shadow-sm shadow-amber-400/30 flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-[#0082CA] fill-[#0082CA]/20 shrink-0" />
-                    {announcement.badge || "پیشنهاد ماوی"}
+                  <span className="bg-primary/10 text-primary font-bold text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full shrink-0">
+                    {announcement.badge || "اطلاعیه ماوی"}
                   </span>
                   {announcement.link ? (
                     <Link
                       href={announcement.link}
-                      className="text-xs sm:text-sm font-black text-[#0B192C] hover:text-[#0082CA] transition-colors leading-relaxed sm:leading-normal break-words text-balance max-w-full sm:max-w-xl underline-offset-4 hover:underline"
+                      className="text-xs sm:text-sm font-black text-[#0B192C] hover:text-primary transition-colors leading-relaxed sm:leading-normal break-words text-balance max-w-full sm:max-w-xl underline-offset-4 hover:underline"
                     >
                       {announcement.text}
                     </Link>
@@ -507,60 +475,72 @@ export default function HomeClient({
         )}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsPaused(false);
+        }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <div className="relative w-full h-[320px] sm:h-[400px] md:h-[500px] lg:h-[560px] xl:h-[600px] rounded-3xl md:rounded-[2.5rem] overflow-hidden shadow-2xl shadow-sky-950/15 border border-sky-100/90 bg-[#0B192C]">
-          <AnimatePresence mode="wait">
+        <div className="relative w-full h-[min(320px,60svh)] sm:h-[min(400px,65svh)] md:h-[min(500px,70svh)] lg:h-[min(560px,75svh)] xl:h-[min(600px,78svh)] rounded-2xl md:rounded-3xl overflow-hidden border border-sky-100/90 bg-[#0B192C]">
+          <AnimatePresence initial={false}>
             <motion.div
               key={currentSlide.id || currentSlideIndex}
-              initial={{ opacity: 0, scale: 1.02 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.65, ease: "easeInOut" }}
+              initial={reduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.23, 1, 0.32, 1] }}
               className="absolute inset-0 w-full h-full"
             >
               <Link
                 href={currentSlide.cta_link || "/products"}
-                className="block relative w-full h-full group cursor-pointer"
+                className="block relative w-full h-full group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
               >
-                {/* Background Photography with Rich Gradient Scrim */}
-                <img
-                  src={currentSlide.image_url || "/placeholder.webp"}
-                  alt={currentSlide.title}
-                  className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105"
-                  loading="eager"
-                  decoding="async"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = "/placeholder.webp";
-                  }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B192C]/90 via-[#0B192C]/35 to-transparent md:bg-gradient-to-l md:from-[#0B192C]/95 md:via-[#0B192C]/50 md:to-transparent" />
+                {currentSlide.image_url && (
+                  <>
+                    <img
+                      src={currentSlide.image_url}
+                      alt=""
+                      width={1600}
+                      height={900}
+                      className="w-full h-full object-cover object-center"
+                      loading="eager"
+                      decoding="async"
+                      fetchPriority={currentSlideIndex === 0 ? "high" : "auto"}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/placeholder.webp";
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B192C]/90 via-[#0B192C]/35 to-transparent md:bg-gradient-to-l md:from-[#0B192C]/95 md:via-[#0B192C]/50 md:to-transparent" />
+                  </>
+                )}
 
                 {/* Banner Editorial Typography & Actions */}
                 <div className="absolute inset-0 flex flex-col justify-end md:justify-center px-6 sm:px-12 md:px-16 lg:px-20 text-right z-10 pointer-events-none">
                   <div className="max-w-2xl lg:max-w-3xl space-y-2.5 md:space-y-4 pointer-events-auto pb-8 sm:pb-0">
                     {currentSlide.badge && (
-                      <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/20 border border-white/30 text-white backdrop-blur-md w-fit shadow-sm">
-                        <Sparkles className="w-3.5 h-3.5 text-sky-300" />
+                      <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-white w-fit">
                         <span className="text-[11px] sm:text-xs font-bold text-white tracking-wide">
                           {currentSlide.badge}
                         </span>
                       </div>
                     )}
 
-                    <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-white leading-tight md:leading-[1.15] drop-shadow-md">
+                    <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-white leading-tight md:leading-[1.15]">
                       {currentSlide.title}
                     </h1>
 
-                    <p className="text-xs sm:text-sm md:text-base lg:text-lg text-sky-100/90 font-medium line-clamp-2 md:line-clamp-3 leading-relaxed max-w-xl lg:max-w-2xl drop-shadow">
-                      {currentSlide.subtitle}
-                    </p>
+                    {currentSlide.subtitle && (
+                      <p className="text-xs sm:text-sm md:text-base lg:text-lg text-sky-100/90 font-medium line-clamp-2 md:line-clamp-3 leading-relaxed max-w-xl lg:max-w-2xl">
+                        {currentSlide.subtitle}
+                      </p>
+                    )}
 
                     <div className="pt-2 md:pt-4 flex justify-end sm:justify-start">
-                      <span className="inline-flex items-center gap-1.5 sm:gap-2 px-4 py-2 sm:px-8 sm:py-3.5 rounded-full bg-[#0082CA] text-white text-[11px] sm:text-sm md:text-base font-bold shadow-lg shadow-[#0082CA]/30 group-hover:bg-[#006CA8] transition-all transform group-hover:scale-105 active:scale-[0.98]">
-                        {currentSlide.cta_label || "مشاهده و خرید"}
-                        <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      <span className="inline-flex items-center gap-1.5 sm:gap-2 min-h-11 px-5 sm:px-8 py-2.5 sm:py-3.5 rounded-full bg-primary text-white text-xs sm:text-sm md:text-base font-bold transition-colors duration-200 group-hover:bg-primary-hover group-active:scale-[0.98]">
+                        {currentSlide.cta_label || "مشاهده محصولات"}
+                        <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </span>
                     </div>
                   </div>
@@ -573,39 +553,48 @@ export default function HomeClient({
           {heroSlides.length > 1 && (
             <>
               <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   prevSlide();
                 }}
                 aria-label="اسلاید قبلی"
-                className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/35 hover:bg-black/60 text-white border border-white/20 backdrop-blur-md flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer shadow-lg"
+                className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 h-11 w-11 rounded-full bg-[#0B192C]/70 hover:bg-[#0B192C] text-white border border-white/25 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
+                <ChevronRight aria-hidden="true" className="w-5 h-5" />
               </button>
               <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   nextSlide();
                 }}
                 aria-label="اسلاید بعدی"
-                className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/35 hover:bg-black/60 text-white border border-white/20 backdrop-blur-md flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer shadow-lg"
+                className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 h-11 w-11 rounded-full bg-[#0B192C]/70 hover:bg-[#0B192C] text-white border border-white/25 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
+                <ChevronLeft aria-hidden="true" className="w-5 h-5" />
               </button>
 
               {/* Slider Dots / Progress Track */}
-              <div className="absolute bottom-3 sm:bottom-6 left-0 right-0 z-20 flex items-center justify-center gap-2">
+              <div className="absolute bottom-1.5 sm:bottom-4 left-0 right-0 z-20 flex items-center justify-center">
                 {heroSlides.map((_, index) => (
                   <button
                     key={index}
+                    type="button"
                     onClick={() => setActiveSlide(index)}
-                    aria-label={`انتقال به اسلاید ${index + 1}`}
-                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                      currentSlideIndex === index
-                        ? "w-7 sm:w-8 bg-[#0082CA] shadow-md shadow-[#0082CA]/50"
-                        : "w-2 bg-white/40 hover:bg-white/70"
-                    }`}
-                  />
+                    aria-label={`نمایش اسلاید ${toPersianDigits(index + 1)}`}
+                    aria-current={currentSlideIndex === index ? "true" : undefined}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 rounded-full transition-[width,background-color] duration-200 ease-out ${
+                        currentSlideIndex === index
+                          ? "w-7 bg-primary"
+                          : "w-2 bg-white/60 hover:bg-white"
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
             </>
@@ -619,7 +608,7 @@ export default function HomeClient({
       <section className="w-full max-w-7xl mx-auto px-4 md:px-6 py-6 sm:py-8">
         <Reveal className="flex items-center justify-between mb-4 pb-2 border-b border-sky-100/70">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#0082CA]" />
+            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-primary" />
             <h2 className="text-sm md:text-base font-extrabold text-[#0B192C]">
               دسته‌بندی‌ها
             </h2>
@@ -634,13 +623,13 @@ export default function HomeClient({
             disabled={!canScrollCategoriesPrev}
             aria-label="دسته‌بندی‌های قبلی"
             className={cn(
-              "flex absolute right-0 top-[46px] sm:top-[56px] -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-full border shadow-sm backdrop-blur-sm items-center justify-center transition-all duration-200 cursor-pointer",
+              "flex absolute right-0 top-[46px] sm:top-[56px] -translate-y-1/2 z-10 h-11 w-11 rounded-full border items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               canScrollCategoriesPrev
-                ? "bg-white/95 hover:bg-[#0082CA] text-slate-700 hover:text-white border-sky-200 shadow-md hover:shadow-lg active:scale-95 opacity-100 scale-100 pointer-events-auto"
-                : "opacity-0 scale-75 pointer-events-none invisible"
+                ? "bg-white hover:bg-primary text-slate-700 hover:text-white border-sky-200"
+                : "opacity-0 pointer-events-none invisible"
             )}
           >
-            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+            <ChevronRight aria-hidden="true" className="w-5 h-5" />
           </button>
 
           <div
@@ -653,9 +642,9 @@ export default function HomeClient({
                 key={cat.id}
                 href={`/products?category=${encodeURIComponent(cat.slug || cat.name)}`}
                 aria-label={`دسته‌بندی ${cat.name}`}
-                className="group flex flex-col items-center gap-2 shrink-0 snap-start w-[84px] sm:w-[104px] py-1 focus-visible:outline-none"
+                className="group flex flex-col items-center gap-2 shrink-0 snap-start w-[84px] sm:w-[104px] py-1 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                <span className="relative block w-[84px] h-[84px] sm:w-[104px] sm:h-[104px] rounded-full overflow-hidden bg-sky-50 border border-sky-100 group-hover:border-[#0082CA] group-focus-visible:ring-2 group-focus-visible:ring-[#0082CA] group-focus-visible:ring-offset-2 transition-[border-color,box-shadow] duration-200 shadow-sm group-hover:shadow-md">
+                <span className="relative block w-[84px] h-[84px] sm:w-[104px] sm:h-[104px] rounded-full overflow-hidden bg-sky-50 border border-sky-100 group-hover:border-primary transition-colors duration-200">
                   <img
                     src={cat.image || "/placeholder.webp"}
                     alt={cat.name}
@@ -668,7 +657,7 @@ export default function HomeClient({
                     }}
                   />
                 </span>
-                <span className="min-h-[2rem] text-[11px] sm:text-xs font-bold text-[#0B192C] group-hover:text-[#0082CA] transition-colors text-center line-clamp-2 leading-tight">
+                <span className="min-h-[2rem] text-[11px] sm:text-xs font-bold text-[#0B192C] group-hover:text-primary transition-colors text-center line-clamp-2 leading-tight">
                   {cat.name}
                 </span>
               </Link>
@@ -681,13 +670,13 @@ export default function HomeClient({
             disabled={!canScrollCategoriesNext}
             aria-label="دسته‌بندی‌های بعدی"
             className={cn(
-              "flex absolute left-0 top-[46px] sm:top-[56px] -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-full border shadow-sm backdrop-blur-sm items-center justify-center transition-all duration-200 cursor-pointer",
+              "flex absolute left-0 top-[46px] sm:top-[56px] -translate-y-1/2 z-10 h-11 w-11 rounded-full border items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               canScrollCategoriesNext
-                ? "bg-white/95 hover:bg-[#0082CA] text-slate-700 hover:text-white border-sky-200 shadow-md hover:shadow-lg active:scale-95 opacity-100 scale-100 pointer-events-auto"
-                : "opacity-0 scale-75 pointer-events-none invisible"
+                ? "bg-white hover:bg-primary text-slate-700 hover:text-white border-sky-200"
+                : "opacity-0 pointer-events-none invisible"
             )}
           >
-            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+            <ChevronLeft aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
       </section>
@@ -698,7 +687,7 @@ export default function HomeClient({
       <ProductRail
         title="جدیدترین محصولات"
         subtitle="جدیدترین استایل‌ها و کالکشن‌های مد روز اضافه شده به فروشگاه ماوی"
-        icon={<Sparkles className="w-4 h-4 text-white" />}
+        icon={<Shirt aria-hidden="true" className="w-4 h-4 text-white" />}
         products={newestProducts}
         viewAllHref="/products?sort=newest"
         emptyTitle="هنوز محصولی ثبت نشده است"
@@ -722,7 +711,7 @@ export default function HomeClient({
         <ProductRail
           title="تخفیفات شگفت‌انگیز"
           subtitle="بیشترین تخفیف‌های این هفته روی استایل‌ها و کالکشن‌های منتخب ماوی"
-          icon={<Percent className="w-4 h-4 text-white" />}
+          icon={<Percent aria-hidden="true" className="w-4 h-4 text-white" />}
           iconTone="rose"
           products={dealProducts}
           viewAllHref="/products?has_discount=true"
@@ -736,48 +725,46 @@ export default function HomeClient({
       {/* ----------------------------------------------------------------- */}
       {discountSection?.enabled && (
         <section className="w-full max-w-7xl mx-auto px-4 md:px-6 py-6 sm:py-10">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B192C] via-[#004870] to-[#0082CA] text-white p-6 sm:p-10 md:p-12 shadow-2xl border border-sky-400/20">
-            {/* Background image overlay if provided */}
+          <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-[#0B192C] text-white p-6 sm:p-10 md:p-12">
+            {/* Optional CMS background photo with a flat scrim */}
             {discountSection.background_image && (
-              <div className="absolute inset-0 z-0">
+              <div aria-hidden="true" className="absolute inset-0 z-0">
                 <img
                   src={discountSection.background_image}
-                  alt={discountSection.title || "کمپین تخفیفات ماوی"}
-                  className="w-full h-full object-cover opacity-25 mix-blend-overlay"
+                  alt=""
+                  className="w-full h-full object-cover opacity-30"
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = "/placeholder.webp";
+                    e.currentTarget.style.display = "none";
                   }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0B192C]/90 via-[#0B192C]/70 to-[#0082CA]/80" />
+                <div className="absolute inset-0 bg-[#0B192C]/75" />
               </div>
             )}
-
-            {/* Glowing Accent Orbs */}
-            <div className="absolute -top-24 -left-24 w-80 h-80 bg-[#0091DF]/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 -right-24 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
               {/* Left Column: Campaign Copy */}
               <Reveal className="max-w-2xl space-y-4">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold shadow-sm">
-                  <Percent className="w-3.5 h-3.5 text-sky-200" />
-                  <span>فروش فوق‌العاده و محدود</span>
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-white text-xs font-bold">
+                  <Percent aria-hidden="true" className="w-3.5 h-3.5 text-sky-200" />
+                  <span>تخفیف‌های ماوی</span>
                 </div>
 
-                <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
-                  {discountSection.title || "جشنواره تخفیفات استثنایی ماوی"}
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight">
+                  {discountSection.title || "تخفیف‌های این هفته ماوی"}
                 </h2>
 
-                <p className="text-sm sm:text-base text-sky-100/90 leading-relaxed font-normal">
-                  {discountSection.subtitle ||
-                    "فرصت ویژه خرید شیک‌ترین استایل‌ها و کالکشن‌های مد و پوشاک با تخفیف‌های شگفت‌انگیز"}
-                </p>
+                {discountSection.subtitle && (
+                  <p className="text-sm sm:text-base text-sky-100/90 leading-relaxed font-normal">
+                    {discountSection.subtitle}
+                  </p>
+                )}
 
-                {/* Expiration Note / Badge if deadline is present */}
                 {discountSection.expires_at && (
-                  <div className="inline-flex items-center gap-2 text-xs font-medium text-sky-200/90 pt-1">
-                    <Clock className="w-4 h-4 text-sky-300" />
-                    <span>مهلت استفاده از تخفیف‌های این کمپین محدود است.</span>
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-sky-200 pt-1">
+                    <Clock aria-hidden="true" className="w-4 h-4 text-sky-300" />
+                    <span>مهلت استفاده از این تخفیف‌ها محدود است.</span>
                   </div>
                 )}
               </Reveal>
@@ -787,14 +774,14 @@ export default function HomeClient({
                 <Button
                   asChild
                   size="lg"
-                  className="rounded-full px-8 sm:px-10 py-4 bg-white text-[#0082CA] font-black hover:bg-sky-50 shadow-xl shadow-black/20 hover:shadow-2xl active:scale-[0.98] transition-all text-sm cursor-pointer"
+                  className="rounded-full px-8 sm:px-10 h-12 bg-white text-primary font-black hover:bg-sky-50 active:scale-[0.98] transition-[background-color,transform] duration-150 text-sm cursor-pointer"
                 >
                   <Link
                     href={discountSection.cta_link || "/products?has_discount=true"}
                     className="flex items-center justify-center gap-2.5"
                   >
-                    <span>{discountSection.cta_text || "مشاهده محصولات جشنواره"}</span>
-                    <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" />
+                    <span>{discountSection.cta_text || "مشاهده محصولات تخفیف‌دار"}</span>
+                    <ArrowLeft aria-hidden="true" className="w-4 h-4" />
                   </Link>
                 </Button>
               </div>
@@ -813,40 +800,40 @@ export default function HomeClient({
       {/* ----------------------------------------------------------------- */}
       <section className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-4 pb-2 sm:pb-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 text-center">
-          <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-sky-100 shadow-sm">
-            <div className="w-10 h-10 rounded-xl bg-sky-100 text-[#0082CA] flex items-center justify-center shrink-0 shadow-sm">
-              <Truck className="w-5 h-5 text-[#0082CA]" />
+          <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-sky-100">
+            <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Truck aria-hidden="true" className="w-5 h-5" />
             </div>
             <div className="text-right">
               <span className="text-xs md:text-sm font-bold text-[#0B192C] block">ارسال اکسپرس</span>
-              <span className="text-[10px] md:text-xs text-slate-500 block">ارسال سریع به تمام کشور</span>
+              <span className="text-[11px] md:text-xs text-slate-600 block">ارسال سریع به تمام کشور</span>
             </div>
           </div>
-          <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-sky-100 shadow-sm">
-            <div className="w-10 h-10 rounded-xl bg-sky-100 text-[#0082CA] flex items-center justify-center shrink-0 shadow-sm">
-              <ShieldCheck className="w-5 h-5 text-[#0082CA]" />
+          <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-sky-100">
+            <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <ShieldCheck aria-hidden="true" className="w-5 h-5" />
             </div>
             <div className="text-right">
               <span className="text-xs md:text-sm font-bold text-[#0B192C] block">اصالت تضمینی</span>
-              <span className="text-[10px] md:text-xs text-slate-500 block">متریال وارداتی درجه یک</span>
+              <span className="text-[11px] md:text-xs text-slate-600 block">متریال وارداتی درجه یک</span>
             </div>
           </div>
-          <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-sky-100 shadow-sm">
-            <div className="w-10 h-10 rounded-xl bg-sky-100 text-[#0082CA] flex items-center justify-center shrink-0 shadow-sm">
-              <RefreshCw className="w-5 h-5 text-[#0082CA]" />
+          <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-sky-100">
+            <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <RefreshCw aria-hidden="true" className="w-5 h-5" />
             </div>
             <div className="text-right">
               <span className="text-xs md:text-sm font-bold text-[#0B192C] block">ضمانت تعویض</span>
-              <span className="text-[10px] md:text-xs text-slate-500 block">۷ روز تعویض سایز آسان</span>
+              <span className="text-[11px] md:text-xs text-slate-600 block">۷ روز تعویض سایز آسان</span>
             </div>
           </div>
-          <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-sky-100 shadow-sm">
-            <div className="w-10 h-10 rounded-xl bg-sky-100 text-[#0082CA] flex items-center justify-center shrink-0 shadow-sm">
-              <Headphones className="w-5 h-5 text-[#0082CA]" />
+          <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-sky-100">
+            <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Headphones aria-hidden="true" className="w-5 h-5" />
             </div>
             <div className="text-right">
               <span className="text-xs md:text-sm font-bold text-[#0B192C] block">پشتیبانی ماوی</span>
-              <span className="text-[10px] md:text-xs text-slate-500 block">پاسخگویی سریع ۲۴ ساعته</span>
+              <span className="text-[11px] md:text-xs text-slate-600 block">پاسخگویی سریع ۲۴ ساعته</span>
             </div>
           </div>
         </div>

@@ -435,6 +435,30 @@ export async function fetchCategory(slug: string): Promise<any | null> {
 }
 
 /**
+ * Fetch one page of a category's products (20 per page, matches the API max page_size).
+ */
+export async function fetchCategoryProductsPage(
+  slug: string,
+  page = 1
+): Promise<{ items: any[]; hasMore: boolean }> {
+  const base = getApiBaseUrl();
+  const cleanSlug = encodeURIComponent(slug.trim());
+  try {
+    const res = await fetch(
+      `${base}/api/products/?category=${cleanSlug}&page=${page}&page_size=20`,
+      { next: { revalidate: 60 }, headers: getInternalApiHeaders() }
+    );
+    if (!res.ok) return { items: [], hasMore: false };
+    const data = await res.json();
+    if (Array.isArray(data)) return { items: data, hasMore: false };
+    const items = Array.isArray(data?.results) ? data.results : [];
+    return { items, hasMore: Boolean(data?.next) };
+  } catch {
+    return { items: [], hasMore: false };
+  }
+}
+
+/**
  * Fetch products belonging to a category
  */
 export async function fetchCategoryProducts(slug: string, pageSize = 24): Promise<any[]> {

@@ -569,6 +569,7 @@ export default function AdminCMSPage() {
         title: discountSection.title,
         subtitle: discountSection.subtitle,
         cta_text: discountSection.cta_text,
+        cta_link: discountSection.cta_link || "",
         background_image: discountSection.background_image,
         collection_slug: discountSection.collection_slug || undefined,
       });
@@ -583,13 +584,13 @@ export default function AdminCMSPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-white flex items-center gap-3">
-            <FileText className="w-8 h-8 text-amber-400" />
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
+            <FileText aria-hidden="true" className="w-8 h-8 text-primary" />
             سیستم مدیریت محتوا (CMS)
           </h1>
-          <p className="text-xs md:text-sm text-gray-400 mt-1">
+          <p className="text-xs md:text-sm text-muted-foreground mt-1">
             مدیریت بنرهای اسلایدر، نوار اطلاعیه، کمپین تخفیفات و بخش مقالات فروشگاه
           </p>
         </div>
@@ -597,98 +598,98 @@ export default function AdminCMSPage() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl" className="w-full">
-        <TabsList className="bg-[#111111] border border-white/10 p-1.5 rounded-2xl mb-8 flex w-max gap-2">
+        <TabsList aria-hidden="true" className="bg-card border border-border p-1.5 rounded-2xl mb-8 flex w-full sm:w-max flex-wrap gap-2">
           <TabsTrigger
             value="site-content"
-            className="rounded-xl px-5 py-2.5 data-[state=active]:bg-white data-[state=active]:text-black text-gray-400 font-bold text-xs md:text-sm transition-all flex items-center gap-2"
+            className="rounded-xl px-4 sm:px-5 min-h-11 data-[state=active]:bg-card text-foreground text-muted-foreground font-bold text-xs md:text-sm transition-colors flex items-center gap-2"
           >
-            <LayoutTemplate className="w-4 h-4" />
+            <LayoutTemplate aria-hidden="true" className="w-4 h-4" />
             بنرها و بخش‌های اصلی سایت
           </TabsTrigger>
           <TabsTrigger
             value="discount-campaign"
-            className="rounded-xl px-5 py-2.5 data-[state=active]:bg-white data-[state=active]:text-black text-gray-400 font-bold text-xs md:text-sm transition-all flex items-center gap-2"
+            className="rounded-xl px-4 sm:px-5 min-h-11 data-[state=active]:bg-card text-foreground text-muted-foreground font-bold text-xs md:text-sm transition-colors flex items-center gap-2"
           >
-            <Sparkles className="w-4 h-4 text-amber-400" />
+            <Sparkles aria-hidden="true" className="w-4 h-4 text-amber-700" />
             کمپین تخفیفات و بنر فروش ویژه
           </TabsTrigger>
         </TabsList>
 
         {/* --- Tab 1: Site Content (Banners & Notices) --- */}
-        <TabsContent value="site-content" className="space-y-8 outline-none mt-0">
+        <TabsContent value="site-content" className="space-y-8 outline-none mt-0 focus-visible:ring-2 focus-visible:ring-ring">
           {/* Section 1: Announcement Bar */}
-          <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+          <div className="bg-card border border-border rounded-2xl p-6 md:p-8 space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
-                  <Megaphone className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+                  <Megaphone aria-hidden="true" className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base md:text-lg font-bold text-white">نوار اطلاعیه بالای سایت</h3>
-                  <p className="text-xs text-gray-400">نمایش پیام‌های تخفیف، ارسال رایگان یا اخبار فوری به تمام کاربران</p>
+                  <h3 className="text-base md:text-lg font-bold text-foreground">نوار اطلاعیه بالای سایت</h3>
+                  <p className="text-xs text-muted-foreground">نمایش پیام‌های تخفیف، ارسال رایگان یا اخبار فوری به تمام کاربران</p>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setAnnouncement({ ...announcement, enabled: !announcement.enabled })}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition-colors cursor-pointer ${
                   announcement.enabled
-                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 shadow-sm"
-                    : "bg-white/5 border-white/10 text-gray-400 hover:bg-white/10"
+ ?"bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                    : "bg-muted border-border text-muted-foreground hover:bg-accent"
                 }`}
               >
-                <span className={`w-2 h-2 rounded-full ${announcement.enabled ? "bg-emerald-400 animate-pulse" : "bg-gray-500"}`} />
+                <span className={`w-2 h-2 rounded-full ${announcement.enabled ? "bg-emerald-500 " : "bg-slate-300"}`} />
                 <span>{announcement.enabled ? "نوار اطلاعیه فعال است" : "نوار اطلاعیه غیرفعال است"}</span>
               </button>
             </div>
 
             {/* Live Preview Box */}
             <div className="space-y-2">
-              <span className="text-[11px] font-bold text-gray-400 flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5" />
+              <span className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                <Eye aria-hidden="true" className="w-3.5 h-3.5" />
                 پیش‌نمایش زنده در سایت:
               </span>
-              <div className="p-3 rounded-xl bg-[#1a1a1a] border border-white/10 text-center text-xs flex items-center justify-center gap-2">
+              <div className="p-3 rounded-xl bg-muted border border-border text-center text-xs flex items-center justify-center gap-2">
                 {announcement.badge && (
-                  <span className="bg-amber-400 text-[#0B192C] text-[10px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm shadow-amber-400/20">
-                    <Sparkles className="w-3 h-3 text-[#0082CA] fill-[#0082CA]/20 shrink-0" />
+                  <span className="bg-primary text-primary-foreground text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ">
+                    <Sparkles aria-hidden="true" className="w-3 h-3 text-primary fill-primary/20 shrink-0" />
                     {announcement.badge}
                   </span>
                 )}
-                <span className="text-gray-200">{announcement.text || "متن اطلاعیه"}</span>
+                <span className="text-foreground">{announcement.text || "متن اطلاعیه"}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-300">عنوان نشان (Badge)</label>
+                <label className="text-xs font-medium text-foreground">عنوان نشان (Badge)</label>
                 <Input
                   value={announcement.badge}
                   onChange={(e) => setAnnouncement({ ...announcement, badge: e.target.value })}
                   placeholder="مثال: فروش ویژه"
-                  className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                  className="bg-background border-border h-11 text-foreground text-xs"
                 />
               </div>
 
               <div className="md:col-span-2 space-y-2">
-                <label className="text-xs font-medium text-gray-300">متن پیام اطلاعیه</label>
+                <label className="text-xs font-medium text-foreground">متن پیام اطلاعیه</label>
                 <Input
                   value={announcement.text}
                   onChange={(e) => setAnnouncement({ ...announcement, text: e.target.value })}
                   placeholder="متن پیام بالای سایت..."
-                  className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                  className="bg-background border-border h-11 text-foreground text-xs"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-300">لینک هدف کلیک</label>
+              <label className="text-xs font-medium text-foreground">لینک هدف کلیک</label>
               <Input
                 value={announcement.link}
                 onChange={(e) => setAnnouncement({ ...announcement, link: e.target.value })}
                 placeholder="/women یا https://..."
-                className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                className="bg-background border-border h-11 text-foreground text-xs"
                 dir="ltr"
               />
             </div>
@@ -697,29 +698,29 @@ export default function AdminCMSPage() {
               <Button
                 onClick={saveAnnouncement}
                 disabled={isLoading}
-                className="h-11 px-6 rounded-xl bg-white text-black hover:bg-gray-200 font-bold text-xs flex items-center gap-2"
+                className="h-11 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2"
               >
-                <Save className="w-4 h-4" />
+                <Save aria-hidden="true" className="w-4 h-4" />
                 ذخیره تغییرات اطلاعیه
               </Button>
             </div>
           </div>
 
           {/* Section 2: Hero Banner Slider */}
-          <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+          <div className="bg-card border border-border rounded-2xl p-6 md:p-8 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center">
-                  <Sparkles className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+                  <Sparkles aria-hidden="true" className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
+                  <h3 className="text-base md:text-lg font-bold text-foreground flex items-center gap-2">
                     اسلایدر و بنرهای صفحه نخست
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/10 text-gray-300">
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-foreground">
                       {heroSlides.length} اسلاید
                     </span>
                   </h3>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-muted-foreground">
                     مدیریت اسلایدهای متحرک بالای سایت با امکان آپلود تصویر افقی (۱۶:۹) یا درج لینک CDN
                   </p>
                 </div>
@@ -728,9 +729,9 @@ export default function AdminCMSPage() {
               <Button
                 type="button"
                 onClick={handleAddSlide}
-                className="h-10 px-4 rounded-xl bg-[#0082CA] hover:bg-[#0072b2] text-white text-xs font-bold flex items-center gap-2 self-start md:self-auto cursor-pointer shadow-md"
+ className="h-10 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold flex items-center gap-2 self-start md:self-auto cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
+                <Plus aria-hidden="true" className="w-4 h-4" />
                 افزودن اسلاید جدید
               </Button>
             </div>
@@ -738,35 +739,35 @@ export default function AdminCMSPage() {
             {/* Live Preview Card */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-gray-400 flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5 text-[#0082CA]" />
+                <span className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                  <Eye aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
                   پیش‌نمایش زنده اسلاید {previewSlideIndex + 1} از {heroSlides.length}:
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setPreviewSlideIndex((prev) => (prev > 0 ? prev - 1 : heroSlides.length - 1))}
-                    className="p-1 rounded-md text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                    className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
                     title="اسلاید قبلی"
                   >
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight aria-hidden="true" className="w-4 h-4" />
                   </button>
-                  <span className="text-[11px] text-gray-400 font-mono px-1">
+                  <span className="text-[11px] text-muted-foreground font-mono px-1">
                     {previewSlideIndex + 1} / {heroSlides.length}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPreviewSlideIndex((prev) => (prev < heroSlides.length - 1 ? prev + 1 : 0))}
-                    className="p-1 rounded-md text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                    className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
                     title="اسلاید بعدی"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <ChevronLeft aria-hidden="true" className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
               {heroSlides[previewSlideIndex] && (
-                <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#0a0a0a] min-h-[220px] md:min-h-[260px] p-6 md:p-8 flex flex-col justify-end">
+                <div className="relative rounded-2xl overflow-hidden border border-border bg-background min-h-[220px] md:min-h-[260px] p-6 md:p-8 flex flex-col justify-end">
                   {heroSlides[previewSlideIndex].image_url ? (
                     <img
                       src={heroSlides[previewSlideIndex].image_url}
@@ -774,7 +775,7 @@ export default function AdminCMSPage() {
                       className="absolute inset-0 w-full h-full object-cover opacity-50"
                     />
                   ) : (
-                    <div className="absolute inset-0 flex items-center justify-center text-xs text-gray-500 bg-white/[0.02]">
+                    <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground bg-muted/50">
                       تصویر برای این اسلاید تنظیم نشده است
                     </div>
                   )}
@@ -782,19 +783,19 @@ export default function AdminCMSPage() {
 
                   <div className="relative z-10 space-y-2 max-w-xl">
                     {heroSlides[previewSlideIndex].badge && (
-                      <span className="inline-block bg-[#0082CA]/80 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                      <span className="inline-block bg-primary/90 text-primary-foreground text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                         {heroSlides[previewSlideIndex].badge}
                       </span>
                     )}
-                    <h4 className="text-lg md:text-2xl font-black text-white">
+                    <h4 className="text-lg md:text-2xl font-bold text-foreground">
                       {heroSlides[previewSlideIndex].title || "تیتر اسلاید"}
                     </h4>
-                    <p className="text-xs md:text-sm text-gray-300 line-clamp-2">
+                    <p className="text-xs md:text-sm text-foreground line-clamp-2">
                       {heroSlides[previewSlideIndex].subtitle || "توضیحات اسلاید..."}
                     </p>
                     {heroSlides[previewSlideIndex].cta_label && (
                       <div className="pt-2">
-                        <span className="inline-flex items-center gap-1.5 bg-white text-black font-bold text-xs px-4 py-2 rounded-xl shadow-lg">
+                        <span className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground font-bold text-xs px-4 py-2 rounded-xl">
                           {heroSlides[previewSlideIndex].cta_label}
                         </span>
                       </div>
@@ -802,14 +803,14 @@ export default function AdminCMSPage() {
                   </div>
 
                   {/* Indicators */}
-                  <div className="absolute bottom-3 left-4 z-10 flex items-center gap-1.5">
+                  <div className="absolute bottom-3 start-4 z-10 flex items-center gap-1.5">
                     {heroSlides.map((_, i) => (
                       <button
                         key={i}
                         type="button"
                         onClick={() => setPreviewSlideIndex(i)}
-                        className={`h-1.5 rounded-full transition-all ${
-                          i === previewSlideIndex ? "w-6 bg-[#0082CA]" : "w-1.5 bg-white/40 hover:bg-white/70"
+                        className={`h-1.5 rounded-full transition-colors ${
+                          i === previewSlideIndex ? "w-6 bg-primary" : "w-1.5 bg-muted hover:bg-accent"
                         }`}
                         title={`رفتن به اسلاید ${i + 1}`}
                       />
@@ -821,34 +822,34 @@ export default function AdminCMSPage() {
 
             {/* Slide Configuration Cards */}
             <div className="space-y-4 pt-2">
-              <h4 className="text-xs font-bold text-gray-300 flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-[#0082CA]" />
+              <h4 className="text-xs font-bold text-foreground flex items-center gap-2">
+                <Sliders aria-hidden="true" className="w-4 h-4 text-primary" />
                 فهرست و ویرایش اسلایدها:
               </h4>
 
               {heroSlides.map((slide, index) => (
                 <div
                   key={slide.id || index}
-                  className={`bg-[#0a0a0a] border rounded-2xl p-5 md:p-6 transition-all space-y-4 ${
-                    previewSlideIndex === index ? "border-[#0082CA]/60 shadow-lg shadow-[#0082CA]/5" : "border-white/10 hover:border-white/20"
+                  className={`bg-background border rounded-2xl p-5 md:p-6 transition-colors space-y-4 ${
+                    previewSlideIndex === index ? "border-primary/60 " : "border-border hover:border-primary/30"
                   }`}
                 >
                   {/* Slide Card Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-white/5">
+                  <div className="flex items-center justify-between pb-3 border-b border-border">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-lg bg-white/10 text-white font-bold text-xs flex items-center justify-center">
+                      <span className="w-6 h-6 rounded-lg bg-muted text-foreground font-bold text-xs flex items-center justify-center">
                         {index + 1}
                       </span>
-                      <span className="text-xs font-bold text-white">
+                      <span className="text-xs font-bold text-foreground">
                         {slide.title ? (slide.title.length > 35 ? `${slide.title.slice(0, 35)}...` : slide.title) : `اسلاید شماره ${index + 1}`}
                       </span>
                       <button
                         type="button"
                         onClick={() => setPreviewSlideIndex(index)}
-                        className={`text-[10px] px-2 py-0.5 rounded-full transition-colors ${
+                        className={`text-[11px] px-2 py-0.5 rounded-full transition-colors ${
                           previewSlideIndex === index
-                            ? "bg-[#0082CA] text-white"
-                            : "bg-white/5 text-gray-400 hover:text-white hover:bg-white/10"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground hover:text-foreground hover:bg-accent"
                         }`}
                       >
                         {previewSlideIndex === index ? "در حال پیش‌نمایش" : "مشاهده در پیش‌نمایش"}
@@ -860,28 +861,28 @@ export default function AdminCMSPage() {
                         type="button"
                         onClick={() => handleMoveSlide(index, -1)}
                         disabled={index === 0}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 disabled:pointer-events-none transition-colors"
                         title="انتقال به بالا (اسلاید قبلی)"
                       >
-                        <ChevronUp className="w-4 h-4" />
+                        <ChevronUp aria-hidden="true" className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleMoveSlide(index, 1)}
                         disabled={index === heroSlides.length - 1}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 disabled:pointer-events-none transition-colors"
                         title="انتقال به پایین (اسلاید بعدی)"
                       >
-                        <ChevronDown className="w-4 h-4" />
+                        <ChevronDown aria-hidden="true" className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteSlide(index)}
                         disabled={heroSlides.length <= 1}
-                        className="p-1.5 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 disabled:opacity-30 disabled:pointer-events-none transition-colors mr-1"
+                        className="p-1.5 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10 disabled:opacity-30 disabled:pointer-events-none transition-colors me-1"
                         title="حذف این اسلاید"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 aria-hidden="true" className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -889,54 +890,54 @@ export default function AdminCMSPage() {
                   {/* Slide Fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className="text-xs font-medium text-gray-300">تیتر اصلی اسلاید</label>
+                      <label className="text-xs font-medium text-foreground">تیتر اصلی اسلاید</label>
                       <Input
                         value={slide.title}
                         onChange={(e) => handleUpdateSlide(index, "title", e.target.value)}
                         placeholder="استایل لوکس و مینیمال..."
-                        className="bg-[#111111] border-white/10 h-11 text-white text-xs"
+                        className="bg-card border-border h-11 text-foreground text-xs"
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-medium text-gray-300">برچسب کوچک بالای تیتر (Badge)</label>
+                      <label className="text-xs font-medium text-foreground">برچسب کوچک بالای تیتر (Badge)</label>
                       <Input
                         value={slide.badge || ""}
                         onChange={(e) => handleUpdateSlide(index, "badge", e.target.value)}
                         placeholder="مثال: کالکشن جدید ۲۰۲۶"
-                        className="bg-[#111111] border-white/10 h-11 text-white text-xs"
+                        className="bg-card border-border h-11 text-foreground text-xs"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-medium text-gray-300">متن توضیحات اسلاید</label>
+                    <label className="text-xs font-medium text-foreground">متن توضیحات اسلاید</label>
                     <Input
                       value={slide.subtitle}
                       onChange={(e) => handleUpdateSlide(index, "subtitle", e.target.value)}
                       placeholder="توضیحات تکمیلی یا پیام ترغیب‌کننده..."
-                      className="bg-[#111111] border-white/10 h-11 text-white text-xs"
+                      className="bg-card border-border h-11 text-foreground text-xs"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className="text-xs font-medium text-gray-300">متن روی دکمه (CTA)</label>
+                      <label className="text-xs font-medium text-foreground">متن روی دکمه (CTA)</label>
                       <Input
                         value={slide.cta_label}
                         onChange={(e) => handleUpdateSlide(index, "cta_label", e.target.value)}
                         placeholder="مشاهده محصولات"
-                        className="bg-[#111111] border-white/10 h-11 text-white text-xs"
+                        className="bg-card border-border h-11 text-foreground text-xs"
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-medium text-gray-300">لینک مقصد کلیک دکمه</label>
+                      <label className="text-xs font-medium text-foreground">لینک مقصد کلیک دکمه</label>
                       <Input
                         value={slide.cta_link}
                         onChange={(e) => handleUpdateSlide(index, "cta_link", e.target.value)}
                         placeholder="/products یا /collections/spring"
-                        className="bg-[#111111] border-white/10 h-11 text-white text-xs font-mono"
+                        className="bg-card border-border h-11 text-foreground text-xs font-mono"
                         dir="ltr"
                       />
                     </div>
@@ -961,46 +962,46 @@ export default function AdminCMSPage() {
               <Button
                 onClick={saveHeroSlides}
                 disabled={isLoading}
-                className="h-11 px-6 rounded-xl bg-white text-black hover:bg-gray-200 font-bold text-xs flex items-center gap-2 cursor-pointer shadow-lg"
+                className="h-11 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2 cursor-pointer"
               >
-                <Save className="w-4 h-4" />
+                <Save aria-hidden="true" className="w-4 h-4" />
                 ذخیره تغییرات اسلایدر بنرها
               </Button>
             </div>
           </div>
 
           {/* Section 3: Homepage Blog / Journal Section */}
-          <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+          <div className="bg-card border border-border rounded-2xl p-6 md:p-8 space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-[#0082CA] flex items-center justify-center">
-                  <BookOpen className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+                  <BookOpen aria-hidden="true" className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base md:text-lg font-bold text-white">بخش مقالات و مجله مد در صفحه اصلی</h3>
-                  <p className="text-xs text-gray-400">کنترل نمایش آخرین مقالات وبلاگ، عناوین چندزبانه و تعداد موارد در صفحه نخست</p>
+                  <h3 className="text-base md:text-lg font-bold text-foreground">بخش مقالات و مجله مد در صفحه اصلی</h3>
+                  <p className="text-xs text-muted-foreground">کنترل نمایش آخرین مقالات وبلاگ، عناوین چندزبانه و تعداد موارد در صفحه نخست</p>
                 </div>
               </div>
 
               <div className="flex items-center gap-3">
                 <Link
                   href="/admin/blog"
-                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-500/30 text-sky-400 hover:bg-sky-500/10 text-xs font-bold transition-colors"
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-primary/20 text-primary hover:bg-primary/10 text-xs font-bold transition-colors"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink aria-hidden="true" className="w-3.5 h-3.5" />
                   <span>مدیریت مقالات</span>
                 </Link>
 
                 <button
                   type="button"
                   onClick={() => setBlogSection({ ...blogSection, enabled: !blogSection.enabled })}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition-colors cursor-pointer ${
                     blogSection.enabled
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 shadow-sm"
-                      : "bg-white/5 border-white/10 text-gray-400 hover:bg-white/10"
+ ?"bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                      : "bg-muted border-border text-muted-foreground hover:bg-accent"
                   }`}
                 >
-                  <span className={`w-2 h-2 rounded-full ${blogSection.enabled ? "bg-emerald-400 animate-pulse" : "bg-gray-500"}`} />
+                  <span className={`w-2 h-2 rounded-full ${blogSection.enabled ? "bg-emerald-500 " : "bg-slate-300"}`} />
                   <span>{blogSection.enabled ? "بخش وبلاگ فعال است" : "بخش وبلاگ غیرفعال است"}</span>
                 </button>
               </div>
@@ -1008,7 +1009,7 @@ export default function AdminCMSPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-300">عنوان بخش (فارسی)</label>
+                <label className="text-xs font-medium text-foreground">عنوان بخش (فارسی)</label>
                 <Input
                   value={blogSection.titles?.fa || ""}
                   onChange={(e) =>
@@ -1018,12 +1019,12 @@ export default function AdminCMSPage() {
                     })
                   }
                   placeholder="آخرین مقالات و مجله مد"
-                  className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                  className="bg-background border-border h-11 text-foreground text-xs"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-300">عنوان بخش (انگلیسی - English)</label>
+                <label className="text-xs font-medium text-foreground">عنوان بخش (انگلیسی - English)</label>
                 <Input
                   value={blogSection.titles?.en || ""}
                   onChange={(e) =>
@@ -1033,13 +1034,13 @@ export default function AdminCMSPage() {
                     })
                   }
                   placeholder="Latest Journal Articles"
-                  className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                  className="bg-background border-border h-11 text-foreground text-xs"
                   dir="ltr"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-300">عنوان بخش (عربی - العربية)</label>
+                <label className="text-xs font-medium text-foreground">عنوان بخش (عربی - العربية)</label>
                 <Input
                   value={blogSection.titles?.ar || ""}
                   onChange={(e) =>
@@ -1049,14 +1050,14 @@ export default function AdminCMSPage() {
                     })
                   }
                   placeholder="آخر المقالات ومجلة الموضة"
-                  className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                  className="bg-background border-border h-11 text-foreground text-xs"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-300">حداکثر تعداد مقالات نمایشی در صفحه اصلی</label>
+                <label className="text-xs font-medium text-foreground">حداکثر تعداد مقالات نمایشی در صفحه اصلی</label>
                 <select
                   value={blogSection.max_items || 3}
                   onChange={(e) =>
@@ -1065,7 +1066,7 @@ export default function AdminCMSPage() {
                       max_items: Number(e.target.value),
                     })
                   }
-                  className="w-full bg-[#0a0a0a] border border-white/10 h-11 rounded-xl px-3 text-white text-xs outline-none focus:ring-1 focus:ring-[#0082CA]"
+                  className="w-full bg-background border border-border h-11 rounded-xl px-3 text-foreground text-xs outline-none focus:ring-2 focus:ring-ring"
                 >
                   <option value={2}>۲ مقاله</option>
                   <option value={3}>۳ مقاله (پیش‌فرض)</option>
@@ -1075,8 +1076,8 @@ export default function AdminCMSPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-300">وضعیت محتوای مجله</label>
-                <div className="p-3 bg-[#0a0a0a] border border-white/10 rounded-xl text-xs text-gray-400 flex items-center justify-between h-11">
+                <label className="text-xs font-medium text-foreground">وضعیت محتوای مجله</label>
+                <div className="p-3 bg-background border border-border rounded-xl text-xs text-muted-foreground flex items-center justify-between h-11">
                   <span>مقالات به‌صورت خودکار بر اساس جدیدترین موارد منتشر شده لود می‌شوند.</span>
                 </div>
               </div>
@@ -1086,29 +1087,29 @@ export default function AdminCMSPage() {
               <Button
                 onClick={saveBlogSection}
                 disabled={isLoading}
-                className="h-11 px-6 rounded-xl bg-white text-black hover:bg-gray-200 font-bold text-xs flex items-center gap-2"
+                className="h-11 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2"
               >
-                <Save className="w-4 h-4" />
+                <Save aria-hidden="true" className="w-4 h-4" />
                 ذخیره تنظیمات بخش مقالات
               </Button>
             </div>
           </div>
 
           {/* Section 4: MAVI Suggested Sets */}
-          <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+          <div className="bg-card border border-border rounded-2xl p-6 md:p-8 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 shrink-0 rounded-xl bg-[#0082CA]/10 border border-[#0082CA]/20 text-[#0082CA] flex items-center justify-center">
-                  <Shirt className="w-5 h-5" />
+                <div className="w-10 h-10 shrink-0 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+                  <Shirt aria-hidden="true" className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
+                  <h3 className="text-base md:text-lg font-bold text-foreground flex items-center gap-2">
                     ست‌های پیشنهادی ماوی
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/10 text-gray-300">
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-foreground">
                       {suggestedSets.sets.length.toLocaleString("fa-IR")} ست
                     </span>
                   </h3>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-muted-foreground">
                     برای هر ست عکس آپلود کنید و تکه‌های آن (مثل شومیز و شلوار) را با لینک صفحه محصولشان اضافه کنید.
                   </p>
                 </div>
@@ -1118,52 +1119,52 @@ export default function AdminCMSPage() {
                 <button
                   type="button"
                   onClick={() => setSuggestedSets((prev) => ({ ...prev, enabled: !prev.enabled }))}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition-colors cursor-pointer ${
                     suggestedSets.enabled
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 shadow-sm"
-                      : "bg-white/5 border-white/10 text-gray-400 hover:bg-white/10"
+ ?"bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                      : "bg-muted border-border text-muted-foreground hover:bg-accent"
                   }`}
                 >
-                  <span className={`w-2 h-2 rounded-full ${suggestedSets.enabled ? "bg-emerald-400" : "bg-gray-500"}`} />
+                  <span className={`w-2 h-2 rounded-full ${suggestedSets.enabled ? "bg-emerald-500" : "bg-slate-300"}`} />
                   <span>{suggestedSets.enabled ? "بخش ست‌ها فعال است" : "بخش ست‌ها غیرفعال است"}</span>
                 </button>
 
                 <Button
                   type="button"
                   onClick={addSuggestedSet}
-                  className="h-10 px-4 rounded-xl bg-[#0082CA] hover:bg-[#0072b2] text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md"
+ className="h-10 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold flex items-center gap-2 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus aria-hidden="true" className="w-4 h-4" />
                   افزودن ست جدید
                 </Button>
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-300">عنوان بخش در صفحه اصلی</label>
+              <label className="text-xs font-medium text-foreground">عنوان بخش در صفحه اصلی</label>
               <Input
                 value={suggestedSets.title}
                 onChange={(e) => setSuggestedSets((prev) => ({ ...prev, title: e.target.value }))}
                 placeholder={DEFAULT_SUGGESTED_SETS_TITLE}
-                className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                className="bg-background border-border h-11 text-foreground text-xs"
               />
             </div>
 
             {suggestedSets.sets.length === 0 && (
-              <p className="rounded-2xl border border-dashed border-white/10 bg-[#0a0a0a] p-4 text-center text-xs text-gray-500">
+              <p className="rounded-2xl border border-dashed border-border bg-background p-4 text-center text-xs text-muted-foreground">
                 هنوز ستی اضافه نشده است. با دکمه «افزودن ست جدید» شروع کنید.
               </p>
             )}
 
             <div className="space-y-4">
               {suggestedSets.sets.map((set, setIndex) => (
-                <div key={set.id || setIndex} className="bg-[#0a0a0a] border border-white/10 rounded-2xl p-5 md:p-6 space-y-4">
-                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/5">
+                <div key={set.id || setIndex} className="bg-background border border-border rounded-2xl p-5 md:p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-6 h-6 shrink-0 rounded-lg bg-white/10 text-white font-bold text-xs flex items-center justify-center">
+                      <span className="w-6 h-6 shrink-0 rounded-lg bg-muted text-foreground font-bold text-xs flex items-center justify-center">
                         {setIndex + 1}
                       </span>
-                      <span className="text-xs font-bold text-white truncate">
+                      <span className="text-xs font-bold text-foreground truncate">
                         {set.name || `ست شماره ${setIndex + 1}`}
                       </span>
                     </div>
@@ -1175,9 +1176,9 @@ export default function AdminCMSPage() {
                         disabled={setIndex === 0}
                         aria-label="انتقال ست به بالا"
                         title="انتقال به بالا"
-                        className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
                       >
-                        <ChevronUp className="w-4 h-4" />
+                        <ChevronUp aria-hidden="true" className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
@@ -1185,18 +1186,18 @@ export default function AdminCMSPage() {
                         disabled={setIndex === suggestedSets.sets.length - 1}
                         aria-label="انتقال ست به پایین"
                         title="انتقال به پایین"
-                        className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
                       >
-                        <ChevronDown className="w-4 h-4" />
+                        <ChevronDown aria-hidden="true" className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => removeSuggestedSet(setIndex)}
                         aria-label="حذف ست"
                         title="حذف این ست"
-                        className="flex h-10 w-10 items-center justify-center rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 aria-hidden="true" className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -1204,32 +1205,32 @@ export default function AdminCMSPage() {
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
                     <div className="space-y-3">
                       <div className="space-y-2">
-                        <label className="text-xs font-medium text-gray-300">نام ست (اختیاری)</label>
+                        <label className="text-xs font-medium text-foreground">نام ست (اختیاری)</label>
                         <Input
                           value={set.name}
                           onChange={(e) => updateSuggestedSet(setIndex, { name: e.target.value })}
                           placeholder="مثال: ست بهاره"
                           aria-label={`نام ست شماره ${setIndex + 1}`}
-                          className="bg-[#111111] border-white/10 h-11 text-white text-xs"
+                          className="bg-card border-border h-11 text-foreground text-xs"
                         />
                       </div>
 
                       <div className="space-y-2">
-                        <span className="text-xs font-medium text-gray-300 flex items-center gap-1.5">
-                          <Link2 className="w-3.5 h-3.5 text-[#0082CA]" />
+                        <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                          <Link2 aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
                           تکه‌های این ست و لینک هر تکه
                         </span>
 
                         <div className="space-y-2">
                           {set.items.map((item, itemIndex) => (
-                            <div key={itemIndex} className="bg-[#111111] border border-white/10 rounded-xl p-2.5 space-y-2">
+                            <div key={itemIndex} className="bg-card border border-border rounded-xl p-2.5 space-y-2">
                               <div className="flex flex-col sm:flex-row gap-2">
                                 <Input
                                   value={item.label}
                                   onChange={(e) => updateSetItem(setIndex, itemIndex, "label", e.target.value)}
                                   placeholder="نام تکه (مثال: شومیز)"
                                   aria-label={`نام تکه ${itemIndex + 1} از ست ${setIndex + 1}`}
-                                  className="sm:w-36 bg-[#181818] border-white/10 h-10 text-xs text-white rounded-lg"
+                                  className="sm:w-36 bg-card border-border h-10 text-xs text-foreground rounded-lg"
                                 />
                                 <Input
                                   value={item.url}
@@ -1237,7 +1238,7 @@ export default function AdminCMSPage() {
                                   placeholder="/products/... یا https://..."
                                   dir="ltr"
                                   aria-label={`لینک تکه ${itemIndex + 1} از ست ${setIndex + 1}`}
-                                  className="flex-1 min-w-0 bg-[#181818] border-white/10 h-10 text-xs text-white rounded-lg font-mono"
+                                  className="flex-1 min-w-0 bg-card border-border h-10 text-xs text-foreground rounded-lg font-mono"
                                 />
                               </div>
                               <div className="flex items-center justify-end gap-1">
@@ -1246,41 +1247,41 @@ export default function AdminCMSPage() {
                                   onClick={() => moveSetItem(setIndex, itemIndex, -1)}
                                   disabled={itemIndex === 0}
                                   aria-label="انتقال تکه به بالا"
-                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
                                 >
-                                  <ChevronUp className="w-4 h-4" />
+                                  <ChevronUp aria-hidden="true" className="w-4 h-4" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => moveSetItem(setIndex, itemIndex, 1)}
                                   disabled={itemIndex === set.items.length - 1}
                                   aria-label="انتقال تکه به پایین"
-                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
                                 >
-                                  <ChevronDown className="w-4 h-4" />
+                                  <ChevronDown aria-hidden="true" className="w-4 h-4" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => removeSetItem(setIndex, itemIndex)}
                                   aria-label="حذف تکه"
-                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:text-rose-400 hover:bg-white/10 transition-colors cursor-pointer"
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-accent transition-colors cursor-pointer"
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 aria-hidden="true" className="w-4 h-4" />
                                 </button>
                               </div>
                             </div>
                           ))}
 
                           {set.items.length === 0 && (
-                            <p className="text-[11px] text-gray-500">هنوز تکه‌ای برای این ست اضافه نشده است.</p>
+                            <p className="text-[11px] text-muted-foreground">هنوز تکه‌ای برای این ست اضافه نشده است.</p>
                           )}
 
                           <button
                             type="button"
                             onClick={() => addSetItem(setIndex)}
-                            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/10 px-3 text-xs font-bold text-gray-300 hover:border-[#0082CA] hover:text-white transition-colors cursor-pointer"
+                            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-xs font-bold text-foreground hover:border-primary hover:text-foreground transition-colors cursor-pointer"
                           >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus aria-hidden="true" className="w-3.5 h-3.5" />
                             افزودن تکه
                           </button>
                         </div>
@@ -1300,18 +1301,18 @@ export default function AdminCMSPage() {
             </div>
 
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <p className="text-[11px] text-gray-400">
+              <p className="text-[11px] text-muted-foreground">
                 لینک داخلی با / (مثل /products/نام-محصول) و لینک خارجی با https:// شروع شود. تکه‌های بدون نام یا لینک ذخیره نمی‌شوند.
               </p>
               <Button
                 onClick={saveSuggestedSets}
                 disabled={isSavingSuggestedSets}
-                className="h-11 px-6 rounded-xl bg-white text-black hover:bg-gray-200 font-bold text-xs flex items-center gap-2 cursor-pointer"
+                className="h-11 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2 cursor-pointer"
               >
                 {isSavingSuggestedSets ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Save className="w-4 h-4" />
+                  <Save aria-hidden="true" className="w-4 h-4" />
                 )}
                 ذخیره ست‌های پیشنهادی
               </Button>
@@ -1319,24 +1320,24 @@ export default function AdminCMSPage() {
           </div>
 
           {/* Section: Search chips */}
-          <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+          <div className="bg-card border border-border rounded-2xl p-6 md:p-8 space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center">
-                <Search className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+                <Search aria-hidden="true" className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-sm font-black text-white">چیپ‌های محبوب جستجو</h2>
-                <p className="text-[11px] text-gray-400 mt-0.5">
+                <h2 className="text-sm font-bold text-foreground">چیپ‌های محبوب جستجو</h2>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
                   این دسته‌بندی‌ها بالای نوار جستجو در صفحه کاتالوگ نمایش داده می‌شوند.
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="bg-[#0a0a0a] border border-white/10 rounded-2xl p-4 space-y-3">
+              <div className="bg-background border border-border rounded-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">دسته‌بندی‌های موجود</span>
-                  <span className="text-[10px] text-gray-500">
+                  <span className="text-xs font-bold text-foreground">دسته‌بندی‌های موجود</span>
+                  <span className="text-[11px] text-muted-foreground">
                     {chipCategories.length.toLocaleString("fa-IR")} دسته
                   </span>
                 </div>
@@ -1344,9 +1345,9 @@ export default function AdminCMSPage() {
                   value={chipFilter}
                   onChange={(e) => setChipFilter(e.target.value)}
                   placeholder="جستجوی دسته‌بندی..."
-                  className="bg-[#181818] border-white/10 h-9 text-xs text-white rounded-xl"
+                  className="bg-card border-border h-9 text-xs text-foreground rounded-xl"
                 />
-                <div className="max-h-64 overflow-y-auto divide-y divide-white/5">
+                <div className="max-h-64 overflow-y-auto divide-y divide-border">
                   {chipCategories
                     .filter((c) =>
                       (c.name || "").toLowerCase().includes(chipFilter.trim().toLowerCase())
@@ -1358,28 +1359,28 @@ export default function AdminCMSPage() {
                       return (
                         <label
                           key={cat.id}
-                          className="flex items-center gap-2 py-2 text-xs text-gray-300 cursor-pointer"
+                          className="flex items-center gap-2 py-2 text-xs text-foreground cursor-pointer"
                         >
                           <input
                             type="checkbox"
                             checked={selected}
                             onChange={() => toggleChip(cat)}
-                            className="accent-[#0082CA] cursor-pointer"
+                            className="accent-primary cursor-pointer"
                           />
                           <span className="truncate">{cat.name}</span>
                         </label>
                       );
                     })}
                   {chipCategories.length === 0 && (
-                    <p className="text-[11px] text-gray-500 py-3">دسته‌بندی‌ای یافت نشد.</p>
+                    <p className="text-[11px] text-muted-foreground py-3">دسته‌بندی‌ای یافت نشد.</p>
                   )}
                 </div>
               </div>
 
-              <div className="bg-[#0a0a0a] border border-white/10 rounded-2xl p-4 space-y-3">
+              <div className="bg-background border border-border rounded-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">چیپ‌های انتخاب‌شده</span>
-                  <span className="text-[10px] text-gray-500">
+                  <span className="text-xs font-bold text-foreground">چیپ‌های انتخاب‌شده</span>
+                  <span className="text-[11px] text-muted-foreground">
                     {chipItems.length.toLocaleString("fa-IR")} مورد
                   </span>
                 </div>
@@ -1392,7 +1393,7 @@ export default function AdminCMSPage() {
                     return (
                       <div
                         key={item.category_id}
-                        className="flex items-center gap-2 bg-[#181818] border border-white/10 rounded-xl p-2"
+                        className="flex items-center gap-2 bg-card border border-border rounded-xl p-2"
                       >
                         <div className="flex flex-col">
                           <button
@@ -1400,27 +1401,27 @@ export default function AdminCMSPage() {
                             onClick={() => moveChip(index, -1)}
                             disabled={index === 0}
                             aria-label="انتقال به بالا"
-                            className="p-0.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <ChevronUp className="w-3.5 h-3.5" />
+                            <ChevronUp aria-hidden="true" className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => moveChip(index, 1)}
                             disabled={index === chipItems.length - 1}
                             aria-label="انتقال به پایین"
-                            className="p-0.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <ChevronDown className="w-3.5 h-3.5" />
+                            <ChevronDown aria-hidden="true" className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
                         <div className="flex-1 min-w-0 space-y-1">
-                          <p className="text-[11px] font-bold text-white truncate">
+                          <p className="text-[11px] font-bold text-foreground truncate">
                             {cat?.name || "دسته‌بندی حذف‌شده"}
                           </p>
                           {!cat && (
-                            <p className="text-[10px] text-rose-400">این دسته‌بندی حذف شده است</p>
+                            <p className="text-[11px] text-destructive">این دسته‌بندی حذف شده است</p>
                           )}
                           <Input
                             value={item.label || ""}
@@ -1432,7 +1433,7 @@ export default function AdminCMSPage() {
                               )
                             }
                             placeholder={cat?.name || "برچسب چیپ"}
-                            className="bg-[#101010] border-white/10 h-8 text-[11px] text-white rounded-lg"
+                            className="bg-background border-border h-8 text-[11px] text-foreground rounded-lg"
                           />
                         </div>
 
@@ -1442,16 +1443,16 @@ export default function AdminCMSPage() {
                             setChipItems((prev) => prev.filter((_, idx) => idx !== index))
                           }
                           aria-label="حذف از چیپ‌ها"
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-white/10 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-accent transition-colors cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     );
                   })}
 
                   {chipItems.length === 0 && (
-                    <p className="text-[11px] text-gray-500 py-3">
+                    <p className="text-[11px] text-muted-foreground py-3">
                       دسته‌بندی‌ای انتخاب نشده است.
                     </p>
                   )}
@@ -1460,18 +1461,18 @@ export default function AdminCMSPage() {
             </div>
 
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <p className="text-[11px] text-gray-400">
+              <p className="text-[11px] text-muted-foreground">
                 در صورت خالی بودن، شش دسته‌بندی سطح اول به‌طور خودکار نمایش داده می‌شوند.
               </p>
               <Button
                 onClick={saveChips}
                 disabled={isSavingChips}
-                className="h-11 px-6 rounded-xl bg-white text-black hover:bg-gray-200 font-bold text-xs flex items-center gap-2"
+                className="h-11 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2"
               >
                 {isSavingChips ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Save className="w-4 h-4" />
+                  <Save aria-hidden="true" className="w-4 h-4" />
                 )}
                 ذخیره چیپ‌های جستجو
               </Button>
@@ -1480,27 +1481,27 @@ export default function AdminCMSPage() {
         </TabsContent>
 
         {/* --- Tab 3: Discount Campaign & Promotional Banner --- */}
-        <TabsContent value="discount-campaign" className="space-y-8 outline-none mt-0">
+        <TabsContent value="discount-campaign" className="space-y-8 outline-none mt-0 focus-visible:ring-2 focus-visible:ring-ring">
           {/* Campaign Status & Action Bar */}
-          <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="bg-card border border-border rounded-2xl p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-3">
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-black border ${
+                  className={`px-3 py-1 rounded-full text-xs font-bold border ${
                     discountSection.enabled
-                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                      : "bg-zinc-800 text-zinc-400 border-zinc-700"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-muted text-muted-foreground border-border"
                   }`}
                 >
                   {discountSection.enabled ? "کمپین فعال است" : "کمپین غیرفعال است"}
                 </span>
-                <span className="text-white text-sm font-bold">
+                <span className="text-foreground text-sm font-bold">
                   {discountSection.enabled
                     ? `تخفیف گروهی روی محصولات فروشگاه فعال و بنر اختصاصی در سایت نمایش داده می‌شود`
                     : `برای شروع جشنواره، درصد تخفیف و محصولات را مشخص کرده و دکمه فعال‌سازی را بزنید`}
                 </span>
               </div>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-muted-foreground">
                 با فعال‌سازی کمپین، درصد تخفیف مشخص‌شده در یک تراکنش امن دیتابیسی روی تمام محصولات انتخابی اعمال می‌شود و بنر اختصاصی در بالای فوتر فعال می‌گردد.
               </p>
             </div>
@@ -1511,7 +1512,7 @@ export default function AdminCMSPage() {
                   onClick={handleDeactivateCampaign}
                   disabled={isCampaignLoading}
                   variant="destructive"
-                  className="h-11 px-5 rounded-xl font-bold text-xs bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+                  className="h-11 px-5 rounded-xl font-bold text-xs bg-destructive hover:bg-destructive/90 text-white cursor-pointer"
                 >
                   {isCampaignLoading ? "در حال غیرفعال‌سازی..." : "غیرفعال‌سازی و بازگرداندن قیمت‌ها"}
                 </Button>
@@ -1519,7 +1520,7 @@ export default function AdminCMSPage() {
               <Button
                 onClick={handleActivateCampaign}
                 disabled={isCampaignLoading || selectedProductIds.length === 0}
-                className="h-11 px-6 rounded-xl bg-[#0082CA] hover:bg-[#006CA8] text-white font-bold text-xs shadow-lg shadow-[#0082CA]/25 cursor-pointer"
+                className="h-11 px-6 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs cursor-pointer "
               >
                 {isCampaignLoading ? "در حال پردازش..." : "فعال‌سازی و انتشار کمپین"}
               </Button>
@@ -1529,22 +1530,22 @@ export default function AdminCMSPage() {
           {/* Grid of Rules and Banner Media */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Box 1: Rules & Percentage */}
-            <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+            <div className="bg-card border border-border rounded-2xl p-6 md:p-8 space-y-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
-                  <Sparkles className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center">
+                  <Sparkles aria-hidden="true" className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base md:text-lg font-bold text-white">درصد تخفیف و زمان انقضا</h3>
-                  <p className="text-xs text-gray-400">مشخصات اصلی جشنواره فروش ویژه</p>
+                  <h3 className="text-base md:text-lg font-bold text-foreground">درصد تخفیف و زمان انقضا</h3>
+                  <p className="text-xs text-muted-foreground">مشخصات اصلی جشنواره فروش ویژه</p>
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-xs">
-                    <label className="font-bold text-gray-300">درصد تخفیف عمومی (٪)</label>
-                    <span className="font-mono text-amber-400 font-bold">{campaignPercent}٪</span>
+                    <label className="font-bold text-foreground">درصد تخفیف عمومی (٪)</label>
+                    <span className="font-mono text-amber-700 font-bold">{campaignPercent}٪</span>
                   </div>
                   <Input
                     type="number"
@@ -1552,21 +1553,21 @@ export default function AdminCMSPage() {
                     max={99}
                     value={campaignPercent}
                     onChange={(e) => setCampaignPercent(Math.min(99, Math.max(1, Number(e.target.value))))}
-                    className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs font-mono"
+                    className="bg-background border-border h-11 text-foreground text-xs font-mono"
                     dir="ltr"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-300">مهلت پایان کمپین (اختیاری)</label>
+                  <label className="text-xs font-medium text-foreground">مهلت پایان کمپین (اختیاری)</label>
                   <Input
                     type="datetime-local"
                     value={campaignExpiresAt}
                     onChange={(e) => setCampaignExpiresAt(e.target.value)}
-                    className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs font-mono"
+                    className="bg-background border-border h-11 text-foreground text-xs font-mono"
                     dir="ltr"
                   />
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-[11px] text-muted-foreground">
                     در صورت تعیین مهلت، با گذشت تاریخ انقضا محصولات تخفیف‌دار به طور خودکار از فید حراج حذف می‌شوند.
                   </p>
                 </div>
@@ -1592,7 +1593,7 @@ export default function AdminCMSPage() {
                       }}
                       disabled={isCampaignLoading}
                       variant="outline"
-                      className="h-10 px-4 rounded-xl border-amber-500/30 text-amber-400 bg-amber-500/5 hover:bg-amber-500/10 text-xs font-bold"
+                      className="h-10 px-4 rounded-xl border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100 text-xs font-bold"
                     >
                       بروزرسانی سریع درصد یا مهلت
                     </Button>
@@ -1602,55 +1603,55 @@ export default function AdminCMSPage() {
             </div>
 
             {/* Box 2: Promotional Banner Content */}
-            <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+            <div className="bg-card border border-border rounded-2xl p-6 md:p-8 space-y-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
-                  <LayoutTemplate className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+                  <LayoutTemplate aria-hidden="true" className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base md:text-lg font-bold text-white">تنظیمات بنر اختصاصی فروش ویژه</h3>
-                  <p className="text-xs text-gray-400">محتوای بنر تبلیغاتی جشنواره در بالای فوتر صفحه نخست</p>
+                  <h3 className="text-base md:text-lg font-bold text-foreground">تنظیمات بنر اختصاصی فروش ویژه</h3>
+                  <p className="text-xs text-muted-foreground">محتوای بنر تبلیغاتی جشنواره در بالای فوتر صفحه نخست</p>
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-300">عنوان بنر</label>
+                  <label className="text-xs font-medium text-foreground">عنوان بنر</label>
                   <Input
                     value={discountSection.title}
                     onChange={(e) => setDiscountSection({ ...discountSection, title: e.target.value })}
                     placeholder="جشنواره تخفیفات استثنایی ماوی"
-                    className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                    className="bg-background border-border h-11 text-foreground text-xs"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-300">زیرعنوان / توضیحات بنر</label>
+                  <label className="text-xs font-medium text-foreground">زیرعنوان / توضیحات بنر</label>
                   <Input
                     value={discountSection.subtitle}
                     onChange={(e) => setDiscountSection({ ...discountSection, subtitle: e.target.value })}
                     placeholder="تخفیف‌های ویژه بر روی برترین استایل‌های این فصل"
-                    className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                    className="bg-background border-border h-11 text-foreground text-xs"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <label className="text-xs font-medium text-gray-300">متن دکمه (CTA)</label>
+                    <label className="text-xs font-medium text-foreground">متن دکمه (CTA)</label>
                     <Input
                       value={discountSection.cta_text}
                       onChange={(e) => setDiscountSection({ ...discountSection, cta_text: e.target.value })}
                       placeholder="مشاهده محصولات جشنواره"
-                      className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs"
+                      className="bg-background border-border h-11 text-foreground text-xs"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-medium text-gray-300">لینک دکمه</label>
+                    <label className="text-xs font-medium text-foreground">لینک دکمه</label>
                     <Input
                       value={discountSection.cta_link}
                       onChange={(e) => setDiscountSection({ ...discountSection, cta_link: e.target.value })}
                       placeholder="/products?has_discount=true"
-                      className="bg-[#0a0a0a] border-white/10 h-11 text-white text-xs font-mono"
+                      className="bg-background border-border h-11 text-foreground text-xs font-mono"
                       dir="ltr"
                     />
                   </div>
@@ -1671,9 +1672,9 @@ export default function AdminCMSPage() {
                   <Button
                     onClick={handleSaveCampaignBanner}
                     disabled={isCampaignLoading}
-                    className="h-10 px-5 rounded-xl bg-white text-black hover:bg-gray-200 text-xs font-bold flex items-center gap-2 cursor-pointer"
+                    className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-bold flex items-center gap-2 cursor-pointer"
                   >
-                    <Save className="w-4 h-4" />
+                    <Save aria-hidden="true" className="w-4 h-4" />
                     ذخیره تنظیمات بنر
                   </Button>
                 </div>
@@ -1682,16 +1683,16 @@ export default function AdminCMSPage() {
           </div>
 
           {/* Product Multi-Selector for Campaign */}
-          <div className="bg-[#111111] border border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+          <div className="bg-card border border-border rounded-2xl p-6 md:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
+                <h3 className="text-base md:text-lg font-bold text-foreground flex items-center gap-2">
                   <span>محصولات حاضر در جشنواره</span>
-                  <span className="text-xs font-normal text-gray-400">
+                  <span className="text-xs font-normal text-muted-foreground">
                     ({selectedProductIds.length} از {productsList.length} محصول انتخاب شده)
                   </span>
                 </h3>
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   محصولاتی که مایلید با تخفیف {campaignPercent}٪ به فروش برسند را تیک بزنید.
                 </p>
               </div>
@@ -1701,7 +1702,7 @@ export default function AdminCMSPage() {
                   onClick={() => setSelectedProductIds(productsList.map((p) => p.id))}
                   variant="outline"
                   size="sm"
-                  className="h-9 px-3 rounded-xl border-white/10 bg-white/5 text-white hover:bg-white/10 text-xs font-bold cursor-pointer"
+                  className="h-9 px-3 rounded-xl border-border bg-muted text-foreground hover:bg-accent text-xs font-bold cursor-pointer"
                 >
                   انتخاب همه
                 </Button>
@@ -1709,14 +1710,14 @@ export default function AdminCMSPage() {
                   onClick={() => setSelectedProductIds([])}
                   variant="outline"
                   size="sm"
-                  className="h-9 px-3 rounded-xl border-white/10 bg-white/5 text-gray-400 hover:bg-white/10 text-xs font-bold cursor-pointer"
+                  className="h-9 px-3 rounded-xl border-border bg-muted text-muted-foreground hover:bg-accent text-xs font-bold cursor-pointer"
                 >
                   لغو انتخاب‌ها
                 </Button>
                 <Button
                   onClick={handleActivateCampaign}
                   disabled={isCampaignLoading || selectedProductIds.length === 0}
-                  className="h-9 px-4 rounded-xl bg-[#0082CA] hover:bg-[#006CA8] text-white text-xs font-bold shadow-md shadow-[#0082CA]/25 cursor-pointer"
+                  className="h-9 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold cursor-pointer "
                 >
                   {isCampaignLoading ? "در حال ثبت..." : `اعمال تخفیف ${campaignPercent}٪ روی ${selectedProductIds.length} محصول`}
                 </Button>
@@ -1724,14 +1725,14 @@ export default function AdminCMSPage() {
             </div>
 
             {/* Product Filter Search */}
-            <div className="flex items-center gap-3 bg-[#0a0a0a] border border-white/10 rounded-2xl px-4 py-2">
-              <Search className="w-4 h-4 text-gray-500 shrink-0" />
+            <div className="flex items-center gap-3 bg-background border border-border rounded-2xl px-4 py-2">
+              <Search aria-hidden="true" className="w-4 h-4 text-muted-foreground shrink-0" />
               <input
                 type="text"
                 value={productSearch}
                 onChange={(e) => setProductSearch(e.target.value)}
                 placeholder="جستجو در نام محصول یا دسته‌بندی..."
-                className="flex-1 bg-transparent border-none outline-none text-white text-xs placeholder:text-gray-600"
+                className="flex-1 bg-transparent border-none outline-none text-foreground text-xs placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
 
@@ -1748,60 +1749,57 @@ export default function AdminCMSPage() {
                   const calculatedDiscountPrice = Math.round(price * (1 - campaignPercent / 100));
 
                   return (
-                    <div
+                    <label
                       key={product.id}
-                      onClick={() => {
-                        if (isSelected) {
-                          setSelectedProductIds((prev) => prev.filter((id) => id !== product.id));
-                        } else {
-                          setSelectedProductIds((prev) => [...prev, product.id]);
-                        }
-                      }}
-                      className={`p-3 rounded-2xl border transition-all cursor-pointer flex gap-3 items-center ${
+                      className={`p-3 rounded-2xl border transition-colors cursor-pointer flex gap-3 items-center focus-within:ring-2 focus-within:ring-ring ${
                         isSelected
-                          ? "bg-[#0082CA]/15 border-[#0082CA] shadow-md shadow-[#0082CA]/10"
-                          : "bg-[#161616] border-white/5 hover:border-white/20"
+                          ? "bg-primary/15 border-primary"
+                          : "bg-card border-border hover:border-primary/30"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={() => {}}
-                        className="w-4 h-4 rounded accent-[#0082CA] cursor-pointer"
+                        onChange={() =>
+                          setSelectedProductIds((prev) =>
+                            isSelected ? prev.filter((id) => id !== product.id) : [...prev, product.id]
+                          )
+                        }
+                        className="w-4 h-4 rounded accent-primary cursor-pointer"
                       />
                       <img
                         src={product.imageUrl || product.image_url || product.image || "/placeholder.webp"}
                         alt={product.title || product.name}
-                        className="w-12 h-14 object-cover rounded-xl border border-white/10 bg-black/20 shrink-0"
+                        className="w-12 h-14 object-cover rounded-xl border border-border bg-muted shrink-0"
                       />
                       <div className="flex-1 min-w-0">
-                        <span className="text-xs font-bold text-white block truncate">
+                        <span className="text-xs font-bold text-foreground block truncate">
                           {product.title || product.name}
                         </span>
                         <div className="flex items-center gap-1.5 mt-0.5 text-[11px] font-mono">
-                          <span className="text-gray-400 line-through">
+                          <span className="text-muted-foreground line-through">
                             {price.toLocaleString("fa-IR")}
                           </span>
-                          <span className="text-amber-400 font-bold">
+                          <span className="text-amber-700 font-bold">
                             {calculatedDiscountPrice.toLocaleString("fa-IR")}
                           </span>
                         </div>
                       </div>
-                    </div>
+                    </label>
                   );
                 })}
             </div>
 
             {/* Bottom Action Footer for Product Selection */}
-            <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <span className="text-xs text-gray-400">
-                تعداد <strong className="text-white">{selectedProductIds.length}</strong> محصول برای اعمال تخفیف{" "}
-                <strong className="text-amber-400 font-mono">{campaignPercent}٪</strong> انتخاب شده است.
+            <div className="pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <span className="text-xs text-muted-foreground">
+                تعداد <strong className="text-foreground">{selectedProductIds.length}</strong> محصول برای اعمال تخفیف{" "}
+                <strong className="text-amber-700 font-mono">{campaignPercent}٪</strong> انتخاب شده است.
               </span>
               <Button
                 onClick={handleActivateCampaign}
                 disabled={isCampaignLoading || selectedProductIds.length === 0}
-                className="h-10 px-6 rounded-xl bg-[#0082CA] hover:bg-[#006CA8] text-white text-xs font-bold shadow-lg shadow-[#0082CA]/25 cursor-pointer"
+                className="h-10 px-6 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold cursor-pointer "
               >
                 {isCampaignLoading ? "در حال ثبت تخفیف‌ها..." : `ذخیره و اعمال تخفیف ${campaignPercent}٪ روی محصولات انتخاب شده`}
               </Button>

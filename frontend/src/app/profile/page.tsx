@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Package,
   MapPin,
@@ -27,7 +27,6 @@ import {
   Tag,
   ShoppingBag,
   ArrowRight,
-  Sparkles,
   Loader2,
   CreditCard,
   Calendar,
@@ -40,6 +39,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import { useWishlist } from "@/store/wishlist";
 import GradientMenu from "@/components/ui/gradient-menu";
+import { HoneycombLoader } from "@/components/ui/honeycomb-loader";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/error-utils";
@@ -47,7 +47,7 @@ import { formatShamsiDate } from "@/lib/jalali";
 import { ShamsiDatePicker } from "@/components/ui/shamsi-date-picker";
 import { cn } from "@/lib/utils";
 import { isTokenExpired, clearAuthSession, parseJwtPayload } from "@/lib/auth";
-import { formatPrice, parsePrice, getDiscountInfo } from "@/lib/price-utils";
+import { formatPrice, parsePrice, getDiscountInfo, toPersianDigits } from "@/lib/price-utils";
 import { LogoutConfirmationDialog } from "@/components/ui/logout-confirmation-dialog";
 import {
   UserAddress,
@@ -67,6 +67,34 @@ import {
   deleteStockAlert,
 } from "@/lib/stock-alerts-api";
 
+const ORDERS_PAGE_SIZE = 20;
+const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+type OrderFilter = "all" | "active" | "delivered" | "cancelled";
+
+const ORDER_FILTER_STATUSES: Record<OrderFilter, string | null> = {
+  all: null,
+  active: "pending,awaiting_payment,paid,packing,shipping",
+  delivered: "delivered",
+  cancelled: "cancelled,returned,refunded",
+};
+
+const TERMINAL_ORDER_NOTICE: Record<string, { text: string; className: string }> = {
+  cancelled: {
+    text: "این سفارش لغو شده است. در صورت نیاز با پشتیبانی تماس بگیرید.",
+    className: "bg-rose-50 border-rose-200 text-rose-700",
+  },
+  returned: {
+    text: "این سفارش مرجوع شده است. برای پیگیری بازگشت مبلغ با پشتیبانی تماس بگیرید.",
+    className: "bg-amber-50 border-amber-200 text-amber-800",
+  },
+  refunded: {
+    text: "مبلغ این سفارش به حساب شما بازگردانده شده است.",
+    className: "bg-teal-50 border-teal-200 text-teal-800",
+  },
+};
 
 const getUserIdFromToken = () => {
   if (typeof window === "undefined") return null;
@@ -116,9 +144,9 @@ const getProfileStatusBadge = (status: string, shippingMethod?: string) => {
         : { label: "تحویل به پست", bg: "bg-sky-50 text-sky-700 border-sky-200" };
     case "packing":
     case "processing":
-      return { label: "در حال بسته‌بندی", bg: "bg-blue-50 text-[#0082CA] border-sky-200" };
+      return { label: "در حال بسته‌بندی", bg: "bg-blue-50 text-primary border-sky-200" };
     case "paid":
-      return { label: "پرداخت شده", bg: "bg-sky-50 text-[#0082CA] border-sky-200" };
+      return { label: "پرداخت شده", bg: "bg-sky-50 text-primary border-sky-200" };
     case "cancelled":
       return { label: "لغو شده", bg: "bg-rose-50 text-rose-700 border-rose-200" };
     case "returned":
@@ -132,8 +160,10 @@ const getProfileStatusBadge = (status: string, shippingMethod?: string) => {
 
 export default function ProfilePage() {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const [activeTab, setActiveTab] = useState("orders");
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -144,7 +174,7 @@ export default function ProfilePage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersTotal, setOrdersTotal] = useState(0);
   const [ordersPage, setOrdersPage] = useState(1);
-  const [orderFilter, setOrderFilter] = useState<"all" | "active" | "delivered" | "cancelled">("all");
+  const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
   const [userProfile, setUserProfile] = useState<any>(null);
   const [addresses, setAddresses] = useState<UserAddress[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -193,6 +223,7 @@ export default function ProfilePage() {
 
     const userId = getUserIdFromToken();
     if (!userId) {
+      setIsLoadingData(false);
       clearAuthSession({ notify: true, redirect: false });
       router.push("/auth?redirect=/profile");
       return;
@@ -201,7 +232,7 @@ export default function ProfilePage() {
     const fetchData = async () => {
       try {
         const [ordersRes, profileRes, notifsRes, prefsRes, addressesRes, alertsRes] = await Promise.allSettled([
-          api.get("/api/orders/"),
+          api.get(`/api/orders/?page=1&page_size=${ORDERS_PAGE_SIZE}`),
           api.get("/api/users/me/"),
           api.get("/api/notifications/"),
           api.get("/api/notifications/preferences/"),
@@ -252,6 +283,8 @@ export default function ProfilePage() {
         }
       } catch (error) {
         console.error("Error loading profile data:", error);
+      } finally {
+        setIsLoadingData(false);
       }
     };
     fetchData();
@@ -263,12 +296,14 @@ export default function ProfilePage() {
     }
   }, [userProfile?.birth_date]);
 
-  const ORDERS_PAGE_SIZE = 20;
   const ordersTotalPages = Math.max(1, Math.ceil(ordersTotal / ORDERS_PAGE_SIZE));
 
-  const loadOrdersPage = async (page: number) => {
+  const loadOrdersPage = async (page: number, filter: OrderFilter = orderFilter) => {
+    const params = new URLSearchParams({ page: String(page), page_size: String(ORDERS_PAGE_SIZE) });
+    const status = ORDER_FILTER_STATUSES[filter];
+    if (status) params.set("status", status);
     try {
-      const res = await api.get(`/api/orders/?page=${page}&page_size=${ORDERS_PAGE_SIZE}`);
+      const res = await api.get(`/api/orders/?${params.toString()}`);
       const data = res.data;
       const list = Array.isArray(data) ? data : data.results || [];
       setOrders(list);
@@ -277,6 +312,12 @@ export default function ProfilePage() {
     } catch (error) {
       toast.error(getApiErrorMessage(error, "خطا در دریافت لیست سفارش‌ها"));
     }
+  };
+
+  const handleOrderFilterChange = (next: OrderFilter) => {
+    if (next === orderFilter) return;
+    setOrderFilter(next);
+    loadOrdersPage(1, next);
   };
 
   const handleRemoveStockAlert = async (alertId: string) => {
@@ -424,7 +465,10 @@ export default function ProfilePage() {
     setIsLoading(true);
 
     const userId = getUserIdFromToken();
-    if (!userId) return;
+    if (!userId) {
+      setIsLoading(false);
+      return;
+    }
 
     const formData = new FormData(e.currentTarget);
     const fullName = ((formData.get("fullName") as string) || "").trim();
@@ -686,15 +730,14 @@ export default function ProfilePage() {
         
         {/* Left Column: User Summary Card */}
         <motion.div
-          initial={{ opacity: 0, x: 20 }}
+          initial={reduceMotion ? false : { opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3, ease: EASE }}
           className="lg:col-span-4 space-y-6"
         >
-          <div className="bg-white border border-sky-100 rounded-3xl p-6 md:p-8 text-center shadow-xl shadow-sky-950/5 relative overflow-hidden">
-            <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-sky-400 via-[#0082CA] to-sky-400" />
-
-            <div className="w-24 h-24 bg-sky-50 rounded-full mx-auto mb-4 border-2 border-sky-200 flex items-center justify-center shadow-lg shadow-sky-500/10">
-              <User className="w-10 h-10 text-[#0082CA]" />
+          <div className="bg-white border border-sky-100 rounded-2xl p-6 md:p-8 text-center relative overflow-hidden">
+            <div className="w-24 h-24 bg-sky-50 rounded-full mx-auto mb-4 border-2 border-sky-200 flex items-center justify-center">
+              <User className="w-10 h-10 text-primary" aria-hidden="true" />
             </div>
 
             <h2 className="text-xl font-black text-slate-900 mb-1">
@@ -705,19 +748,26 @@ export default function ProfilePage() {
             </p>
 
             {/* Quick Stats Grid */}
+            {isLoadingData && (
+              <span role="status" className="sr-only">
+                در حال دریافت اطلاعات حساب کاربری…
+              </span>
+            )}
             <div className="grid grid-cols-3 gap-2 py-4 border-y border-sky-100 mb-6 text-center">
-              <div>
-                <span className="text-base font-black text-slate-900">{ordersTotal.toLocaleString("fa-IR")}</span>
-                <span className="text-[10px] text-slate-400 block">سفارش‌ها</span>
-              </div>
-              <div>
-                <span className="text-base font-black text-slate-900">{wishlistItems.length.toLocaleString("fa-IR")}</span>
-                <span className="text-[10px] text-slate-400 block">علاقه‌مندی</span>
-              </div>
-              <div>
-                <span className="text-base font-black text-slate-900">{addresses.length.toLocaleString("fa-IR")}</span>
-                <span className="text-[10px] text-slate-400 block">آدرس‌ها</span>
-              </div>
+              {[
+                { label: "سفارش‌ها", value: ordersTotal },
+                { label: "علاقه‌مندی", value: wishlistItems.length },
+                { label: "آدرس‌ها", value: addresses.length },
+              ].map((stat) => (
+                <div key={stat.label}>
+                  {isLoadingData ? (
+                    <span className="inline-block h-6 w-8 rounded-md bg-sky-100 align-middle" aria-hidden="true" />
+                  ) : (
+                    <span className="text-base font-black text-slate-900">{stat.value.toLocaleString("fa-IR")}</span>
+                  )}
+                  <span className="text-[11px] text-slate-600 block">{stat.label}</span>
+                </div>
+              ))}
             </div>
 
             {/* Superuser Admin Panel Button */}
@@ -725,9 +775,9 @@ export default function ProfilePage() {
               <div className="mb-3">
                 <Link
                   href="/admin"
-                  className="w-full h-11 rounded-xl bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center gap-2 text-xs font-bold transition-all shadow-md shadow-amber-500/20"
+                  className={`w-full min-h-11 rounded-xl bg-amber-700 hover:bg-amber-800 text-white flex items-center justify-center gap-2 text-xs font-bold transition-colors ${FOCUS_RING}`}
                 >
-                  <ShieldCheck className="w-4 h-4" />
+                  <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                   <span>ورود به پنل مدیریت فروشگاه</span>
                 </Link>
               </div>
@@ -736,9 +786,9 @@ export default function ProfilePage() {
             <Button
               onClick={() => setIsLogoutDialogOpen(true)}
               variant="outline"
-              className="w-full text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 bg-white h-11 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all shadow-sm"
+              className={`w-full text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 bg-white h-11 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-colors ${FOCUS_RING}`}
             >
-              <LogOut className="w-4 h-4 rtl:rotate-180" />
+              <LogOut className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
               خروج از حساب کاربری
             </Button>
           </div>
@@ -746,8 +796,9 @@ export default function ProfilePage() {
 
         {/* Right Column: Interactive Tabs */}
         <motion.div
-          initial={{ opacity: 0, x: -20 }}
+          initial={reduceMotion ? false : { opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3, delay: reduceMotion ? 0 : 0.06, ease: EASE }}
           className="lg:col-span-8"
         >
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir="rtl">
@@ -798,39 +849,50 @@ export default function ProfilePage() {
                 </div>
 
                 {/* Sub-filters */}
-                <div className="flex items-center gap-1.5 bg-sky-50 p-1 rounded-xl border border-sky-100">
-                  <button
-                    onClick={() => setOrderFilter("all")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                      orderFilter === "all" ? "bg-[#0082CA] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    همه
-                  </button>
-                  <button
-                    onClick={() => setOrderFilter("active")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                      orderFilter === "active" ? "bg-[#0082CA] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    جاری
-                  </button>
-                  <button
-                    onClick={() => setOrderFilter("delivered")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                      orderFilter === "delivered" ? "bg-[#0082CA] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    تحویل شده
-                  </button>
+                <div
+                  role="group"
+                  aria-label="فیلتر وضعیت سفارش‌ها"
+                  className="flex items-center gap-1.5 bg-sky-50 p-1 rounded-xl border border-sky-100"
+                >
+                  {(
+                    [
+                      { key: "all", label: "همه" },
+                      { key: "active", label: "جاری" },
+                      { key: "delivered", label: "تحویل شده" },
+                    ] as const
+                  ).map((filter) => (
+                    <button
+                      key={filter.key}
+                      type="button"
+                      aria-pressed={orderFilter === filter.key}
+                      onClick={() => handleOrderFilterChange(filter.key)}
+                      className={cn(
+                        "min-h-11 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer",
+                        FOCUS_RING,
+                        orderFilter === filter.key
+                          ? "bg-primary text-white"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-white"
+                      )}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {filteredOrders.length === 0 ? (
-                <div className="text-center py-16 bg-white border border-sky-100 rounded-3xl space-y-4 shadow-sm">
-                  <Package className="w-12 h-12 text-slate-300 mx-auto" />
-                  <p className="text-sm text-slate-500">سفارشی در این بخش یافت نشد.</p>
-                  <Button asChild className="h-10 px-6 rounded-xl bg-[#0082CA] text-white hover:bg-[#0072B5] font-bold text-xs shadow-md shadow-[#0082CA]/20">
+              {isLoadingData ? (
+                <div
+                  role="status"
+                  className="flex flex-col items-center justify-center gap-3 py-16 bg-white border border-sky-100 rounded-2xl"
+                >
+                  <HoneycombLoader size="sm" />
+                  <span className="text-xs font-medium text-slate-600">در حال دریافت سفارش‌های شما…</span>
+                </div>
+              ) : filteredOrders.length === 0 ? (
+                <div className="text-center py-16 bg-white border border-sky-100 rounded-2xl space-y-4">
+                  <Package className="w-12 h-12 text-slate-300 mx-auto" aria-hidden="true" />
+                  <p className="text-sm text-slate-600">سفارشی در این بخش یافت نشد.</p>
+                  <Button asChild className="h-11 px-6 rounded-xl bg-primary text-white hover:bg-primary-hover font-bold text-xs">
                     <Link href="/products">مشاهده و خرید محصولات</Link>
                   </Button>
                 </div>
@@ -841,18 +903,23 @@ export default function ProfilePage() {
                     const orderDate = order.placed_at || order.created_at || "اخیراً";
                     const orderTotal = parsePrice(order.total || order.total_amount || 0);
                     const currentStep = getStepIndex(order.status);
-                    const isCancelled = order.status?.toLowerCase() === "cancelled";
+                    const statusKey = order.status?.toLowerCase() || "";
+                    const pendingPay = statusKey === "pending" || statusKey === "awaiting_payment";
+                    const terminalNotice = TERMINAL_ORDER_NOTICE[statusKey];
+                    const isPaying = payingOrderId === (order.id || order.order_number);
 
                     return (
                       <div
                         key={orderId}
-                        className="bg-white border border-sky-100 hover:border-sky-300 rounded-3xl p-6 space-y-6 transition-all shadow-md shadow-sky-950/5"
+                        className="bg-white border border-sky-100 hover:border-sky-300 rounded-2xl p-6 space-y-6 transition-colors"
                       >
                         {/* Order Header */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-sky-100">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-3">
-                              <span className="text-sm font-black text-slate-900 font-mono">{orderId}</span>
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center gap-3 flex-wrap">
+                              <span className="text-sm font-black text-slate-900 font-mono break-all" dir="ltr">
+                                {orderId}
+                              </span>
                               <span className="text-xs text-slate-500 font-sans">
                                 {formatShamsiDate(order.placed_at || order.created_at, { mode: "full", withTime: true })}
                               </span>
@@ -863,28 +930,30 @@ export default function ProfilePage() {
                           </div>
 
                           <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-                            {order.status === "pending" || order.status === "awaiting_payment" ? (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handlePayOrder(order);
-                                }}
-                                disabled={payingOrderId === (order.id || order.order_number)}
-                                title="برای پرداخت و اتصال مستقیم به درگاه بانکی کلیک کنید"
-                                aria-label={`پرداخت سفارش ${orderId} و انتقال به درگاه بانکی`}
-                                className="group relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black border bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 hover:border-amber-400 active:scale-95 transition-all shadow-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-60 disabled:cursor-wait"
-                              >
-                                {payingOrderId === (order.id || order.order_number) ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-700" />
-                                ) : (
-                                  <CreditCard className="w-3.5 h-3.5 text-amber-600 transition-transform group-hover:scale-110" />
-                                )}
-                                <span>در انتظار پرداخت</span>
-                                <span className="text-[10px] bg-amber-200/90 text-amber-900 px-1.5 py-0.5 rounded-md font-bold transition-colors group-hover:bg-amber-300">
-                                  پرداخت اکنون
+                            {pendingPay ? (
+                              <>
+                                <span className="px-3 py-1 rounded-full text-xs font-bold border bg-amber-50 text-amber-800 border-amber-200">
+                                  در انتظار پرداخت
                                 </span>
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handlePayOrder(order);
+                                  }}
+                                  disabled={isPaying}
+                                  aria-busy={isPaying}
+                                  aria-label={`پرداخت سفارش ${orderId} و انتقال به درگاه بانکی`}
+                                  className={`inline-flex min-h-11 items-center gap-1.5 px-4 rounded-xl text-xs font-bold border bg-amber-700 text-white border-amber-700 hover:bg-amber-800 hover:border-amber-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait ${FOCUS_RING}`}
+                                >
+                                  {isPaying ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    <CreditCard className="w-4 h-4" aria-hidden="true" />
+                                  )}
+                                  <span>{isPaying ? "در حال انتقال به درگاه" : "پرداخت سفارش"}</span>
+                                </button>
+                              </>
                             ) : (
                               <span
                                 className={`px-3 py-1 rounded-full text-xs font-black border ${
@@ -895,18 +964,19 @@ export default function ProfilePage() {
                               </span>
                             )}
                             <Button
+                              type="button"
                               onClick={() => fetchOrderDetails(orderId)}
                               variant="outline"
-                              className="h-9 px-4 rounded-xl border-sky-200 bg-white text-slate-700 hover:bg-sky-50 font-bold text-xs shadow-sm"
+                              className="h-11 px-4 rounded-xl border-sky-200 bg-white text-slate-700 hover:bg-sky-50 font-bold text-xs"
                             >
                               جزئیات سفارش
-                              <ChevronLeft className="w-3.5 h-3.5 mr-1" />
+                              <ChevronLeft className="w-3.5 h-3.5 ms-1" aria-hidden="true" />
                             </Button>
                           </div>
                         </div>
 
-                        {/* Visual Progress Stepper (if not cancelled) */}
-                        {!isCancelled ? (
+                        {/* Visual Progress Stepper for active orders; terminal statuses get a plain notice */}
+                        {!terminalNotice ? (
                           <div className="py-2">
                             <div className="grid grid-cols-5 gap-2 relative">
                               {ORDER_STEPS.map((step, idx) => {
@@ -922,21 +992,21 @@ export default function ProfilePage() {
                                 return (
                                   <div key={step.key} className="flex flex-col items-center text-center space-y-2">
                                     <div
-                                      className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
+                                      className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-colors ${
                                         isPassed
-                                          ? "bg-[#0082CA] border-[#0082CA] text-white shadow-md shadow-[#0082CA]/20"
-                                          : "bg-sky-50 border-sky-200 text-slate-400"
+                                          ? "bg-primary border-primary text-white"
+                                          : "bg-sky-50 border-sky-200 text-slate-500"
                                       }`}
                                     >
                                       {isPassed ? (
-                                        <Check className="w-4 h-4 stroke-[3]" />
+                                        <Check className="w-4 h-4 stroke-[3]" aria-hidden="true" />
                                       ) : (
-                                        <span className="text-xs font-bold">{idx + 1}</span>
+                                        <span className="text-xs font-bold">{toPersianDigits(idx + 1)}</span>
                                       )}
                                     </div>
                                     <span
-                                      className={`text-[11px] font-bold ${
-                                        isCurrent ? "text-[#0082CA] font-black" : isPassed ? "text-slate-800" : "text-slate-400"
+                                      className={`text-[11px] leading-4 font-bold ${
+                                        isCurrent ? "text-primary font-black" : isPassed ? "text-slate-800" : "text-slate-600"
                                       }`}
                                     >
                                       {label}
@@ -947,9 +1017,15 @@ export default function ProfilePage() {
                             </div>
                           </div>
                         ) : (
-                          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                            <XCircle className="w-4 h-4 shrink-0" />
-                            <span>این سفارش لغو گردیده است. در صورت نیاز با پشتیبانی تماس بگیرید.</span>
+                          <div className={`p-3 rounded-2xl border text-xs flex items-center gap-2 ${terminalNotice.className}`}>
+                            {statusKey === "cancelled" ? (
+                              <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            ) : statusKey === "refunded" ? (
+                              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            )}
+                            <span>{terminalNotice.text}</span>
                           </div>
                         )}
                       </div>
@@ -969,9 +1045,9 @@ export default function ProfilePage() {
                       variant="outline"
                       disabled={ordersPage <= 1}
                       onClick={() => loadOrdersPage(ordersPage - 1)}
-                      className="h-10 px-4 rounded-xl border-sky-200 text-slate-700 hover:bg-sky-50 font-bold text-xs disabled:opacity-40"
+                      className="h-11 px-4 rounded-xl border-sky-200 text-slate-700 hover:bg-sky-50 font-bold text-xs disabled:opacity-40"
                     >
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       قبلی
                     </Button>
                     <Button
@@ -979,10 +1055,10 @@ export default function ProfilePage() {
                       variant="outline"
                       disabled={ordersPage >= ordersTotalPages}
                       onClick={() => loadOrdersPage(ordersPage + 1)}
-                      className="h-10 px-4 rounded-xl border-sky-200 text-slate-700 hover:bg-sky-50 font-bold text-xs disabled:opacity-40"
+                      className="h-11 px-4 rounded-xl border-sky-200 text-slate-700 hover:bg-sky-50 font-bold text-xs disabled:opacity-40"
                     >
                       بعدی
-                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
@@ -993,9 +1069,12 @@ export default function ProfilePage() {
             <TabsContent value="wishlist" className="space-y-6 outline-none mt-0">
               <h3 className="text-lg font-black text-slate-900">لیست کالاهای مورد علاقه</h3>
               {wishlistItems.length === 0 ? (
-                <div className="text-center py-16 bg-white border border-sky-100 rounded-3xl space-y-4 shadow-sm">
-                  <Heart className="w-12 h-12 text-slate-300 mx-auto" />
-                  <p className="text-sm text-slate-500">هیچ محصولی در لیست علاقه‌مندی‌های شما قرار ندارد.</p>
+                <div className="text-center py-16 bg-white border border-sky-100 rounded-2xl space-y-4">
+                  <Heart className="w-12 h-12 text-slate-300 mx-auto" aria-hidden="true" />
+                  <p className="text-sm text-slate-600">هیچ محصولی در لیست علاقه‌مندی‌های شما قرار ندارد.</p>
+                  <Button asChild className="h-11 px-6 rounded-xl bg-primary text-white hover:bg-primary-hover font-bold text-xs">
+                    <Link href="/products">دیدن محصولات فروشگاه</Link>
+                  </Button>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1004,7 +1083,7 @@ export default function ProfilePage() {
                     return (
                       <div
                         key={item.id}
-                        className="bg-white border border-sky-100 hover:border-sky-300 rounded-3xl p-4 flex items-center gap-4 transition-all shadow-sm hover:shadow-md relative overflow-hidden"
+                        className="bg-white border border-sky-100 hover:border-sky-300 rounded-2xl p-4 flex items-center gap-4 transition-colors relative overflow-hidden"
                       >
                         <div className="relative shrink-0">
                           <img
@@ -1019,42 +1098,43 @@ export default function ProfilePage() {
                             className="w-20 h-24 object-cover rounded-2xl border border-sky-100 bg-sky-50"
                           />
                           {disc.hasDiscount && (
-                            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-[9px] font-black shadow-md">
-                              ٪{disc.discountPercent}
+                            <span className="absolute top-1.5 end-1.5 px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-bold">
+                              ٪{toPersianDigits(disc.discountPercent)}
                             </span>
                           )}
                         </div>
                         <div className="flex-1 min-w-0 space-y-1">
                           <Link href={`/products/${item.id}`} className="block">
-                            <h4 className="text-sm font-bold text-slate-900 hover:text-[#0082CA] transition-colors truncate">
+                            <h4 className="text-sm font-bold text-slate-900 hover:text-primary transition-colors truncate">
                               {item.name}
                             </h4>
                           </Link>
-                          <span className="text-xs text-slate-400 block">{item.category || "پوشاک"}</span>
+                          <span className="text-xs text-slate-600 block">{item.category || "پوشاک"}</span>
                           {disc.hasDiscount ? (
                             <div className="flex flex-col pt-1">
-                              <span className="text-[10px] text-slate-400 line-through">
+                              <span className="text-[11px] text-slate-600 line-through">
                                 {formatPrice(disc.basePrice)}
                               </span>
-                              <span className="text-xs font-black text-[#0082CA]">
+                              <span className="text-xs font-black text-primary">
                                 {formatPrice(disc.discountPrice)}
                               </span>
                             </div>
                           ) : (
-                            <p className="text-xs font-black text-[#0082CA] pt-1">
+                            <p className="text-xs font-black text-primary pt-1">
                               {formatPrice(item.price)}
                             </p>
                           )}
                         </div>
                         <button
+                          type="button"
                           onClick={() => {
                             removeWishlistItem(item.id);
                             toast.info("از علاقه‌مندی‌ها حذف شد");
                           }}
-                          className="p-2.5 text-slate-400 hover:text-rose-500 transition-colors rounded-xl hover:bg-rose-50 cursor-pointer"
-                          title="حذف"
+                          aria-label={`حذف ${item.name} از علاقه‌مندی‌ها`}
+                          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center text-slate-600 hover:text-rose-700 transition-colors rounded-xl hover:bg-rose-50 cursor-pointer ${FOCUS_RING}`}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     );
@@ -1069,7 +1149,7 @@ export default function ProfilePage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-lg font-black text-slate-900">اطلاع‌رسانی موجودی کالا</h3>
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0082CA] border border-sky-200 font-bold">
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-50 text-primary border border-sky-200 font-bold">
                       {stockAlerts.length.toLocaleString("fa-IR")} از ۵ مورد مجاز
                     </span>
                   </div>
@@ -1080,9 +1160,9 @@ export default function ProfilePage() {
               </div>
 
               {stockAlerts.length === 0 ? (
-                <div className="bg-white border border-sky-100 rounded-3xl p-12 text-center space-y-4 shadow-sm">
-                  <div className="w-16 h-16 rounded-full bg-sky-50 text-[#0082CA] border border-sky-200 flex items-center justify-center mx-auto shadow-inner">
-                    <Bell className="w-8 h-8 stroke-[1.5]" />
+                <div className="bg-white border border-sky-100 rounded-2xl p-12 text-center space-y-4">
+                  <div className="w-16 h-16 rounded-full bg-sky-50 text-primary border border-sky-200 flex items-center justify-center mx-auto">
+                    <Bell className="w-8 h-8 stroke-[1.5]" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
                     <h4 className="text-base font-bold text-slate-800">هیچ کالایی در لیست اطلاع‌رسانی شما نیست</h4>
@@ -1092,7 +1172,7 @@ export default function ProfilePage() {
                   </div>
                   <Button
                     asChild
-                    className="h-11 px-6 rounded-xl bg-[#0082CA] text-white font-bold text-xs hover:bg-[#006CA8] shadow-md shadow-[#0082CA]/25 cursor-pointer"
+                    className="h-11 px-6 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary-hover"
                   >
                     <Link href="/products">مشاهده کاتالوگ فروشگاه</Link>
                   </Button>
@@ -1102,38 +1182,38 @@ export default function ProfilePage() {
                   {stockAlerts.map((alert) => (
                     <div
                       key={alert.id}
-                      className="bg-white border border-sky-100/90 rounded-3xl p-5 sm:p-6 shadow-sm hover:shadow-md hover:border-sky-300 transition-all flex flex-col justify-between space-y-4 group"
+                      className="bg-white border border-sky-100/90 rounded-2xl p-5 sm:p-6 hover:border-sky-300 transition-colors flex flex-col justify-between space-y-4 group"
                     >
                       <div className="space-y-3.5">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           {alert.in_stock_now ? (
-                            <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shadow-xs">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                               هم‌اکنون موجود است ({alert.current_sellable.toLocaleString("fa-IR")} عدد)
                             </span>
                           ) : (
                             <span className="bg-amber-50/80 text-amber-800 border border-amber-200/90 text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-                              <Clock className="w-3.5 h-3.5 text-amber-600" />
+                              <Clock className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
                               در انتظار شارژ مجدد در انبار
                             </span>
                           )}
-                          <span className="text-[11px] text-slate-400 font-mono tracking-wider bg-slate-50 px-2 py-0.5 rounded border border-slate-100" dir="ltr">
+                          <span className="text-[11px] text-slate-600 font-mono tracking-wider bg-slate-50 px-2 py-0.5 rounded border border-slate-100" dir="ltr">
                             {alert.sku}
                           </span>
                         </div>
 
                         <div className="flex items-start gap-3.5 pt-1">
-                          <div className="w-12 h-12 rounded-2xl bg-sky-50/80 border border-sky-100 flex items-center justify-center shrink-0 text-[#0082CA] shadow-inner group-hover:bg-sky-100/80 transition-colors">
+                          <div className="w-12 h-12 rounded-2xl bg-sky-50/80 border border-sky-100 flex items-center justify-center shrink-0 text-primary group-hover:bg-sky-100/80 transition-colors">
                             {alert.in_stock_now ? (
-                              <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+                              <CheckCircle2 className="w-6 h-6 text-emerald-600" aria-hidden="true" />
                             ) : (
-                              <BellRing className="w-5 h-5 text-[#0082CA]" />
+                              <BellRing className="w-5 h-5 text-primary" aria-hidden="true" />
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
                             <Link
                               href={`/products/${alert.product_slug || alert.product_id}`}
-                              className="text-sm font-bold text-slate-900 group-hover:text-[#0082CA] transition-colors line-clamp-2 leading-relaxed"
+                              className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors line-clamp-2 leading-relaxed"
                             >
                               {alert.product_title}
                             </Link>
@@ -1142,7 +1222,7 @@ export default function ProfilePage() {
                                 {alert.options.map((opt, i) => (
                                   <span
                                     key={i}
-                                    className="bg-sky-50 text-[#006CA8] border border-sky-100/90 px-2 py-0.5 rounded-md text-[10px] font-medium"
+                                    className="bg-sky-50 text-primary border border-sky-100/90 px-2 py-0.5 rounded-md text-[11px] font-medium"
                                   >
                                     {opt.option_name}: {opt.value}
                                   </span>
@@ -1154,9 +1234,9 @@ export default function ProfilePage() {
                       </div>
 
                       <div className="pt-3.5 border-t border-sky-100/80 flex items-center justify-between gap-2 text-xs">
-                        <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                        <span className="text-[11px] text-slate-600 flex items-center gap-1">
                           <span>ثبت اشتراک:</span>
-                          <span className="font-medium text-slate-500">{formatShamsiDate(alert.created_at)}</span>
+                          <span className="font-medium text-slate-700">{formatShamsiDate(alert.created_at)}</span>
                         </span>
 
                         <div className="flex items-center gap-2">
@@ -1164,7 +1244,7 @@ export default function ProfilePage() {
                             <Button
                               asChild
                               size="sm"
-                              className="h-8 px-3 rounded-lg bg-[#0082CA] text-white hover:bg-[#006CA8] text-xs font-bold shadow-sm shadow-[#0082CA]/20"
+                              className="h-11 px-4 rounded-xl bg-primary text-white hover:bg-primary-hover text-xs font-bold"
                             >
                               <Link href={`/products/${alert.product_slug || alert.product_id}`}>
                                 خرید سریع
@@ -1176,12 +1256,12 @@ export default function ProfilePage() {
                             size="sm"
                             onClick={() => handleRemoveStockAlert(alert.id)}
                             disabled={isRemovingAlertId === alert.id}
-                            className="h-8 px-2.5 rounded-lg border-sky-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs gap-1 cursor-pointer transition-colors"
+                            className="h-11 px-3 rounded-xl border-sky-200 text-slate-600 hover:text-rose-700 hover:bg-rose-50 hover:border-rose-200 text-xs gap-1 cursor-pointer transition-colors disabled:opacity-50"
                           >
                             {isRemovingAlertId === alert.id ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                             ) : (
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             )}
                             لغو
                           </Button>
@@ -1199,7 +1279,7 @@ export default function ProfilePage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-lg font-black text-slate-900">دفترچه آدرس‌ها</h3>
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0082CA] border border-sky-200 font-bold">
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-50 text-primary border border-sky-200 font-bold">
                       {addresses.length.toLocaleString("fa-IR")} از ۳ آدرس مجاز
                     </span>
                   </div>
@@ -1208,22 +1288,22 @@ export default function ProfilePage() {
                 <Button
                   onClick={handleOpenAddAddress}
                   disabled={addresses.length >= 3}
-                  className={`h-10 px-4 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all ${
+                  className={`h-11 px-4 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors ${FOCUS_RING} ${
                     addresses.length >= 3
-                      ? "bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200"
-                      : "bg-[#0082CA] text-white hover:bg-[#0072B5] shadow-md shadow-[#0082CA]/20"
+                      ? "bg-slate-100 text-slate-500 cursor-not-allowed border border-slate-200"
+                      : "bg-primary text-white hover:bg-primary-hover"
                   }`}
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-4 h-4" aria-hidden="true" />
                   افزودن آدرس جدید
                 </Button>
               </div>
 
               {addresses.length === 0 ? (
-                <div className="text-center py-16 bg-white border border-sky-100 rounded-3xl space-y-4 shadow-sm">
-                  <MapPin className="w-12 h-12 text-slate-300 mx-auto" />
-                  <p className="text-sm text-slate-500">هنوز آدرسی در حساب کاربری شما ثبت نشده است.</p>
-                  <Button onClick={handleOpenAddAddress} className="h-10 px-6 rounded-xl bg-[#0082CA] text-white hover:bg-[#0072B5] font-bold text-xs shadow-md shadow-[#0082CA]/20">
+                <div className="text-center py-16 bg-white border border-sky-100 rounded-2xl space-y-4">
+                  <MapPin className="w-12 h-12 text-slate-300 mx-auto" aria-hidden="true" />
+                  <p className="text-sm text-slate-600">هنوز آدرسی در حساب کاربری شما ثبت نشده است.</p>
+                  <Button onClick={handleOpenAddAddress} className="h-11 px-6 rounded-xl bg-primary text-white hover:bg-primary-hover font-bold text-xs">
                     ثبت اولین آدرس
                   </Button>
                 </div>
@@ -1232,41 +1312,43 @@ export default function ProfilePage() {
                   {addresses.map((addr) => (
                     <div
                       key={addr.id}
-                      className="bg-white border border-sky-100 hover:border-sky-300 rounded-3xl p-6 flex flex-col justify-between space-y-4 transition-all shadow-sm"
+                      className="bg-white border border-sky-100 hover:border-sky-300 rounded-2xl p-6 flex flex-col justify-between space-y-4 transition-colors"
                     >
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                              <MapPin className="w-4 h-4 text-[#0082CA]" />
+                              <MapPin className="w-4 h-4 text-primary" aria-hidden="true" />
                               {addr.recipient_name}
                             </span>
                             {addr.is_default && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
                                 پیش‌فرض
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-1">
                             <button
+                              type="button"
                               onClick={() => handleOpenEditAddress(addr)}
-                              className="p-1.5 text-slate-400 hover:text-slate-700 transition-colors"
-                              title="ویرایش"
+                              aria-label={`ویرایش آدرس ${addr.recipient_name}`}
+                              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-sky-50 transition-colors cursor-pointer ${FOCUS_RING}`}
                             >
-                              <Pencil className="w-4 h-4" />
+                              <Pencil className="w-4 h-4" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleDeleteAddress(addr.id)}
-                              className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors"
-                              title="حذف"
+                              aria-label={`حذف آدرس ${addr.recipient_name}`}
+                              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer ${FOCUS_RING}`}
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
                           </div>
                         </div>
 
                         <p className="text-xs text-slate-700 leading-relaxed">
-                          استان {addr.province_name}، شهر {addr.city_name} — {addr.street}، پلاک {addr.building_no}
+                          استان {addr.province_name}، شهر {addr.city_name}، {addr.street}، پلاک {addr.building_no}
                         </p>
 
                         <p className="text-xs text-slate-500">
@@ -1278,7 +1360,7 @@ export default function ProfilePage() {
                       </div>
 
                       <div className="pt-3 border-t border-sky-100 flex items-center justify-between gap-2">
-                        <div className="text-[11px] text-slate-400 flex items-center gap-1">
+                        <div className="text-[11px] text-slate-600 flex items-center gap-1">
                           <span>کد پستی:</span>
                           <span className="font-mono text-slate-700 font-semibold" dir="ltr">
                             {addr.postal_code}
@@ -1289,7 +1371,7 @@ export default function ProfilePage() {
                           <button
                             type="button"
                             onClick={() => handleSetDefaultAddress(addr.id)}
-                            className="text-[11px] font-bold text-[#0082CA] hover:text-[#006CA8] hover:underline transition-colors cursor-pointer"
+                            className={`inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-bold text-primary hover:underline cursor-pointer ${FOCUS_RING}`}
                           >
                             تنظیم به عنوان پیش‌فرض
                           </button>
@@ -1306,27 +1388,27 @@ export default function ProfilePage() {
               {/* Basic Profile Name */}
               <div>
                 <h3 className="text-lg font-black text-slate-900 mb-4">ویرایش مشخصات حساب</h3>
-                <form onSubmit={handleSaveSettings} className="bg-white border border-sky-100 rounded-3xl p-6 space-y-4 max-w-xl shadow-sm">
+                <form onSubmit={handleSaveSettings} className="bg-white border border-sky-100 rounded-2xl p-6 space-y-4 max-w-xl">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-700">نام و نام خانوادگی</label>
+                    <label htmlFor="profile-full-name" className="text-xs font-bold text-slate-700">نام و نام خانوادگی</label>
                     <Input
+                      id="profile-full-name"
                       key={`profile-name-${userProfile?.id || "guest"}`}
                       name="fullName"
                       defaultValue={profileFullName}
                       placeholder="مثال: علی رضایی"
-                      className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                      className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   </div>
 
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
                       <span>تاریخ تولد</span>
-                      <span className="text-[11px] text-slate-400 font-normal">اختیاری</span>
+                      <span className="text-[11px] text-slate-600 font-normal">اختیاری</span>
                     </label>
                     <ShamsiDatePicker
                       value={birthDate}
                       onChange={setBirthDate}
-                      theme="light"
                       outputFormat="jalali"
                       minYear={1320}
                       maxYear={1405}
@@ -1337,7 +1419,7 @@ export default function ProfilePage() {
                     </p>
                   </div>
 
-                  <Button disabled={isLoading} type="submit" className="w-full h-12 rounded-xl bg-[#0082CA] text-white font-bold text-xs hover:bg-[#0072B5] shadow-md shadow-[#0082CA]/20">
+                  <Button disabled={isLoading} aria-busy={isLoading} type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary-hover disabled:opacity-50">
                     {isLoading ? "در حال ذخیره..." : "ذخیره تغییرات مشخصات"}
                   </Button>
                 </form>
@@ -1346,56 +1428,60 @@ export default function ProfilePage() {
               {/* Change Phone Number */}
               <div>
                 <h3 className="text-lg font-black text-slate-900 mb-4">تغییر شماره موبایل</h3>
-                <div className="bg-white border border-sky-100 rounded-3xl p-6 max-w-xl shadow-sm space-y-4">
+                <div className="bg-white border border-sky-100 rounded-2xl p-6 max-w-xl space-y-4">
                   {!isPhoneChangeStepTwo ? (
                     <form onSubmit={handleChangePhoneRequest} className="space-y-4">
                       <p className="text-xs text-slate-500">
                         شماره موبایل فعلی شما: <strong className="text-slate-900 font-mono" dir="ltr">{userProfile?.phone_number || "ثبت نشده"}</strong>
                       </p>
                       <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-700">شماره موبایل جدید</label>
+                        <label htmlFor="phone-new" className="text-xs font-bold text-slate-700">شماره موبایل جدید</label>
                         <Input
+                          id="phone-new"
                           required
                           value={newPhoneInput}
                           onChange={(e) => setNewPhoneInput(e.target.value)}
                           placeholder="09123456789"
-                          className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-[#0082CA] font-mono"
+                          className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-ring font-mono"
                           dir="ltr"
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-700">رمز عبور فعلی (اختیاری)</label>
+                        <label htmlFor="phone-current-password" className="text-xs font-bold text-slate-700">رمز عبور فعلی (اختیاری)</label>
                         <Input
+                          id="phone-current-password"
                           type="password"
                           value={phoneChangePassword}
                           onChange={(e) => setPhoneChangePassword(e.target.value)}
                           placeholder="••••••••"
-                          className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                          className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
                           dir="ltr"
                         />
                       </div>
                       <Button
                         type="submit"
                         disabled={isSubmittingPhoneChange}
-                        className="w-full h-12 rounded-xl bg-[#0082CA] text-white font-bold text-xs hover:bg-[#0072B5] shadow-md shadow-[#0082CA]/20"
+                        aria-busy={isSubmittingPhoneChange}
+                        className="w-full h-12 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary-hover disabled:opacity-50"
                       >
                         {isSubmittingPhoneChange ? "در حال ارسال کد..." : "ارسال کد تایید پیامکی به شماره جدید"}
                       </Button>
                     </form>
                   ) : (
                     <form onSubmit={handleConfirmPhoneChange} className="space-y-4">
-                      <p className="text-xs text-[#0082CA] font-bold">
+                      <p className="text-xs text-primary font-bold">
                         کد تایید ۵ رقمی پیامک‌شده به شماره جدید «{newPhoneInput}» را وارد کنید:
                       </p>
                       <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-700">کد تایید پیامکی</label>
+                        <label htmlFor="phone-otp-code" className="text-xs font-bold text-slate-700">کد تایید پیامکی</label>
                         <Input
+                          id="phone-otp-code"
                           required
                           value={phoneChangeCode}
                           onChange={(e) => setPhoneChangeCode(e.target.value)}
                           placeholder="کد ۵ رقمی"
                           maxLength={8}
-                          className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl font-mono text-center tracking-widest font-black focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                          className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl font-mono text-center tracking-widest font-black focus-visible:ring-2 focus-visible:ring-ring"
                           dir="ltr"
                         />
                       </div>
@@ -1403,7 +1489,8 @@ export default function ProfilePage() {
                         <Button
                           type="submit"
                           disabled={isSubmittingPhoneChange}
-                          className="flex-1 h-12 rounded-xl bg-[#0082CA] text-white font-bold text-xs hover:bg-[#0072B5] shadow-md shadow-[#0082CA]/20"
+                          aria-busy={isSubmittingPhoneChange}
+                          className="flex-1 h-12 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary-hover disabled:opacity-50"
                         >
                           {isSubmittingPhoneChange ? "در حال تایید..." : "تایید نهایی و ثبت شماره جدید"}
                         </Button>
@@ -1411,7 +1498,7 @@ export default function ProfilePage() {
                           type="button"
                           variant="ghost"
                           onClick={() => setIsPhoneChangeStepTwo(false)}
-                          className="h-12 text-xs text-slate-500 hover:text-slate-900"
+                          className="h-12 text-xs text-slate-600 hover:text-slate-900"
                         >
                           انصراف
                         </Button>
@@ -1427,123 +1514,132 @@ export default function ProfilePage() {
                 <p className="text-xs text-slate-500 mb-4">
                   با تنظیم رمز عبور، می‌توانید در مراجعات بعدی با شماره موبایل و این رمز عبور وارد شوید.
                 </p>
-                <form onSubmit={handleChangePassword} noValidate className="bg-white border border-sky-100 rounded-3xl p-6 space-y-4 max-w-xl shadow-sm">
+                <form onSubmit={handleChangePassword} noValidate className="bg-white border border-sky-100 rounded-2xl p-6 space-y-4 max-w-xl">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-700">
+                    <label htmlFor="password-current" className="text-xs font-bold text-slate-700">
                       رمز عبور فعلی (در صورت ثبت‌نام با پیامک و نداشتن رمز، خالی بگذارید)
                     </label>
                     <div className="relative">
                       <Input
+                        id="password-current"
                         name="oldPassword"
                         type={showOldPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl pr-4 pl-11 focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                        className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl pr-4 pl-12 focus-visible:ring-2 focus-visible:ring-ring"
                         dir="ltr"
                       />
                       <button
                         type="button"
                         onClick={() => setShowOldPassword(!showOldPassword)}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                        aria-label={showOldPassword ? "پنهان کردن رمز عبور فعلی" : "نمایش رمز عبور فعلی"}
+                        aria-pressed={showOldPassword}
+                        className={`absolute left-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 ${FOCUS_RING}`}
                       >
-                        {showOldPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        {showOldPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                       </button>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-700">رمز عبور جدید (حداقل ۸ کاراکتر)</label>
+                    <label htmlFor="password-new" className="text-xs font-bold text-slate-700">رمز عبور جدید (حداقل ۸ کاراکتر)</label>
                     <div className="relative">
                       <Input
+                        id="password-new"
                         name="newPassword"
                         type={showNewPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl pr-4 pl-11 focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                        className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl pr-4 pl-12 focus-visible:ring-2 focus-visible:ring-ring"
                         dir="ltr"
                       />
                       <button
                         type="button"
                         onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                        aria-label={showNewPassword ? "پنهان کردن رمز عبور جدید" : "نمایش رمز عبور جدید"}
+                        aria-pressed={showNewPassword}
+                        className={`absolute left-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 ${FOCUS_RING}`}
                       >
-                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        {showNewPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                       </button>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-700">تکرار رمز عبور جدید</label>
+                    <label htmlFor="password-confirm" className="text-xs font-bold text-slate-700">تکرار رمز عبور جدید</label>
                     <div className="relative">
                       <Input
+                        id="password-confirm"
                         name="confirmPassword"
                         type={showConfirmPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl pr-4 pl-11 focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                        className="bg-sky-50/50 border-sky-200 h-12 text-slate-900 text-sm rounded-xl pr-4 pl-12 focus-visible:ring-2 focus-visible:ring-ring"
                         dir="ltr"
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                        aria-label={showConfirmPassword ? "پنهان کردن تکرار رمز عبور" : "نمایش تکرار رمز عبور"}
+                        aria-pressed={showConfirmPassword}
+                        className={`absolute left-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 ${FOCUS_RING}`}
                       >
-                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                       </button>
                     </div>
                   </div>
 
-                  <Button disabled={isLoading} type="submit" className="w-full h-12 rounded-xl bg-[#0082CA] text-white font-bold text-xs hover:bg-[#0072B5] shadow-md shadow-[#0082CA]/20">
+                  <Button disabled={isLoading} aria-busy={isLoading} type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary-hover disabled:opacity-50">
                     {isLoading ? "در حال ذخیره..." : "ثبت و فعال‌سازی رمز عبور"}
                   </Button>
                 </form>
               </div>
 
               {/* Notification Preferences Sub-Panel */}
-              <div className="bg-white border border-sky-100 rounded-3xl p-6 space-y-4 max-w-xl shadow-sm">
+              <div className="bg-white border border-sky-100 rounded-2xl p-6 space-y-4 max-w-xl">
                 <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                  <Bell className="w-4 h-4 text-[#0082CA]" />
+                  <Bell className="w-4 h-4 text-primary" aria-hidden="true" />
                   تنظیمات دریافت اعلان‌ها و پیامک‌ها
                 </h4>
                 <p className="text-xs text-slate-500">کانال‌های اطلاع‌رسانی دلخواه خود را فعال یا غیرفعال کنید</p>
 
                 <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between p-3 bg-sky-50/60 rounded-2xl">
+                  <label className="flex items-center justify-between gap-3 min-h-11 p-3 bg-sky-50/60 rounded-2xl cursor-pointer">
                     <span className="text-xs font-bold text-slate-800">پیامک اطلاع‌رسانی وضعیت سفارش‌ها</span>
                     <input
                       type="checkbox"
                       checked={!!preferences.sms_order_updates}
                       onChange={(e) => handleTogglePreference("sms_order_updates", e.target.checked)}
-                      className="w-4 h-4 accent-[#0082CA] cursor-pointer"
+                      className="w-5 h-5 accent-primary cursor-pointer"
                     />
-                  </div>
+                  </label>
 
-                  <div className="flex items-center justify-between p-3 bg-sky-50/60 rounded-2xl">
+                  <label className="flex items-center justify-between gap-3 min-h-11 p-3 bg-sky-50/60 rounded-2xl cursor-pointer">
                     <span className="text-xs font-bold text-slate-800">پیامک تخفیف‌ها و حراج‌های فصلی ماوی</span>
                     <input
                       type="checkbox"
                       checked={!!preferences.sms_promotions}
                       onChange={(e) => handleTogglePreference("sms_promotions", e.target.checked)}
-                      className="w-4 h-4 accent-[#0082CA] cursor-pointer"
+                      className="w-5 h-5 accent-primary cursor-pointer"
                     />
-                  </div>
+                  </label>
 
-                  <div className="flex items-center justify-between p-3 bg-sky-50/60 rounded-2xl">
+                  <label className="flex items-center justify-between gap-3 min-h-11 p-3 bg-sky-50/60 rounded-2xl cursor-pointer">
                     <span className="text-xs font-bold text-slate-800">پیامک‌های امنیتی ورود به حساب</span>
                     <input
                       type="checkbox"
                       checked={!!preferences.sms_account}
                       onChange={(e) => handleTogglePreference("sms_account", e.target.checked)}
-                      className="w-4 h-4 accent-[#0082CA] cursor-pointer"
+                      className="w-5 h-5 accent-primary cursor-pointer"
                     />
-                  </div>
+                  </label>
 
-                  <div className="flex items-center justify-between p-3 bg-sky-50/60 rounded-2xl">
+                  <label className="flex items-center justify-between gap-3 min-h-11 p-3 bg-sky-50/60 rounded-2xl cursor-pointer">
                     <span className="text-xs font-bold text-slate-800">اعلان‌های درون‌برنامه‌ای سفارش‌ها</span>
                     <input
                       type="checkbox"
                       checked={!!preferences.in_app_order_updates}
                       onChange={(e) => handleTogglePreference("in_app_order_updates", e.target.checked)}
-                      className="w-4 h-4 accent-[#0082CA] cursor-pointer"
+                      className="w-5 h-5 accent-primary cursor-pointer"
                     />
-                  </div>
+                  </label>
                 </div>
               </div>
             </TabsContent>
@@ -1554,10 +1650,14 @@ export default function ProfilePage() {
 
       {/* --- Detailed Order Modal --- */}
       <Dialog open={isOrderModalOpen} onOpenChange={setIsOrderModalOpen}>
-        <DialogContent className="bg-white border border-sky-100 text-slate-900 w-[95vw] sm:max-w-2xl md:max-w-3xl p-6 max-h-[90vh] overflow-y-auto shadow-2xl" dir="rtl">
+        <DialogContent
+          data-lenis-prevent
+          className="bg-white border border-sky-100 text-slate-900 w-[95vw] sm:max-w-2xl md:max-w-3xl p-6 rounded-2xl max-h-[90vh] overflow-y-auto"
+          dir="rtl"
+        >
           <DialogHeader>
             <DialogTitle className="text-xl font-black flex items-center gap-2">
-              <Package className="w-5 h-5 text-[#0082CA]" />
+              <Package className="w-5 h-5 text-primary" aria-hidden="true" />
               جزئیات کامل سفارش
             </DialogTitle>
           </DialogHeader>
@@ -1565,29 +1665,33 @@ export default function ProfilePage() {
           {selectedOrder ? (
             <div className="space-y-6 mt-4">
               {/* Reference Banner */}
-              <div className="bg-sky-50/60 border border-sky-100 rounded-2xl p-4 flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-slate-500 block">شماره سفارش:</span>
-                  <span className="font-mono font-bold text-slate-900 text-sm">{selectedOrder.order_number || selectedOrder.id}</span>
+              <div className="bg-sky-50/60 border border-sky-100 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0 flex-1">
+                  <span className="text-slate-600 block">شماره سفارش:</span>
+                  <span className="font-mono font-bold text-slate-900 text-sm break-all" dir="ltr">
+                    {selectedOrder.order_number || selectedOrder.id}
+                  </span>
                 </div>
                 <button
+                  type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(selectedOrder.order_number || selectedOrder.id);
                     setCopiedCode(true);
                     toast.success("شماره سفارش کپی شد");
                     setTimeout(() => setCopiedCode(false), 2000);
                   }}
-                  className="p-2 bg-white hover:bg-sky-50 border border-sky-200 rounded-xl text-slate-700 transition-colors flex items-center gap-1 shadow-sm"
+                  aria-label="کپی شماره سفارش"
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1 px-3 bg-white hover:bg-sky-50 border border-sky-200 rounded-xl text-slate-700 transition-colors ${FOCUS_RING}`}
                 >
-                  {copiedCode ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                  <span>کپی</span>
+                  {copiedCode ? <Check className="w-4 h-4 text-emerald-600" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
+                  <span>{copiedCode ? "کپی شد" : "کپی"}</span>
                 </button>
               </div>
 
               {/* Items List */}
               <div className="space-y-3">
-                <h4 className="text-xs font-black uppercase text-slate-500">اقلام سفارش</h4>
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <h4 className="text-xs font-black text-slate-600">اقلام سفارش</h4>
+                <div data-lenis-prevent className="space-y-2 max-h-48 overflow-y-auto pr-1">
                   {selectedOrder.items?.map((it: any) => {
                     const snap = it.product_snapshot || {};
                     const itemTitle = snap.title || it.product_title || it.name || "کالای سفارش";
@@ -1618,14 +1722,14 @@ export default function ProfilePage() {
                         <div className="flex-1 min-w-0">
                           <h5 className="text-xs font-bold text-slate-900 truncate">{itemTitle}</h5>
                           {itemOptions && (
-                            <span className="text-[11px] text-[#0082CA] block mt-0.5 truncate font-medium">
+                            <span className="text-[11px] text-primary block mt-0.5 truncate font-medium">
                               {itemOptions}
                             </span>
                           )}
                           <span className="text-[11px] text-slate-500 block mt-0.5">
-                            تعداد: {it.quantity} | قیمت واحد: {formatPrice(it.price)}
+                            تعداد: {toPersianDigits(it.quantity)}، قیمت واحد: {formatPrice(it.price)}
                           </span>
-                          <p className="text-xs font-black text-[#0082CA] mt-1">
+                          <p className="text-xs font-black text-primary mt-1">
                             {formatPrice(parsePrice(it.price) * (it.quantity || 1))}
                           </p>
                         </div>
@@ -1639,7 +1743,7 @@ export default function ProfilePage() {
               {selectedOrder.shipping_method === "pickup" || selectedOrder.shipping_address?.type === "pickup" ? (
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2 text-xs">
                   <div className="flex items-center gap-1.5 font-bold text-emerald-800">
-                    <Store className="w-4 h-4 text-emerald-700" />
+                    <Store className="w-4 h-4 text-emerald-700" aria-hidden="true" />
                     <span>شیوه تحویل: تحویل به صورت حضوری در فروشگاه ماوی</span>
                   </div>
                   <p className="text-slate-700 leading-relaxed font-medium">
@@ -1675,7 +1779,7 @@ export default function ProfilePage() {
                     <div className="bg-sky-50/60 border border-sky-100 rounded-2xl p-4 space-y-3 text-xs">
                       <div className="flex items-center justify-between pb-2.5 border-b border-sky-100/80">
                         <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                          <CreditCard className="w-4 h-4 text-[#0082CA]" />
+                          <CreditCard className="w-4 h-4 text-primary" aria-hidden="true" />
                           اطلاعات و تراکنش پرداخت
                         </span>
                         {isPaid ? (
@@ -1683,41 +1787,30 @@ export default function ProfilePage() {
                             پرداخت موفق
                           </span>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => handlePayOrder(selectedOrder)}
-                            disabled={payingOrderId === (selectedOrder.id || selectedOrder.order_number)}
-                            title="برای پرداخت سفارش و انتقال به درگاه بانکی کلیک کنید"
-                            className="group inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 hover:border-amber-400 cursor-pointer transition-all active:scale-95 disabled:opacity-60"
-                          >
-                            {payingOrderId === (selectedOrder.id || selectedOrder.order_number) ? (
-                              <Loader2 className="w-3 h-3 animate-spin text-amber-700" />
-                            ) : (
-                              <CreditCard className="w-3 h-3 text-amber-600" />
-                            )}
-                            <span>در انتظار پرداخت (پرداخت اکنون)</span>
-                          </button>
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-amber-50 text-amber-800 border-amber-200">
+                            در انتظار پرداخت
+                          </span>
                         )}
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-slate-600">
                         <div>
-                          <span className="text-slate-400 block text-[11px]">درگاه پرداخت:</span>
+                          <span className="text-slate-600 block text-[11px]">درگاه پرداخت:</span>
                           <span className="font-medium text-slate-900">{pInfo?.gateway_name || (pInfo?.gateway === "zarinpal" ? "زرین‌پال" : pInfo?.gateway) || "زرین‌پال"}</span>
                         </div>
 
                         <div>
-                          <span className="text-slate-400 block text-[11px]">مبلغ پرداخت شده:</span>
+                          <span className="text-slate-600 block text-[11px]">مبلغ پرداخت شده:</span>
                           <span className="font-bold text-slate-900 font-mono">
                             {formatPrice(pInfo?.amount || selectedOrder.total || selectedOrder.total_amount)}
                           </span>
                         </div>
 
                         {pInfo?.tracking_code ? (
-                          <div className="sm:col-span-2 flex items-center justify-between bg-white border border-sky-200/70 rounded-xl p-2.5 mt-1 shadow-sm">
-                            <div>
-                              <span className="text-slate-400 block text-[10px]">کد رهگیری بانکی (Ref ID):</span>
-                              <span className="font-mono font-bold text-[#0082CA] text-xs tracking-wider" dir="ltr">
+                          <div className="sm:col-span-2 flex items-center justify-between gap-3 bg-white border border-sky-200/70 rounded-xl p-2.5 mt-1">
+                            <div className="min-w-0 flex-1">
+                              <span className="text-slate-600 block text-[11px]">کد رهگیری بانکی (Ref ID):</span>
+                              <span className="font-mono font-bold text-primary text-xs tracking-wider break-all" dir="ltr">
                                 {pInfo.tracking_code}
                               </span>
                             </div>
@@ -1729,9 +1822,10 @@ export default function ProfilePage() {
                                 toast.success("کد رهگیری کپی شد");
                                 setTimeout(() => setCopiedRef(false), 2000);
                               }}
-                              className="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg text-slate-700 transition-colors flex items-center gap-1 text-[11px]"
+                              aria-label="کپی کد رهگیری بانکی"
+                              className={`inline-flex min-h-11 shrink-0 items-center gap-1 px-3 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl text-slate-700 transition-colors text-[11px] ${FOCUS_RING}`}
                             >
-                              {copiedRef ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                              {copiedRef ? <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                               <span>{copiedRef ? "کپی شد" : "کپی"}</span>
                             </button>
                           </div>
@@ -1759,7 +1853,7 @@ export default function ProfilePage() {
                 <div className="bg-sky-50/60 border border-sky-100 rounded-2xl p-4 space-y-2 text-xs">
                   <div className="flex items-center justify-between pb-2 border-b border-sky-100">
                     <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                      <CreditCard className="w-4 h-4 text-[#0082CA]" />
+                      <CreditCard className="w-4 h-4 text-primary" aria-hidden="true" />
                       اطلاعات پرداخت
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -1772,23 +1866,12 @@ export default function ProfilePage() {
                 <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 space-y-2 text-xs">
                   <div className="flex items-center justify-between pb-2 border-b border-amber-200/80">
                     <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                      <CreditCard className="w-4 h-4 text-amber-600" />
+                      <CreditCard className="w-4 h-4 text-amber-600" aria-hidden="true" />
                       وضعیت پرداخت سفارش
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handlePayOrder(selectedOrder)}
-                      disabled={payingOrderId === (selectedOrder.id || selectedOrder.order_number)}
-                      title="برای پرداخت سفارش و انتقال به درگاه بانکی کلیک کنید"
-                      className="group inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200 cursor-pointer transition-all active:scale-95 disabled:opacity-60"
-                    >
-                      {payingOrderId === (selectedOrder.id || selectedOrder.order_number) ? (
-                        <Loader2 className="w-3 h-3 animate-spin text-amber-700" />
-                      ) : (
-                        <CreditCard className="w-3 h-3 text-amber-700" />
-                      )}
-                      <span>در انتظار پرداخت (پرداخت اکنون)</span>
-                    </button>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-amber-50 text-amber-800 border-amber-200">
+                      در انتظار پرداخت
+                    </span>
                   </div>
                   <p className="text-amber-800 text-[11px] leading-relaxed">
                     این سفارش ثبت شده و منتظر پرداخت است. می‌توانید با کلیک روی دکمه پرداخت، مستقیماً به درگاه متصل شده و سفارش خود را تکمیل کنید.
@@ -1801,20 +1884,9 @@ export default function ProfilePage() {
                 <div className="flex justify-between items-center text-slate-500">
                   <span>وضعیت سفارش:</span>
                   {selectedOrder.status === "pending" || selectedOrder.status === "awaiting_payment" ? (
-                    <button
-                      type="button"
-                      onClick={() => handlePayOrder(selectedOrder)}
-                      disabled={payingOrderId === (selectedOrder.id || selectedOrder.order_number)}
-                      title="برای پرداخت سفارش و اتصال به درگاه بانکی کلیک کنید"
-                      className="group inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 hover:border-amber-400 cursor-pointer transition-all active:scale-95 disabled:opacity-60"
-                    >
-                      {payingOrderId === (selectedOrder.id || selectedOrder.order_number) ? (
-                        <Loader2 className="w-3 h-3 animate-spin text-amber-700" />
-                      ) : (
-                        <CreditCard className="w-3 h-3 text-amber-600" />
-                      )}
-                      <span>در انتظار پرداخت (پرداخت اکنون)</span>
-                    </button>
+                    <span className="px-3 py-1 rounded-full text-xs font-bold border bg-amber-50 text-amber-800 border-amber-200">
+                      در انتظار پرداخت
+                    </span>
                   ) : (
                     <span
                       className={cn(
@@ -1828,7 +1900,7 @@ export default function ProfilePage() {
                 </div>
                 <div className="flex justify-between items-center text-base font-black text-slate-900 pt-2 border-t border-sky-100">
                   <span>مبلغ کل پرداختی:</span>
-                  <span className="text-[#0082CA] font-mono font-black">
+                  <span className="text-primary font-mono font-black">
                     {formatPrice(selectedOrder.total || selectedOrder.total_amount)}
                   </span>
                 </div>
@@ -1839,16 +1911,17 @@ export default function ProfilePage() {
                       type="button"
                       onClick={() => handlePayOrder(selectedOrder)}
                       disabled={payingOrderId === (selectedOrder.id || selectedOrder.order_number)}
-                      className="w-full h-12 rounded-xl bg-[#0082CA] text-white font-black hover:bg-[#0072B5] shadow-md shadow-[#0082CA]/20 transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
+                      aria-busy={payingOrderId === (selectedOrder.id || selectedOrder.order_number)}
+                      className="w-full h-12 rounded-xl bg-primary text-white font-black hover:bg-primary-hover transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer disabled:opacity-60 disabled:cursor-wait"
                     >
                       {payingOrderId === (selectedOrder.id || selectedOrder.order_number) ? (
                         <>
-                          <Loader2 className="w-4 h-4 animate-spin text-white" />
+                          <Loader2 className="w-4 h-4 animate-spin text-white" aria-hidden="true" />
                           <span>در حال انتقال به درگاه بانکی...</span>
                         </>
                       ) : (
                         <>
-                          <CreditCard className="w-4 h-4" />
+                          <CreditCard className="w-4 h-4" aria-hidden="true" />
                           <span>پرداخت سفارش و انتقال به درگاه بانکی</span>
                         </>
                       )}
@@ -1858,14 +1931,18 @@ export default function ProfilePage() {
               </div>
             </div>
           ) : (
-            <div className="text-center py-8 text-slate-400 text-xs">در حال دریافت اطلاعات...</div>
+            <div role="status" className="text-center py-8 text-slate-600 text-xs">در حال دریافت اطلاعات...</div>
           )}
         </DialogContent>
       </Dialog>
 
       {/* --- Address Edit/Create Modal --- */}
       <Dialog open={isAddressModalOpen} onOpenChange={setIsAddressModalOpen}>
-        <DialogContent className="bg-white border border-sky-100 text-slate-900 w-[95vw] sm:max-w-2xl md:max-w-3xl p-6 max-h-[90vh] overflow-y-auto shadow-2xl" dir="rtl">
+        <DialogContent
+          data-lenis-prevent
+          className="bg-white border border-sky-100 text-slate-900 w-[95vw] sm:max-w-2xl md:max-w-3xl p-6 rounded-2xl max-h-[90vh] overflow-y-auto"
+          dir="rtl"
+        >
           <DialogHeader>
             <DialogTitle className="text-xl font-black">
               {editingAddress ? "ویرایش آدرس" : "افزودن آدرس جدید"}
@@ -1875,29 +1952,35 @@ export default function ProfilePage() {
           <form onSubmit={handleSaveAddress} className="space-y-4 mt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">نام و نام خانوادگی تحویل‌گیرنده</label>
+                <label htmlFor="address-recipient-name" className="text-xs font-bold text-slate-700">نام و نام خانوادگی تحویل‌گیرنده</label>
                 <Input
+                  id="address-recipient-name"
+                  aria-invalid={!!addressFormErrors.recipientName}
+                  aria-describedby={addressFormErrors.recipientName ? "address-recipient-name-error" : undefined}
                   value={addressRecipientName}
                   onChange={(e) => setAddressRecipientName(e.target.value)}
                   placeholder="مثال: علی رضایی"
-                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 {addressFormErrors.recipientName && (
-                  <p className="text-rose-500 text-xs">{addressFormErrors.recipientName}</p>
+                  <p id="address-recipient-name-error" role="alert" className="text-rose-600 text-xs">{addressFormErrors.recipientName}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">شماره موبایل / تماس</label>
+                <label htmlFor="address-recipient-phone" className="text-xs font-bold text-slate-700">شماره موبایل / تماس</label>
                 <Input
+                  id="address-recipient-phone"
+                  aria-invalid={!!addressFormErrors.recipientPhone}
+                  aria-describedby={addressFormErrors.recipientPhone ? "address-recipient-phone-error" : undefined}
                   value={addressRecipientPhone}
                   onChange={(e) => setAddressRecipientPhone(e.target.value)}
                   placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl font-sans text-left focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl font-sans text-left focus-visible:ring-2 focus-visible:ring-ring"
                   dir="ltr"
                 />
                 {addressFormErrors.recipientPhone && (
-                  <p className="text-rose-500 text-xs">{addressFormErrors.recipientPhone}</p>
+                  <p id="address-recipient-phone-error" role="alert" className="text-rose-600 text-xs">{addressFormErrors.recipientPhone}</p>
                 )}
               </div>
             </div>
@@ -1914,45 +1997,54 @@ export default function ProfilePage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">خیابان، کوچه و نشانی دقیق</label>
+                <label htmlFor="address-street" className="text-xs font-bold text-slate-700">خیابان، کوچه و نشانی دقیق</label>
                 <Input
+                  id="address-street"
+                  aria-invalid={!!addressFormErrors.street}
+                  aria-describedby={addressFormErrors.street ? "address-street-error" : undefined}
                   value={addressStreet}
                   onChange={(e) => setAddressStreet(e.target.value)}
                   placeholder="خیابان اصلی، کوچه فرعی، طبقه..."
-                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 {addressFormErrors.street && (
-                  <p className="text-rose-500 text-xs">{addressFormErrors.street}</p>
+                  <p id="address-street-error" role="alert" className="text-rose-600 text-xs">{addressFormErrors.street}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">پلاک</label>
+                <label htmlFor="address-building-no" className="text-xs font-bold text-slate-700">پلاک</label>
                 <Input
+                  id="address-building-no"
+                  aria-invalid={!!addressFormErrors.buildingNo}
+                  aria-describedby={addressFormErrors.buildingNo ? "address-building-no-error" : undefined}
                   value={addressBuildingNo}
                   onChange={(e) => setAddressBuildingNo(e.target.value)}
                   placeholder="۱۲"
-                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 {addressFormErrors.buildingNo && (
-                  <p className="text-rose-500 text-xs">{addressFormErrors.buildingNo}</p>
+                  <p id="address-building-no-error" role="alert" className="text-rose-600 text-xs">{addressFormErrors.buildingNo}</p>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">کد پستی (۱۰ رقمی)</label>
+                <label htmlFor="address-postal-code" className="text-xs font-bold text-slate-700">کد پستی (۱۰ رقمی)</label>
                 <Input
+                  id="address-postal-code"
+                  aria-invalid={!!addressFormErrors.postalCode}
+                  aria-describedby={addressFormErrors.postalCode ? "address-postal-code-error" : undefined}
                   value={addressPostalCode}
                   onChange={(e) => setAddressPostalCode(e.target.value)}
                   placeholder="1234567890"
                   maxLength={10}
-                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl font-sans text-left focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                  className="bg-sky-50/50 border-sky-200 h-11 text-slate-900 text-sm rounded-xl font-sans text-left focus-visible:ring-2 focus-visible:ring-ring"
                   dir="ltr"
                 />
                 {addressFormErrors.postalCode && (
-                  <p className="text-rose-500 text-xs">{addressFormErrors.postalCode}</p>
+                  <p id="address-postal-code-error" role="alert" className="text-rose-600 text-xs">{addressFormErrors.postalCode}</p>
                 )}
               </div>
 
@@ -1962,7 +2054,7 @@ export default function ProfilePage() {
                   id="profile-default-address-chk"
                   checked={addressIsDefault}
                   onChange={(e) => setAddressIsDefault(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#0082CA] border-sky-300 focus:ring-[#0082CA] cursor-pointer"
+                  className="w-5 h-5 rounded accent-primary cursor-pointer"
                 />
                 <label
                   htmlFor="profile-default-address-chk"
@@ -1977,11 +2069,12 @@ export default function ProfilePage() {
               <Button
                 type="submit"
                 disabled={isSubmittingAddress}
-                className="flex-1 h-12 rounded-xl bg-[#0082CA] text-white hover:bg-[#0072B5] font-bold text-xs shadow-md shadow-[#0082CA]/20 flex items-center justify-center gap-1.5"
+                aria-busy={isSubmittingAddress}
+                className="flex-1 h-12 rounded-xl bg-primary text-white hover:bg-primary-hover font-bold text-xs disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 {isSubmittingAddress ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin ml-1.5" />
+                    <Loader2 className="w-4 h-4 animate-spin ms-1.5" aria-hidden="true" />
                     در حال ذخیره اطلاعات...
                   </>
                 ) : editingAddress ? (
@@ -1994,7 +2087,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={() => setIsAddressModalOpen(false)}
                 variant="ghost"
-                className="h-12 rounded-xl text-slate-500 hover:text-slate-900 text-xs"
+                className="h-12 rounded-xl text-slate-600 hover:text-slate-900 text-xs"
               >
                 انصراف
               </Button>

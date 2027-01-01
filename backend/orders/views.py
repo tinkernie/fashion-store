@@ -19,7 +19,13 @@ class UserOrderViewSet(viewsets.GenericViewSet):
     service = OrderService()
 
     def list(self, request):
-        orders = self.service.get_user_orders(request.user)
+        # Optional comma-separated status filter, e.g. ?status=delivered or ?status=cancelled,returned,refunded
+        from .models import Order
+
+        valid_statuses = set(Order.Status.values)
+        raw_status = (request.query_params.get("status") or "").strip().lower()
+        statuses = [s.strip() for s in raw_status.split(",") if s.strip() in valid_statuses] or None
+        orders = self.service.get_user_orders(request.user, statuses=statuses)
         page = self.paginate_queryset(orders)
         if page is not None:
             return self.get_paginated_response(page)

@@ -4,9 +4,12 @@ from .models import Order, OrderItem
 
 class OrderSelector:
     @staticmethod
-    def get_user_orders(user) -> list[Order]:
+    def get_user_orders(user, statuses: list[str] | None = None) -> list[Order]:
+        queryset = Order.objects.filter(user=user)
+        if statuses:
+            queryset = queryset.filter(status__in=statuses)
         return (
-            Order.objects.filter(user=user)
+            queryset
             .select_related("user", "address")
             .prefetch_related(
                 Prefetch(

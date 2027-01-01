@@ -66,6 +66,7 @@ export default function AdminCollectionsPage() {
   const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [allProducts, setAllProducts] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
 
@@ -102,6 +103,7 @@ export default function AdminCollectionsPage() {
 
   const loadData = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [colls, prods] = await Promise.all([
         adminApi.getCollections(),
@@ -109,9 +111,9 @@ export default function AdminCollectionsPage() {
       ]);
       setCollections(colls);
       setAllProducts(prods);
+      setLoadError(null);
     } catch (e) {
-      console.error("Error loading collections:", e);
-      toast.error(getApiErrorMessage(e, "خطا در دریافت لیست کالکشن‌ها"));
+      setLoadError(getApiErrorMessage(e, "دریافت فهرست کالکشن‌ها ناموفق بود."));
     } finally {
       setIsLoading(false);
     }
@@ -453,33 +455,37 @@ export default function AdminCollectionsPage() {
   return (
     <div className="space-y-8" dir="rtl">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-white flex items-center gap-3">
-            <Sparkles className="w-8 h-8 text-amber-400" />
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
+            <Sparkles aria-hidden="true" className="w-8 h-8 text-primary" />
             مدیریت کالکشن‌ها و مناسبت‌های ویژه
           </h1>
-          <p className="text-xs md:text-sm text-gray-400 mt-1">
+          <p className="text-xs md:text-sm text-muted-foreground mt-1">
             ایجاد و مدیریت کالکشن‌های تخفیف و ایونت‌های فصلی برای نمایش در پایین صفحه اصلی و تعیین محصولات موجود هر کالکشن.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <Button
+            type="button"
+            aria-label="بروزرسانی داده‌ها"
             onClick={loadData}
             variant="outline"
             size="sm"
-            className="h-11 px-3 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-gray-300"
+            disabled={isLoading}
+            className="h-11 px-3 rounded-xl border-border bg-muted hover:bg-accent text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
             title="بروزرسانی داده‌ها"
           >
-            <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
+            <RefreshCw aria-hidden="true" className={cn("w-4 h-4", isLoading && "animate-spin")} />
           </Button>
 
           <Button
+            type="button"
             onClick={handleOpenCreate}
-            className="h-11 px-5 rounded-xl bg-white text-black hover:bg-gray-200 font-black text-xs flex items-center gap-2 shadow-lg"
+            className="h-11 px-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2"
           >
-            <Plus className="w-4 h-4" />
+            <Plus aria-hidden="true" className="w-4 h-4" />
             افزودن کالکشن جدید
           </Button>
         </div>
@@ -487,44 +493,44 @@ export default function AdminCollectionsPage() {
 
       {/* KPI Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-[#111111] border border-white/10 rounded-2xl p-5 space-y-2 relative overflow-hidden">
-          <div className="flex items-center justify-between text-gray-400">
+        <div className="bg-card border border-border rounded-2xl p-5 space-y-2 relative overflow-hidden">
+          <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-bold">کل کالکشن‌های سیستم</span>
-            <Layers className="w-4 h-4 text-amber-400" />
+            <Layers aria-hidden="true" className="w-4 h-4 text-primary" />
           </div>
-          <div className="text-2xl font-black text-white">
+          <div className="text-2xl font-bold text-foreground">
             {collections.length.toLocaleString("fa-IR")}{" "}
-            <span className="text-xs font-normal text-gray-400">کالکشن</span>
+            <span className="text-xs font-normal text-muted-foreground">کالکشن</span>
           </div>
-          <span className="text-[11px] text-gray-500 block">
+          <span className="text-[11px] text-muted-foreground block">
             نمایش‌داده‌شده در کاتالوگ و روت‌های فروشگاه
           </span>
         </div>
 
-        <div className="bg-[#111111] border border-emerald-500/20 rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-gray-400">
+        <div className="bg-card border border-emerald-200 rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-bold">کالکشن‌های فعال صفحه اصلی</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-emerald-700" />
           </div>
-          <div className="text-2xl font-black text-emerald-400">
+          <div className="text-2xl font-bold text-emerald-700">
             {collections.filter((c) => c.is_active !== false).length.toLocaleString("fa-IR")}{" "}
-            <span className="text-xs font-normal text-gray-400">فعال</span>
+            <span className="text-xs font-normal text-muted-foreground">فعال</span>
           </div>
-          <span className="text-[11px] text-gray-500 block">
+          <span className="text-[11px] text-muted-foreground block">
             بر اساس بازه زمانی انتشار و وضعیت فعال
           </span>
         </div>
 
-        <div className="bg-[#111111] border border-white/10 rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-gray-400">
+        <div className="bg-card border border-border rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-bold">مجموع محصولات متصل</span>
-            <ShoppingBag className="w-4 h-4 text-blue-400" />
+            <ShoppingBag aria-hidden="true" className="w-4 h-4 text-primary" />
           </div>
-          <div className="text-2xl font-black text-white">
+          <div className="text-2xl font-bold text-foreground">
             {totalProductsInAllCollections.toLocaleString("fa-IR")}{" "}
-            <span className="text-xs font-normal text-gray-400">قلم لباس</span>
+            <span className="text-xs font-normal text-muted-foreground">قلم لباس</span>
           </div>
-          <span className="text-[11px] text-gray-500 block">
+          <span className="text-[11px] text-muted-foreground block">
             محصولات منتخب تخصیص‌یافته به مجموعه‌ها
           </span>
         </div>
@@ -532,73 +538,104 @@ export default function AdminCollectionsPage() {
 
       {/* Control Bar: Search & Status Filters */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3 bg-[#111111] border border-white/10 rounded-2xl px-4 py-2 w-full sm:max-w-md">
-          <Search className="w-4 h-4 text-gray-500 shrink-0" />
+        <div className="flex items-center gap-3 bg-card border border-input rounded-2xl px-4 min-h-11 w-full sm:max-w-md focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
+          <Search aria-hidden="true" className="w-4 h-4 text-muted-foreground shrink-0" />
           <input
-            type="text"
+            type="search"
+            aria-label="جستجوی کالکشن"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="جستجوی کالکشن بر اساس نام یا نامک..."
-            className="flex-1 bg-transparent border-none outline-none text-white text-xs placeholder:text-gray-600"
+            className="flex-1 h-11 bg-transparent border-none outline-none text-foreground text-xs placeholder:text-muted-foreground"
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
+        <div role="group" aria-label="فیلتر وضعیت کالکشن" className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
           <button
+            type="button"
+            aria-pressed={statusFilter === "all"}
             onClick={() => setStatusFilter("all")}
             className={cn(
-              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0",
+              "min-h-11 px-3 rounded-xl text-xs font-bold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               statusFilter === "all"
-                ? "bg-white text-black font-black"
-                : "bg-white/5 text-gray-400 hover:text-white"
+                ? "bg-primary text-primary-foreground font-bold"
+                : "bg-muted text-muted-foreground hover:text-foreground"
             )}
           >
-            همه ({collections.length})
+            همه ({collections.length.toLocaleString("fa-IR")})
           </button>
           <button
+            type="button"
+            aria-pressed={statusFilter === "active"}
             onClick={() => setStatusFilter("active")}
             className={cn(
-              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0",
+              "min-h-11 px-3 rounded-xl text-xs font-bold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               statusFilter === "active"
-                ? "bg-emerald-500/20 text-emerald-400 font-black border border-emerald-500/30"
-                : "bg-white/5 text-gray-400 hover:text-white"
+                ? "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200"
+                : "bg-muted text-muted-foreground hover:text-foreground"
             )}
           >
-            فعال ({collections.filter((c) => c.is_active !== false).length})
+            فعال ({collections.filter((c) => c.is_active !== false).length.toLocaleString("fa-IR")})
           </button>
           <button
+            type="button"
+            aria-pressed={statusFilter === "inactive"}
             onClick={() => setStatusFilter("inactive")}
             className={cn(
-              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0",
+              "min-h-11 px-3 rounded-xl text-xs font-bold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               statusFilter === "inactive"
-                ? "bg-amber-500/20 text-amber-400 font-black border border-amber-500/30"
-                : "bg-white/5 text-gray-400 hover:text-white"
+                ? "bg-amber-50 text-amber-700 font-bold border border-amber-200"
+                : "bg-muted text-muted-foreground hover:text-foreground"
             )}
           >
-            غیرفعال ({collections.filter((c) => c.is_active === false).length})
+            غیرفعال ({collections.filter((c) => c.is_active === false).length.toLocaleString("fa-IR")})
           </button>
         </div>
       </div>
 
       {/* Collections Table */}
-      <div className="bg-[#111111] border border-white/10 rounded-3xl overflow-hidden shadow-xl">
+ <div className="bg-card border border-border rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs">
-            <thead className="bg-[#161616] text-gray-400 border-b border-white/10">
+          <table className="w-full text-end text-xs">
+            <thead className="bg-card text-muted-foreground border-b border-border">
               <tr>
-                <th className="py-4 px-6 font-bold">کالکشن / تصویر بنر</th>
-                <th className="py-4 px-4 font-bold">نامک آدرس (URL)</th>
-                <th className="py-4 px-4 font-bold">تعداد محصولات</th>
-                <th className="py-4 px-4 font-bold">اولویت نمایش</th>
-                <th className="py-4 px-4 font-bold">وضعیت</th>
-                <th className="py-4 px-6 font-bold text-left">مدیریت و عملیات</th>
+                <th scope="col" className="py-4 px-6 font-bold">کالکشن / تصویر بنر</th>
+                <th scope="col" className="py-4 px-4 font-bold">نامک آدرس (URL)</th>
+                <th scope="col" className="py-4 px-4 font-bold">تعداد محصولات</th>
+                <th scope="col" className="py-4 px-4 font-bold">اولویت نمایش</th>
+                <th scope="col" className="py-4 px-4 font-bold">وضعیت</th>
+                <th scope="col" className="py-4 px-6 font-bold text-start">مدیریت و عملیات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
-              {filteredCollections.length === 0 ? (
+            <tbody className="divide-y divide-border">
+              {isLoading ? (
+                [0, 1, 2, 3].map((row) => (
+                  <tr key={row} aria-hidden="true">
+                    {[0, 1, 2, 3, 4, 5].map((cell) => (
+                      <td key={cell} className="py-5 px-4">
+                        <div className="h-4 rounded-md bg-muted" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : loadError ? (
                 <tr>
-                  <td colSpan={6} className="py-16 text-center text-gray-500">
-                    کالکشنی با مشخصات فوق یافت نشد. می‌توانید با دکمه «افزودن کالکشن جدید» یک مجموعه تازه بسازید.
+                  <td colSpan={6} className="py-16 text-center">
+                    <div role="alert" className="space-y-3">
+                      <p className="text-sm font-bold text-foreground">دریافت فهرست کالکشن‌ها ناموفق بود</p>
+                      <p className="text-xs text-muted-foreground">{loadError}</p>
+                      <Button type="button" variant="outline" onClick={loadData} className="h-11 rounded-xl">
+                        تلاش دوباره
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredCollections.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-16 text-center text-muted-foreground">
+                    {searchQuery.trim() || statusFilter !== "all"
+                      ? "کالکشنی با این فیلترها پیدا نشد. عبارت جستجو را تغییر دهید یا فیلتر وضعیت را روی «همه» بگذارید."
+                      : "هنوز کالکشنی ثبت نشده است. با دکمه «افزودن کالکشن جدید» اولین مجموعه را بسازید."}
                   </td>
                 </tr>
               ) : (
@@ -607,11 +644,11 @@ export default function AdminCollectionsPage() {
                   const prodCount = col.products?.length || 0;
 
                   return (
-                    <tr key={col.id} className="hover:bg-white/5 transition-colors">
+                    <tr key={col.id} className="hover:bg-accent/60 transition-colors">
                       {/* Name & Banner */}
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
-                          <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#1a1a1a] border border-white/10 shrink-0 relative flex items-center justify-center">
+                          <div className="w-14 h-14 rounded-xl overflow-hidden bg-muted border border-border shrink-0 relative flex items-center justify-center">
                             {bannerUrl ? (
                               <img
                                 src={bannerUrl}
@@ -622,15 +659,15 @@ export default function AdminCollectionsPage() {
                                 }}
                               />
                             ) : (
-                              <Sparkles className="w-5 h-5 text-gray-600" />
+                              <Sparkles aria-hidden="true" className="w-5 h-5 text-muted-foreground" />
                             )}
                           </div>
                           <div className="space-y-1 min-w-0">
-                            <span className="font-bold text-white text-sm block truncate max-w-xs">
+                            <span className="font-bold text-foreground text-sm block truncate max-w-xs">
                               {col.name}
                             </span>
                             {col.description && (
-                              <p className="text-[11px] text-gray-400 truncate max-w-sm line-clamp-1">
+                              <p className="text-[11px] text-muted-foreground truncate max-w-sm line-clamp-1">
                                 {col.description}
                               </p>
                             )}
@@ -639,31 +676,31 @@ export default function AdminCollectionsPage() {
                       </td>
 
                       {/* Slug */}
-                      <td className="py-4 px-4 font-mono text-[11px] text-gray-400" dir="ltr">
+                      <td className="py-4 px-4 font-mono text-[11px] text-muted-foreground" dir="ltr">
                         /collections/{col.slug}
                       </td>
 
                       {/* Products Count */}
                       <td className="py-4 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-bold text-xs">
-                          <ShoppingBag className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 font-bold text-xs">
+                          <ShoppingBag aria-hidden="true" className="w-3.5 h-3.5" />
                           {prodCount.toLocaleString("fa-IR")} محصول
                         </span>
                       </td>
 
                       {/* Priority */}
-                      <td className="py-4 px-4 text-gray-300 font-mono text-xs">
-                        {col.priority ?? 0}
+                      <td className="py-4 px-4 text-foreground font-mono text-xs">
+                        {Number(col.priority ?? 0).toLocaleString("fa-IR")}
                       </td>
 
                       {/* Status */}
                       <td className="py-4 px-4">
                         <span
                           className={cn(
-                            "px-2.5 py-1 rounded-full text-[10px] font-bold border",
+                            "px-2.5 py-1 rounded-full text-[11px] font-bold border",
                             col.is_active !== false
-                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                              : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-amber-50 text-amber-700 border-amber-200"
                           )}
                         >
                           {col.is_active !== false ? "فعال در سایت" : "غیرفعال"}
@@ -671,16 +708,18 @@ export default function AdminCollectionsPage() {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-4 px-6 text-left">
+                      <td className="py-4 px-6 text-start">
                         <div className="flex items-center justify-end gap-2">
                           {/* Manage Products Button */}
                           <Button
+                            type="button"
+                            aria-label={`انتخاب محصولات ${col.name}`}
                             onClick={() => handleOpenProductManager(col)}
                             size="sm"
-                            className="h-8 px-3 rounded-xl bg-amber-400 text-black hover:bg-amber-300 font-black text-[11px] flex items-center gap-1.5 cursor-pointer shadow-md"
+                            className="h-10 px-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-[11px] flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <Package className="w-3.5 h-3.5" />
-                            انتخاب محصولات ({prodCount})
+                            <Package aria-hidden="true" className="w-3.5 h-3.5" />
+                            انتخاب محصولات ({prodCount.toLocaleString("fa-IR")})
                           </Button>
 
                           {/* View in Store */}
@@ -688,34 +727,43 @@ export default function AdminCollectionsPage() {
                             asChild
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0 text-gray-400 hover:text-white"
+                            className="h-10 w-10 p-0 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             title="مشاهده در سایت"
                           >
-                            <Link href={`/collections/${col.slug || col.id}`} target="_blank">
-                              <ExternalLink className="w-3.5 h-3.5" />
+                            <Link
+                              href={`/collections/${col.slug || col.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`مشاهده کالکشن ${col.name} در سایت`}
+                            >
+                              <ExternalLink aria-hidden="true" className="w-3.5 h-3.5" />
                             </Link>
                           </Button>
 
                           {/* Edit */}
                           <Button
+                            type="button"
                             onClick={() => handleOpenEdit(col)}
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0 text-gray-400 hover:text-white"
+                            className="h-10 w-10 p-0 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={`ویرایش کالکشن ${col.name}`}
                             title="ویرایش مشخصات"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil aria-hidden="true" className="w-3.5 h-3.5" />
                           </Button>
 
                           {/* Delete */}
                           <Button
+                            type="button"
                             onClick={() => handleDeleteCollection(col)}
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0 text-gray-400 hover:text-rose-400"
+                            className="h-10 w-10 p-0 text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={`حذف کالکشن ${col.name}`}
                             title="حذف کالکشن"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
                           </Button>
                         </div>
                       </td>
@@ -731,12 +779,12 @@ export default function AdminCollectionsPage() {
       {/* --- Collection Create / Edit Modal --- */}
       <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
         <DialogContent
-          className="bg-[#0f0f0f] border border-white/10 text-white w-[95vw] sm:max-w-3xl md:max-w-4xl p-6 md:p-8 max-h-[90vh] overflow-y-auto"
+          className="w-[95vw] sm:max-w-3xl md:max-w-4xl md:p-8 max-h-[90vh] overflow-y-auto"
           dir="rtl"
         >
           <DialogHeader>
-            <DialogTitle className="text-xl font-black flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-400" />
+            <DialogTitle aria-hidden="true" className="text-xl font-bold flex items-center gap-2">
+              <Sparkles aria-hidden="true" className="w-5 h-5 text-amber-700" />
               {editingCollection ? "ویرایش مشخصات کالکشن" : "ایجاد کالکشن مناسبتی / تخفیفی جدید"}
             </DialogTitle>
           </DialogHeader>
@@ -744,7 +792,7 @@ export default function AdminCollectionsPage() {
           <form onSubmit={handleSaveCollection} className="space-y-5 mt-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-300">نام کالکشن</label>
+                <label className="text-xs font-bold text-foreground">نام کالکشن</label>
                 <Input
                   value={name}
                   onChange={(e) => {
@@ -755,37 +803,37 @@ export default function AdminCollectionsPage() {
                   }}
                   placeholder="مثال: فروش ویژه زمستانه یا کالکشن نوروز"
                   required
-                  className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl"
+                  className="bg-card border-border h-11 text-xs text-foreground rounded-xl"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-300">نامک انگلیسی (Slug برای URL)</label>
+                <label className="text-xs font-bold text-foreground">نامک انگلیسی (Slug برای URL)</label>
                 <Input
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder="winter-sale"
                   required
-                  className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-mono"
+                  className="bg-card border-border h-11 text-xs text-foreground rounded-xl font-mono"
                   dir="ltr"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-300">توضیحات کالکشن (نمایش در هدر رویداد)</label>
+              <label className="text-xs font-bold text-foreground">توضیحات کالکشن (نمایش در هدر رویداد)</label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="توضیح کوتاه درباره تم کالکشن، تخفیف‌ها یا جزئیات لباس‌ها..."
                 rows={3}
-                className="w-full bg-[#181818] border border-white/10 text-white rounded-xl p-3 text-xs outline-none focus:border-amber-400/50 resize-none"
+                className="w-full bg-card border border-border text-foreground rounded-xl p-3 text-xs outline-none focus:border-ring resize-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
 
             {/* Banner Image Uploader */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-300">بنر یا تصویر کاور کالکشن</label>
+              <label className="text-xs font-bold text-foreground">بنر یا تصویر کاور کالکشن</label>
               <MediaUploader
                 value={heroBanner}
                 onChange={(url) => setHeroBanner(url)}
@@ -796,60 +844,60 @@ export default function AdminCollectionsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-300">اولویت نمایش (Priority)</label>
+                <label className="text-xs font-bold text-foreground">اولویت نمایش (Priority)</label>
                 <Input
                   type="number"
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
                   placeholder="10"
-                  className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-mono"
+                  className="bg-card border-border h-11 text-xs text-foreground rounded-xl font-mono"
                   dir="ltr"
                 />
-                <span className="text-[10px] text-gray-500">
+                <span className="text-[11px] text-muted-foreground">
                   عدد بالاتر در ابتدای اسلایدر و لیست صفحه اصلی نشان داده می‌شود.
                 </span>
               </div>
 
               <div className="space-y-1.5 flex flex-col justify-center">
-                <label className="text-xs font-bold text-gray-300 mb-2">وضعیت انتشار</label>
+                <label className="text-xs font-bold text-foreground mb-2">وضعیت انتشار</label>
                 <button
                   type="button"
                   onClick={() => setIsActive(!isActive)}
                   className={cn(
-                    "flex items-center justify-between p-3 rounded-xl border text-xs font-bold transition-all cursor-pointer",
+                    "flex items-center justify-between p-3 rounded-xl border text-xs font-bold transition-colors cursor-pointer",
                     isActive
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-                      : "bg-white/5 border-white/10 text-gray-400"
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                      : "bg-muted border-border text-muted-foreground"
                   )}
                 >
                   <span>{isActive ? "کالکشن فعال است (نمایش در سایت)" : "کالکشن غیرفعال (پیش‌نویس)"}</span>
                   <div
                     className={cn(
                       "w-4 h-4 rounded-full flex items-center justify-center border",
-                      isActive ? "bg-emerald-400 border-emerald-400 text-black" : "border-gray-500"
+                      isActive ? "bg-emerald-500 border-emerald-200 text-foreground" : "border-input"
                     )}
                   >
-                    {isActive && <Check className="w-3 h-3" />}
+                    {isActive && <Check aria-hidden="true" className="w-3 h-3" />}
                   </div>
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
               <Button
                 type="button"
                 onClick={() => setIsFormModalOpen(false)}
                 variant="outline"
-                className="h-11 px-5 rounded-xl border-white/10 text-xs text-gray-400 hover:text-white"
+                className="h-11 px-5 rounded-xl border-border text-xs text-muted-foreground hover:text-foreground"
               >
                 انصراف
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-11 px-6 rounded-xl bg-white text-black hover:bg-gray-200 font-bold text-xs flex items-center gap-2"
+                className="h-11 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2"
               >
-                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {isSubmitting && <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />}
                 {editingCollection ? "بروزرسانی کالکشن" : "ایجاد و ذخیره کالکشن"}
               </Button>
             </div>
@@ -860,30 +908,30 @@ export default function AdminCollectionsPage() {
       {/* --- Dedicated Product Selection & Management Modal --- */}
       <Dialog open={isProductModalOpen} onOpenChange={setIsProductModalOpen}>
         <DialogContent
-          className="bg-[#0b0b0b] border border-white/10 text-white w-[95vw] sm:max-w-6xl md:max-w-7xl p-6 md:p-8 max-h-[92vh] flex flex-col"
+          className="w-[95vw] sm:max-w-6xl md:max-w-7xl md:p-8 max-h-[92vh] flex flex-col"
           dir="rtl"
         >
-          <DialogHeader className="border-b border-white/10 pb-4 shrink-0">
+          <DialogHeader aria-hidden="true" className="border-b border-border pb-4 shrink-0">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-                  <Package className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
+                  <Package aria-hidden="true" className="w-5 h-5" />
                 </div>
                 <div>
-                  <DialogTitle className="text-lg md:text-xl font-black text-white">
+                  <DialogTitle aria-hidden="true" className="text-lg md:text-xl font-bold text-foreground">
                     مدیریت و تخفیف‌گذاری محصولات کالکشن «{selectedCollectionForProducts?.name}»
                   </DialogTitle>
-                  <p className="text-xs text-gray-400 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     افزودن محصولات، تعیین درصد تخفیف پروموشن با تاریخ انقضا و مدیریت اقلام متصل به این کالکشن.
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-bold shrink-0">
+                <span className="text-xs px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 font-bold shrink-0">
                   {(selectedCollectionForProducts?.products?.length || 0).toLocaleString("fa-IR")} محصول متصل
                 </span>
                 {selectedCatalogProductIds.length > 0 && (
-                  <span className="text-xs px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold shrink-0">
+                  <span className="text-xs px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold shrink-0">
                     {selectedCatalogProductIds.length.toLocaleString("fa-IR")} انتخاب شده
                   </span>
                 )}
@@ -891,17 +939,17 @@ export default function AdminCollectionsPage() {
             </div>
           </DialogHeader>
 
-          <div className="flex-1 overflow-y-auto space-y-6 pt-4 pr-1">
+          <div className="flex-1 overflow-y-auto space-y-6 pt-4 pe-1">
             {/* 1. Batch Promotional Discount Configuration Card */}
-            <div className="bg-[#141414] border border-white/10 rounded-2xl p-4 md:p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+            <div className="bg-card border border-border rounded-2xl p-4 md:p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <Tag className="w-4 h-4 text-amber-400" />
-                  <h3 className="text-xs md:text-sm font-black text-white">
+                  <Tag aria-hidden="true" className="w-4 h-4 text-amber-700" />
+                  <h3 className="text-xs md:text-sm font-bold text-foreground">
                     تنظیمات تخفیف پروموشن کالکشن (Promotional Discount)
                   </h3>
                 </div>
-                <span className="text-[11px] text-gray-400 bg-white/5 px-2.5 py-1 rounded-lg border border-white/5">
+                <span className="text-[11px] text-muted-foreground bg-muted px-2.5 py-1 rounded-lg border border-border">
                   تخفیف‌های پروموشن کالکشن با کوپن‌های سبد خرید همپوشانی (Stack) ندارند
                 </span>
               </div>
@@ -909,8 +957,8 @@ export default function AdminCollectionsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Discount Percent */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-gray-300 flex items-center gap-1.5">
-                    <Percent className="w-3.5 h-3.5 text-amber-400" />
+                  <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <Percent aria-hidden="true" className="w-3.5 h-3.5 text-amber-700" />
                     درصد تخفیف پروموشن (۰ تا ۹۹)
                   </label>
                   <Input
@@ -920,55 +968,55 @@ export default function AdminCollectionsPage() {
                     placeholder="مثلاً ۲۰ (عدد ۰ برای بدون تخفیف)"
                     value={promoDiscountPercent}
                     onChange={(e) => setPromoDiscountPercent(e.target.value)}
-                    className="h-10 bg-black/40 border-white/10 text-white rounded-xl text-xs font-mono"
+                    className="h-10 bg-background border-border text-foreground rounded-xl text-xs font-mono"
                   />
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-[11px] text-muted-foreground">
                     عدد ۰ باعث پاکسازی تخفیف قبلی کالکشن و بازگشت به قیمت پایه محصول می‌شود.
                   </p>
                 </div>
 
                 {/* Expiry Date */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-gray-300 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-amber-400" />
+                  <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <Clock aria-hidden="true" className="w-3.5 h-3.5 text-amber-700" />
                     تاریخ و ساعت انقضای تخفیف
                     {parseInt(promoDiscountPercent || "0", 10) > 0 && (
-                      <span className="text-rose-400 text-[10px] font-normal">(الزامی در صورت تخفیف)</span>
+                      <span className="text-destructive text-[11px] font-normal">(الزامی در صورت تخفیف)</span>
                     )}
                   </label>
                   <Input
                     type="datetime-local"
                     value={promoExpiresAt}
                     onChange={(e) => setPromoExpiresAt(e.target.value)}
-                    className="h-10 bg-black/40 border-white/10 text-white rounded-xl text-xs font-mono"
+                    className="h-10 bg-background border-border text-foreground rounded-xl text-xs font-mono"
                   />
                   <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                    <span className="text-[10px] text-gray-500">پیش‌تنظیم سریع:</span>
+                    <span className="text-[11px] text-muted-foreground">پیش‌تنظیم سریع:</span>
                     <button
                       type="button"
                       onClick={() => setExpiryPresetDays(3)}
-                      className="text-[10px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300 transition-colors"
+                      className="text-[11px] px-2 py-0.5 rounded-lg bg-muted hover:bg-accent text-foreground transition-colors"
                     >
                       +۳ روز
                     </button>
                     <button
                       type="button"
                       onClick={() => setExpiryPresetDays(7)}
-                      className="text-[10px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300 transition-colors"
+                      className="text-[11px] px-2 py-0.5 rounded-lg bg-muted hover:bg-accent text-foreground transition-colors"
                     >
                       +۷ روز
                     </button>
                     <button
                       type="button"
                       onClick={() => setExpiryPresetDays(14)}
-                      className="text-[10px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300 transition-colors"
+                      className="text-[11px] px-2 py-0.5 rounded-lg bg-muted hover:bg-accent text-foreground transition-colors"
                     >
                       +۱۴ روز
                     </button>
                     <button
                       type="button"
                       onClick={() => setExpiryPresetDays(30)}
-                      className="text-[10px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300 transition-colors"
+                      className="text-[11px] px-2 py-0.5 rounded-lg bg-muted hover:bg-accent text-foreground transition-colors"
                     >
                       +۳۰ روز
                     </button>
@@ -976,7 +1024,7 @@ export default function AdminCollectionsPage() {
                       <button
                         type="button"
                         onClick={() => setPromoExpiresAt("")}
-                        className="text-[10px] px-2 py-0.5 rounded-lg text-rose-400 hover:bg-rose-500/10 transition-colors"
+                        className="text-[11px] px-2 py-0.5 rounded-lg text-destructive hover:bg-destructive/10 transition-colors"
                       >
                         پاکسازی
                       </button>
@@ -986,9 +1034,9 @@ export default function AdminCollectionsPage() {
               </div>
 
               {/* Warning Notice & Batch Action Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/5">
-                <div className="flex items-center gap-2 text-[11px] text-gray-400">
-                  <AlertCircle className="w-4 h-4 text-blue-400 shrink-0" />
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
+                <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <AlertCircle aria-hidden="true" className="w-4 h-4 text-primary shrink-0" />
                   <span>
                     محصولاتی که دارای تخفیف کمپین سراسری هستند، ابتدا باید از کمپین خارج شوند.
                   </span>
@@ -1001,7 +1049,7 @@ export default function AdminCollectionsPage() {
                       onClick={handleClearCatalogSelection}
                       variant="ghost"
                       size="sm"
-                      className="h-9 px-3 rounded-xl text-gray-400 hover:text-white text-xs"
+                      className="h-9 px-3 rounded-xl text-muted-foreground hover:text-foreground text-xs"
                     >
                       لغو انتخاب‌ها
                     </Button>
@@ -1010,12 +1058,12 @@ export default function AdminCollectionsPage() {
                     type="button"
                     onClick={handleBatchAddProducts}
                     disabled={isBatchSubmitting || selectedCatalogProductIds.length === 0}
-                    className="h-10 px-5 rounded-xl bg-amber-400 text-black hover:bg-amber-300 font-black text-xs flex items-center gap-2 shadow-lg disabled:opacity-50"
+                    className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2 disabled:opacity-50"
                   >
                     {isBatchSubmitting ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
                     ) : (
-                      <Sparkles className="w-4 h-4" />
+                      <Sparkles aria-hidden="true" className="w-4 h-4" />
                     )}
                     {selectedCatalogProductIds.length > 0
                       ? `اعمال و اتصال (${selectedCatalogProductIds.length.toLocaleString("fa-IR")}) محصول انتخابی`
@@ -1028,18 +1076,18 @@ export default function AdminCollectionsPage() {
             {/* 2. Currently Attached Products Section */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black text-white flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-xs font-bold text-foreground flex items-center gap-2">
+                  <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-emerald-700" />
                   محصولات حاضر در این کالکشن ({selectedCollectionForProducts?.products?.length || 0})
                 </h3>
               </div>
 
               {(!selectedCollectionForProducts?.products ||
                 selectedCollectionForProducts.products.length === 0) ? (
-                <div className="p-6 rounded-2xl bg-white/[0.02] border border-dashed border-white/10 text-center space-y-1">
-                  <ShoppingBag className="w-8 h-8 text-gray-600 mx-auto" />
-                  <p className="text-xs text-gray-400 font-bold">هنوز هیچ محصولی به این کالکشن متصل نشده است.</p>
-                  <p className="text-[11px] text-gray-500">
+                <div className="p-6 rounded-2xl bg-muted/50 border border-dashed border-border text-center space-y-1">
+                  <ShoppingBag aria-hidden="true" className="w-8 h-8 text-muted-foreground mx-auto" />
+                  <p className="text-xs text-muted-foreground font-bold">هنوز هیچ محصولی به این کالکشن متصل نشده است.</p>
+                  <p className="text-[11px] text-muted-foreground">
                     از لیست کاتالوگ زیر محصول مورد نظر خود را انتخاب کرده و روی «اعمال و اتصال» یا «افزودن» کلیک کنید.
                   </p>
                 </div>
@@ -1053,47 +1101,47 @@ export default function AdminCollectionsPage() {
                     return (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between p-3 rounded-2xl bg-[#141414] border border-white/5 hover:border-white/10 transition-all text-xs"
+                        className="flex items-center justify-between p-3 rounded-2xl bg-card border border-border hover:border-primary/30 transition-colors text-xs"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <img
                             src={itemImg}
                             alt={item.title || item.name}
-                            className="w-12 h-14 object-cover rounded-xl border border-white/10 bg-[#222] shrink-0"
+                            className="w-12 h-14 object-cover rounded-xl border border-border bg-muted shrink-0"
                             onError={(e) => {
                               (e.currentTarget as HTMLImageElement).src = "/placeholder.webp";
                             }}
                           />
                           <div className="min-w-0 space-y-1">
-                            <span className="font-bold text-white block truncate">
+                            <span className="font-bold text-foreground block truncate">
                               {item.title || item.name}
                             </span>
                             
                             {hasActiveDiscount ? (
                               <div className="space-y-0.5">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-[11px] text-emerald-400 font-mono font-bold">
+                                  <span className="text-[11px] text-emerald-700 font-mono font-bold">
                                     {formatPrice(item.discount_price || item.price)}
                                   </span>
-                                  <span className="text-[10px] text-gray-500 line-through font-mono">
+                                  <span className="text-[11px] text-muted-foreground line-through font-mono">
                                     {formatPrice(item.price)}
                                   </span>
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
+                                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
                                     {item.discount_percent}٪
                                   </span>
                                 </div>
                                 {item.discount_expires_at && (
-                                  <span className="text-[10px] text-gray-400 block truncate" title={item.discount_expires_at}>
+                                  <span className="text-[11px] text-muted-foreground block truncate" title={item.discount_expires_at}>
                                     انقضا: {formatShamsiDate(item.discount_expires_at, { mode: "full", withTime: true })}
                                   </span>
                                 )}
                               </div>
                             ) : (
                               <div className="flex items-center gap-2">
-                                <span className="text-[11px] text-amber-400 font-mono">
+                                <span className="text-[11px] text-amber-700 font-mono">
                                   {formatPrice(item.price)}
                                 </span>
-                                <span className="text-[10px] text-gray-500 bg-white/5 px-1.5 py-0.5 rounded">
+                                <span className="text-[11px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                                   قیمت پایه
                                 </span>
                               </div>
@@ -1105,13 +1153,13 @@ export default function AdminCollectionsPage() {
                           type="button"
                           onClick={() => handleRemoveProduct(String(item.id))}
                           disabled={isRemoving}
-                          className="p-2 text-gray-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer shrink-0"
+                          className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition-colors cursor-pointer shrink-0"
                           title="حذف از این کالکشن (تخفیف پروموشن بازگردانی می‌شود)"
                         >
                           {isRemoving ? (
-                            <Loader2 className="w-4 h-4 animate-spin text-rose-400" />
+                            <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin text-destructive" />
                           ) : (
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 aria-hidden="true" className="w-4 h-4" />
                           )}
                         </button>
                       </div>
@@ -1122,12 +1170,12 @@ export default function AdminCollectionsPage() {
             </div>
 
             {/* 3. Catalog Products Picker Section with Multi-select Checkboxes */}
-            <div className="space-y-4 pt-4 border-t border-white/10">
+            <div className="space-y-4 pt-4 border-t border-border">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-xs font-black text-white flex items-center gap-2">
-                      <Plus className="w-4 h-4 text-amber-400" />
+                    <h3 className="text-xs font-bold text-foreground flex items-center gap-2">
+                      <Plus aria-hidden="true" className="w-4 h-4 text-amber-700" />
                       انتخاب از کاتالوگ محصولات فروشگاه
                     </h3>
                     <Button
@@ -1135,7 +1183,7 @@ export default function AdminCollectionsPage() {
                       onClick={handleSelectAllVisibleCatalogProducts}
                       variant="outline"
                       size="sm"
-                      className="h-7 px-2.5 rounded-lg border-white/10 bg-white/5 hover:bg-white/10 text-gray-300 text-[11px]"
+                      className="h-7 px-2.5 rounded-lg border-border bg-muted hover:bg-accent text-foreground text-[11px]"
                     >
                       {availableCatalogProducts.length > 0 &&
                       availableCatalogProducts.every((p) => selectedCatalogProductIds.includes(String(p.id)))
@@ -1143,34 +1191,34 @@ export default function AdminCollectionsPage() {
                         : "انتخاب همه موارد این بخش"}
                     </Button>
                   </div>
-                  <span className="text-[11px] text-gray-500">
+                  <span className="text-[11px] text-muted-foreground">
                     تیک محصولات مورد نظر خود را بزنید و سپس با دکمه بالایی به صورت گروهی تخفیف پروموشن اعمال کنید.
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 bg-[#141414] border border-white/10 rounded-xl px-3 py-1.5 w-full sm:max-w-xs">
-                  <Search className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-1.5 w-full sm:max-w-xs">
+                  <Search aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   <input
                     type="text"
                     value={productSearchQuery}
                     onChange={(e) => setProductSearchQuery(e.target.value)}
                     placeholder="جستجو در نام محصول..."
-                    className="bg-transparent border-none outline-none text-white text-xs w-full"
+                    className="bg-transparent border-none outline-none text-foreground text-xs w-full focus-visible:ring-2 focus-visible:ring-ring"
                   />
                   {productSearchQuery && (
-                    <button onClick={() => setProductSearchQuery("")} className="text-gray-500">
-                      <X className="w-3 h-3" />
+                    <button onClick={() => setProductSearchQuery("")} className="text-muted-foreground">
+                      <X aria-hidden="true" className="w-3 h-3" />
                     </button>
                   )}
                 </div>
               </div>
 
               {availableCatalogProducts.length === 0 ? (
-                <div className="text-center py-8 text-gray-500 text-xs">
+                <div className="text-center py-8 text-muted-foreground text-xs">
                   محصولی یافت نشد.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-80 overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-80 overflow-y-auto pe-1">
                   {availableCatalogProducts.map((product) => {
                     const isAlreadyAttached = (selectedCollectionForProducts?.products || []).some(
                       (p: any) => String(p.id) === String(product.id)
@@ -1184,12 +1232,12 @@ export default function AdminCollectionsPage() {
                         key={product.id}
                         onClick={() => handleToggleSelectCatalogProduct(String(product.id))}
                         className={cn(
-                          "flex items-center justify-between p-3 rounded-2xl border transition-all text-xs cursor-pointer select-none",
+                          "flex items-center justify-between p-3 rounded-2xl border transition-colors text-xs cursor-pointer select-none",
                           isSelected
-                            ? "bg-amber-500/10 border-amber-500/40 ring-1 ring-amber-500/30"
+                            ? "bg-primary/5 border-primary/20 ring-1 ring-primary/30"
                             : isAlreadyAttached
-                            ? "bg-emerald-500/5 border-emerald-500/20 opacity-90 hover:border-emerald-500/40"
-                            : "bg-[#141414] border-white/5 hover:border-white/15"
+                            ? "bg-emerald-50 border-emerald-200 opacity-90 hover:border-emerald-300"
+                            : "bg-card border-border hover:border-primary/30"
                         )}
                       >
                         <div className="flex items-center gap-3 min-w-0">
@@ -1198,34 +1246,34 @@ export default function AdminCollectionsPage() {
                             className={cn(
                               "w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 transition-colors",
                               isSelected
-                                ? "bg-amber-400 border-amber-400 text-black"
-                                : "border-white/20 bg-white/5 hover:border-white/40"
+                                ? "bg-primary border-primary text-primary-foreground"
+                                : "border-border bg-muted hover:border-primary/30"
                             )}
                           >
-                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                            {isSelected && <Check aria-hidden="true" className="w-3.5 h-3.5 stroke-[3]" />}
                           </div>
 
                           <img
                             src={img}
                             alt={product.name || product.title}
-                            className="w-12 h-14 object-cover rounded-xl border border-white/10 bg-[#222] shrink-0"
+                            className="w-12 h-14 object-cover rounded-xl border border-border bg-muted shrink-0"
                             onError={(e) => {
                               (e.currentTarget as HTMLImageElement).src = "/placeholder.webp";
                             }}
                           />
                           <div className="min-w-0 space-y-0.5">
-                            <span className="font-bold text-white block truncate">
+                            <span className="font-bold text-foreground block truncate">
                               {product.name || product.title}
                             </span>
-                            <span className="text-[10px] text-gray-400 block truncate">
+                            <span className="text-[11px] text-muted-foreground block truncate">
                               {product.category_name || product.category || "پوشاک"}
                             </span>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] text-amber-400 font-mono font-bold">
+                              <span className="text-[11px] text-amber-700 font-mono font-bold">
                                 {formatPrice(product.price)}
                               </span>
                               {isAlreadyAttached && (
-                                <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20">
+                                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
                                   متصل
                                 </span>
                               )}
@@ -1239,13 +1287,13 @@ export default function AdminCollectionsPage() {
                             onClick={() => handleAddProduct(String(product.id))}
                             disabled={isAdding}
                             size="sm"
-                            className="h-8 px-3 rounded-xl bg-white/10 hover:bg-white text-white hover:text-black text-[11px] font-bold transition-all cursor-pointer"
+                            className="h-8 px-3 rounded-xl bg-muted hover:bg-accent text-foreground hover:text-foreground text-[11px] font-bold transition-colors cursor-pointer"
                           >
                             {isAdding ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin" />
                             ) : (
                               <>
-                                <Plus className="w-3.5 h-3.5 mr-1" />
+                                <Plus aria-hidden="true" className="w-3.5 h-3.5 me-1" />
                                 {isAlreadyAttached ? "بروزرسانی" : "افزودن"}
                               </>
                             )}
@@ -1259,13 +1307,13 @@ export default function AdminCollectionsPage() {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-white/10 flex justify-between items-center shrink-0">
-            <span className="text-[11px] text-gray-400">
+          <div className="pt-4 border-t border-border flex justify-between items-center shrink-0">
+            <span className="text-[11px] text-muted-foreground">
               تغییرات به صورت آنی در سرور ذخیره می‌شوند.
             </span>
             <Button
               onClick={() => setIsProductModalOpen(false)}
-              className="h-10 px-6 rounded-xl bg-white text-black font-bold text-xs hover:bg-gray-200"
+              className="h-10 px-6 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary-hover"
             >
               اتمام و بستن پنجره
             </Button>

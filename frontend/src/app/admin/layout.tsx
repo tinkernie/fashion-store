@@ -19,7 +19,7 @@ import {
   X,
   ShieldCheck,
   ChevronLeft,
-  Sparkles,
+  Tags,
   Bell,
   Lock,
   ArrowRight,
@@ -39,78 +39,18 @@ import { normalizePersianDigits } from "@/lib/utils";
 import { LogoutConfirmationDialog } from "@/components/ui/logout-confirmation-dialog";
 
 const NAV_ITEMS = [
-  {
-    title: "داشبورد و آمار",
-    href: "/admin",
-    icon: LayoutDashboard,
-    badge: null,
-  },
-  {
-    title: "مدیریت محتوا (CMS)",
-    href: "/admin/cms",
-    icon: FileText,
-    badge: "محتوا",
-  },
-  {
-    title: "وبلاگ و مقالات",
-    href: "/admin/blog",
-    icon: BookOpen,
-    badge: "جدید",
-  },
-  {
-    title: "محصولات و کاتالوگ",
-    href: "/admin/products",
-    icon: ShoppingBag,
-    badge: null,
-  },
-  {
-    title: "کالکشن‌ها و مناسبت‌ها",
-    href: "/admin/collections",
-    icon: Sparkles,
-    badge: "ویژه",
-  },
-  {
-    title: "نظرات کاربران",
-    href: "/admin/reviews",
-    icon: MessageSquare,
-    badge: "نظرات",
-  },
-  {
-    title: "سفارشات و ارسال",
-    href: "/admin/orders",
-    icon: Package,
-    badge: null,
-  },
-  {
-    title: "صندوق فروش حضوری (بارکد)",
-    href: "/admin/pos",
-    icon: Barcode,
-    badge: "صندوق",
-  },
-  {
-    title: "موجودی و انبار",
-    href: "/admin/inventory",
-    icon: Layers,
-    badge: null,
-  },
-  {
-    title: "کدهای تخفیف",
-    href: "/admin/coupons",
-    icon: Percent,
-    badge: null,
-  },
-  {
-    title: "اعلان‌ها و پیام‌ها",
-    href: "/admin/notifications",
-    icon: Bell,
-    badge: null,
-  },
-  {
-    title: "مشتریان و کاربران",
-    href: "/admin/users",
-    icon: Users,
-    badge: null,
-  },
+  { title: "داشبورد و آمار", href: "/admin", icon: LayoutDashboard },
+  { title: "مدیریت محتوا", href: "/admin/cms", icon: FileText },
+  { title: "وبلاگ و مقالات", href: "/admin/blog", icon: BookOpen },
+  { title: "محصولات و کاتالوگ", href: "/admin/products", icon: ShoppingBag },
+  { title: "کالکشن‌ها و مناسبت‌ها", href: "/admin/collections", icon: Tags },
+  { title: "نظرات کاربران", href: "/admin/reviews", icon: MessageSquare },
+  { title: "سفارشات و ارسال", href: "/admin/orders", icon: Package },
+  { title: "صندوق فروش حضوری", href: "/admin/pos", icon: Barcode },
+  { title: "موجودی و انبار", href: "/admin/inventory", icon: Layers },
+  { title: "کدهای تخفیف", href: "/admin/coupons", icon: Percent },
+  { title: "اعلان‌ها و پیام‌ها", href: "/admin/notifications", icon: Bell },
+  { title: "مشتریان و کاربران", href: "/admin/users", icon: Users },
 ];
 
 
@@ -253,7 +193,7 @@ export default function AdminLayout({
 
   if (isAuthenticated === null) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-white" dir="rtl">
+      <div className="min-h-screen bg-background flex items-center justify-center text-foreground" dir="rtl">
         <HoneycombLoader 
           size="default" 
           text="در حال اعتبارسنجی دسترسی مدیریت..." 
@@ -265,38 +205,36 @@ export default function AdminLayout({
   // If not logged in or not staff, show sleek Admin Login Gate
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center px-4" dir="rtl">
+      <div className="min-h-screen bg-background flex items-center justify-center px-4" dir="rtl">
         <div className="w-full max-w-md">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-[#111111] border border-white/10 rounded-3xl p-8 shadow-2xl relative overflow-hidden"
+            className="bg-card border border-border rounded-2xl p-8 relative overflow-hidden"
           >
-            <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-[#0082CA]/20 via-[#0082CA] to-[#0082CA]/20" />
-
             <div className="text-center mb-6">
-              <div className="w-16 h-16 rounded-full mx-auto mb-4 p-0.5 border border-[#0082CA]/40 flex items-center justify-center shadow-xl shadow-[#0082CA]/20 overflow-hidden bg-[#0a0a0a]">
+              <div className="w-16 h-16 rounded-full mx-auto mb-4 p-0.5 border border-primary/40 flex items-center justify-center overflow-hidden bg-background">
                 <img
                   src="/images/mavi-logo-circle.png"
                   alt="لوگوی ماوی MAVI"
                   className="w-full h-full object-contain"
                 />
               </div>
-              <h1 className="text-2xl font-black text-white mb-2">ورود به پنل مدیریت ماوی</h1>
-              <p className="text-gray-400 text-xs leading-relaxed">
+              <h1 className="text-2xl font-bold text-foreground mb-2">ورود به پنل مدیریت ماوی</h1>
+              <p className="text-muted-foreground text-xs leading-relaxed">
                 دسترسی به کنترل پنل محصولات، سفارشات، کاربران و CMS
               </p>
             </div>
 
             {currentUser && currentUser.is_staff === false && (
-              <div className="mb-6 p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-xs text-amber-300 leading-relaxed text-center space-y-2">
+              <div className="mb-6 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-700 leading-relaxed text-center space-y-2">
                 <div>
-                  شما با شماره موبایل عادی (<span dir="ltr" className="font-mono text-amber-200">{currentUser.phone_number || "کاربر عادی"}</span>) وارد شده‌اید و دسترسی مدیریت سیستم ندارید.
+                  شما با شماره موبایل عادی (<span dir="ltr" className="font-mono text-amber-700">{currentUser.phone_number || "کاربر عادی"}</span>) وارد شده‌اید و دسترسی مدیریت سیستم ندارید.
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsLogoutDialogOpen(true)}
-                  className="text-[11px] underline text-amber-200 hover:text-white transition-colors cursor-pointer"
+                  className="text-[11px] underline text-amber-700 hover:text-foreground transition-colors cursor-pointer"
                 >
                   خروج و ورود با حساب مدیر
                 </button>
@@ -304,35 +242,40 @@ export default function AdminLayout({
             )}
 
             {/* Admin Password Login Form */}
-            <form onSubmit={handleAdminPasswordLogin} className="space-y-4">
+            <form onSubmit={handleAdminPasswordLogin} noValidate className="space-y-4">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-300 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-[#0082CA]" />
+                <label htmlFor="admin-login-phone" className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   <span>شماره موبایل مدیر</span>
                 </label>
                 <Input
+                  id="admin-login-phone"
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="username"
                   required
                   placeholder="09123456789"
                   value={loginPhone}
                   onChange={(e) => setLoginPhone(e.target.value)}
-                  className="bg-[#0a0a0a] border-white/10 h-12 text-white placeholder:text-gray-600 focus-visible:ring-1 focus-visible:ring-[#0082CA] text-sm"
+                  className="bg-background border-border h-12 text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring text-sm"
                   dir="ltr"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-300 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#0082CA]" />
+                <label htmlFor="admin-login-password" className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   <span>رمز عبور</span>
                 </label>
                 <Input
+                  id="admin-login-password"
                   type="password"
+                  autoComplete="current-password"
                   required
                   placeholder="••••••••"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="bg-[#0a0a0a] border-white/10 h-12 text-white placeholder:text-gray-600 focus-visible:ring-1 focus-visible:ring-[#0082CA] text-sm"
+                  className="bg-background border-border h-12 text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring text-sm"
                   dir="ltr"
                 />
               </div>
@@ -340,19 +283,19 @@ export default function AdminLayout({
               <Button
                 type="submit"
                 disabled={isLoggingIn}
-                className="w-full h-12 rounded-xl bg-[#0082CA] hover:bg-[#0072B5] text-white font-bold text-sm transition-all mt-4 shadow-lg shadow-[#0082CA]/25 cursor-pointer"
+                className="w-full h-12 rounded-xl text-sm font-bold mt-4"
               >
                 {isLoggingIn ? "در حال اعتبارسنجی..." : "ورود به کنترل پنل"}
               </Button>
             </form>
 
-            <div className="mt-6 pt-6 border-t border-white/10 text-center">
+            <div className="mt-6 pt-6 border-t border-border text-center">
               <Link
                 href="/"
-                className="text-xs text-gray-500 hover:text-white transition-colors flex items-center justify-center gap-1"
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center justify-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>بازگشت به فروشگاه</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
           </motion.div>
@@ -363,7 +306,7 @@ export default function AdminLayout({
 
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white flex" dir="rtl">
+    <div className="min-h-screen bg-background text-foreground flex" dir="rtl">
       {/* Sidebar Overlay for Mobile */}
       <AnimatePresence>
         {isSidebarOpen && (
@@ -372,51 +315,55 @@ export default function AdminLayout({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsSidebarOpen(false)}
-            className="fixed inset-0 bg-black/80 z-40 lg:hidden backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           />
         )}
       </AnimatePresence>
 
       {/* Sidebar Navigation */}
       <aside
-        className={`fixed top-0 bottom-0 right-0 z-50 w-72 bg-[#0d0d0d] border-l border-white/10 flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-          isSidebarOpen ? "translate-x-0" : "translate-x-full"
+        id="admin-sidebar"
+        aria-label="منوی مدیریت"
+        className={`fixed top-0 bottom-0 end-0 z-50 w-72 bg-card border-s border-border flex flex-col transition-transform duration-300 ease-drawer lg:translate-x-0 ${
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Sidebar Brand Header */}
-        <div className="h-20 px-6 border-b border-white/10 flex items-center justify-between">
+        <div className="h-20 px-6 border-b border-border flex items-center justify-between">
           <Link href="/admin" className="flex items-center gap-3">
             <img
               src="/images/mavi-logo-circle.png"
               alt="لوگوی ماوی MAVI"
-              className="w-10 h-10 rounded-full object-contain shadow-md shadow-[#0082CA]/30 shrink-0 hover:scale-105 transition-transform"
+              className="w-10 h-10 rounded-full object-contain shrink-0"
             />
             <div>
-              <span className="font-black text-base text-white tracking-wider block">پنل مدیریت ماوی</span>
+              <span className="font-bold text-base text-foreground tracking-wider block">پنل مدیریت ماوی</span>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <MaviWordmark className="h-2.5 w-auto text-sky-400" />
-                <span className="text-[9px] text-sky-300 font-extrabold tracking-widest uppercase">CMS</span>
+                <MaviWordmark className="h-2.5 w-auto text-primary" />
+                <span className="text-[11px] text-primary font-bold">CMS</span>
               </div>
             </div>
           </Link>
           <button
+            type="button"
             onClick={() => setIsSidebarOpen(false)}
-            className="lg:hidden text-gray-400 hover:text-white p-1"
+            aria-label="بستن منو"
+            className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Manager Quick Profile */}
-        <div className="p-4 mx-4 mt-4 mb-2 bg-[#141414] border border-white/5 rounded-2xl flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center text-white shrink-0">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+        <div className="p-4 mx-4 mt-4 mb-2 bg-card border border-border rounded-2xl flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-muted border border-border flex items-center justify-center text-foreground shrink-0">
+            <ShieldCheck className="w-5 h-5 text-primary" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold text-white truncate">
+            <div className="text-xs font-bold text-foreground truncate">
               {currentUser?.first_name ? `${currentUser.first_name} ${currentUser.last_name || ""}` : "مدیر ارشد"}
             </div>
-            <div className="text-[11px] text-gray-400 truncate" dir="ltr">
+            <div className="text-[11px] text-muted-foreground truncate" dir="ltr">
               {currentUser?.email || "admin"}
             </div>
           </div>
@@ -436,75 +383,69 @@ export default function AdminLayout({
                 key={item.href}
                 href={item.href}
                 onClick={() => setIsSidebarOpen(false)}
-                className={`flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all group ${
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   isActive
-                    ? "bg-[#0082CA] text-white shadow-lg shadow-[#0082CA]/25 font-bold"
-                    : "text-slate-400 hover:text-white hover:bg-white/5"
+                    ? "bg-secondary text-primary font-bold"
+                    : "text-muted-foreground font-medium hover:text-foreground hover:bg-accent"
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <Icon
-                    className={`w-4 h-4 transition-colors ${
-                      isActive ? "text-white" : "text-slate-400 group-hover:text-white"
-                    }`}
-                  />
-                  <span>{item.title}</span>
-                </div>
-                {item.badge && (
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                      isActive
-                        ? "bg-white/20 text-white"
-                        : "bg-white/10 text-gray-300"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive ? "text-primary" : "text-muted-foreground"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{item.title}</span>
               </Link>
             );
           })}
         </div>
 
         {/* Sidebar Footer Actions */}
-        <div className="p-4 border-t border-white/10 space-y-2">
+        <div className="p-4 border-t border-border space-y-2">
           <Link
             href="/"
             target="_blank"
-            className="w-full flex items-center justify-center gap-2 h-11 rounded-xl border border-white/10 bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 text-xs font-bold transition-all"
+            className="w-full flex items-center justify-center gap-2 h-11 rounded-xl border border-border bg-card text-foreground hover:bg-accent text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Store className="w-4 h-4" />
-            <span>مشاهده وب‌سایت زنده</span>
+            <Store className="w-4 h-4" aria-hidden="true" />
+            <span>مشاهده فروشگاه</span>
           </Link>
 
           <button
+            type="button"
             onClick={() => setIsLogoutDialogOpen(true)}
-            className="w-full flex items-center justify-center gap-2 h-11 rounded-xl text-red-400 hover:bg-red-500/10 text-xs font-bold transition-all"
+            className="w-full flex items-center justify-center gap-2 h-11 rounded-xl text-destructive hover:bg-destructive/10 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4" aria-hidden="true" />
             <span>خروج از پنل</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col lg:mr-72 min-w-0">
+      <div className="flex-1 flex flex-col lg:me-72 min-w-0">
         {/* Top Navbar */}
-        <header className="h-20 bg-[#0d0d0d]/80 backdrop-blur-xl border-b border-white/10 px-4 md:px-8 flex items-center justify-between sticky top-0 z-30">
+        <header className="h-20 bg-background border-b border-border px-4 md:px-8 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-4">
             <button
+              type="button"
               onClick={() => setIsSidebarOpen(true)}
-              className="lg:hidden text-gray-400 hover:text-white p-2 rounded-xl bg-white/5"
+              aria-label="باز کردن منو"
+              aria-controls="admin-sidebar"
+              aria-expanded={isSidebarOpen}
+              className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
 
-            <div className="flex items-center gap-2 text-xs md:text-sm text-gray-400">
-              <Link href="/admin" className="hover:text-white">
+            <div className="flex items-center gap-2 text-xs md:text-sm text-muted-foreground">
+              <Link href="/admin" className="rounded hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 مدیریت
               </Link>
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span className="text-white font-bold">
+              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="text-foreground font-bold">
                 {NAV_ITEMS.find((n) =>
                   n.href === "/admin" ? pathname === "/admin" : pathname.startsWith(n.href)
                 )?.title || "صفحه"}
@@ -515,9 +456,9 @@ export default function AdminLayout({
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="hidden sm:flex items-center gap-2 text-xs font-bold bg-[#0082CA] text-white hover:bg-[#0072B5] px-4 py-2 rounded-xl transition-all shadow-md shadow-[#0082CA]/20"
+              className="hidden sm:flex items-center gap-2 text-xs font-bold bg-primary text-primary-foreground hover:bg-primary-hover px-4 h-10 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <Store className="w-3.5 h-3.5" />
+              <Store className="w-3.5 h-3.5" aria-hidden="true" />
               فروشگاه
             </Link>
           </div>

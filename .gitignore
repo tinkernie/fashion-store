@@ -116,7 +116,10 @@ lerna-debug.log*
 .agents/
 .agent/
 .gemini/
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/settings.json
+!.claude/launch.json
 .cursor/
 .skills/
 skills-lock.json
@@ -136,11 +139,13 @@ graphify-out/cache/
 .caveman-learn/
 caveman.json
 CLAUDE.md
+!CLAUDE.md
 CLAUDE.original.md
 *.original.md
 
 AUDIT_FINDINGS.md
 docs/walkthroughs/
+docs/ui/
 
 assets/*
 backend/db.sqlite3

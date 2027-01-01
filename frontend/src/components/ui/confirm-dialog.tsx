@@ -56,7 +56,7 @@ export function ConfirmDialog({
   const renderBadge = () => {
     if (icon) {
       return (
-        <div className="flex size-14 items-center justify-center rounded-full bg-muted border border-border shadow-sm">
+ <div className="flex size-14 items-center justify-center rounded-full bg-muted border border-border">
           {icon}
         </div>
       )
@@ -64,7 +64,7 @@ export function ConfirmDialog({
 
     if (variant === "destructive") {
       return (
-        <div className="flex size-14 items-center justify-center rounded-full bg-rose-50 text-rose-600 border border-rose-100 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-900 shadow-sm">
+ <div className="flex size-14 items-center justify-center rounded-full bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/60 dark:text-red-400 dark:border-red-900">
           <Trash2 className="size-6" />
         </div>
       )
@@ -72,7 +72,7 @@ export function ConfirmDialog({
 
     if (variant === "warning") {
       return (
-        <div className="flex size-14 items-center justify-center rounded-full bg-amber-50 text-amber-600 border border-amber-100 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-900 shadow-sm">
+ <div className="flex size-14 items-center justify-center rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900">
           <AlertTriangle className="size-6" />
         </div>
       )
@@ -80,7 +80,7 @@ export function ConfirmDialog({
 
     // Default MAVi Azure
     return (
-      <div className="flex size-14 items-center justify-center rounded-full bg-mavi-50 text-mavi-600 border border-mavi-100 dark:bg-mavi-950/80 dark:text-mavi-400 dark:border-mavi-900 shadow-sm">
+ <div className="flex size-14 items-center justify-center rounded-full bg-mavi-50 text-mavi-700 border border-mavi-100 dark:bg-mavi-950/80 dark:text-mavi-300 dark:border-mavi-900">
         <HelpCircle className="size-6" />
       </div>
     )
@@ -88,14 +88,14 @@ export function ConfirmDialog({
 
   const confirmButtonClass =
     variant === "destructive"
-      ? "text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-300"
-      : "text-mavi-600 hover:bg-mavi-50 hover:text-mavi-700 dark:text-mavi-400 dark:hover:bg-mavi-950/50 dark:hover:text-mavi-300"
+      ? "bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700"
+      : "bg-primary text-primary-foreground hover:bg-primary-hover"
 
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent
-        className="gap-0 overflow-hidden p-0 sm:max-w-sm rounded-2xl border border-border bg-card text-card-foreground shadow-2xl"
+ className="gap-0 overflow-hidden p-0 sm:max-w-sm rounded-2xl border border-border bg-card text-card-foreground"
         dir="rtl"
       >
         <div className="flex flex-col items-center justify-center gap-3 p-8 text-center">
@@ -118,7 +118,7 @@ export function ConfirmDialog({
             type="button"
             onClick={handleConfirm}
             className={`h-12 w-full rounded-none border-0 p-0 text-sm font-bold transition-colors ${confirmButtonClass}`}
-            variant="ghost"
+            variant="default"
             disabled={isLoading}
           >
             {isLoading ? "در حال انجام..." : confirmText}

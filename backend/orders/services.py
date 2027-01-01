@@ -395,8 +395,8 @@ class OrderService:
         """Public wrapper used by POS (and anything else outside this service)."""
         return self._serialize_order(order)
 
-    def get_user_orders(self, user) -> list[dict]:
-        orders = OrderSelector.get_user_orders(user)
+    def get_user_orders(self, user, statuses: list[str] | None = None) -> list[dict]:
+        orders = OrderSelector.get_user_orders(user, statuses=statuses)
         return [self._serialize_order(order) for order in orders]
 
     def get_order_by_number(self, order_number: str, user=None) -> dict:

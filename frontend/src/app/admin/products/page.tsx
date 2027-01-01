@@ -1710,58 +1710,63 @@ export default function AdminProductsPage() {
   });
 
   return (
-    <div className="space-y-8 text-right" dir="rtl">
+    <div className="space-y-8 text-end" dir="rtl">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-white flex items-center gap-3">
-            <ShoppingBag className="w-8 h-8 text-amber-400" />
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
+            <ShoppingBag className="w-8 h-8 text-primary" aria-hidden="true" />
             کاتالوگ و مدیریت محصولات
           </h1>
-          <p className="text-xs md:text-sm text-gray-400 mt-1">
+          <p className="text-xs md:text-sm text-muted-foreground mt-1">
             مشاهده، افزودن، ویرایش قیمت‌ها، تصاویر مستقیم و مدیریت تنوع‌های کالا (رنگ، سایز و انبار)
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Button
+            type="button"
             onClick={loadCatalogData}
+            disabled={isLoading}
             variant="outline"
-            className="h-11 px-4 rounded-xl border-white/10 bg-white/5 text-white hover:bg-white/10 font-bold text-xs flex items-center gap-2"
+            className="h-11 px-4 rounded-xl border-border bg-muted text-foreground hover:bg-accent font-bold text-xs flex items-center gap-2"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
             بروزرسانی
           </Button>
 
           <Button
+            type="button"
             onClick={() => setIsCategoryModalOpen(true)}
             variant="outline"
-            className="h-11 px-4 rounded-xl border-amber-400/20 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20 font-bold text-xs flex items-center gap-2 shrink-0"
+            className="h-11 px-4 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 font-bold text-xs flex items-center gap-2 shrink-0"
           >
-            <Layers className="w-4 h-4 text-amber-400" />
-            مدیریت دسته‌بندی‌ها ({categories.length})
+            <Layers className="w-4 h-4 text-primary" aria-hidden="true" />
+            مدیریت دسته‌بندی‌ها ({categories.length.toLocaleString("fa-IR")})
           </Button>
 
           <Button
+            type="button"
             onClick={handleExportTsv}
             disabled={isExportingTsv}
             variant="outline"
-            className="h-11 px-4 rounded-xl border-cyan-500/20 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 font-bold text-xs flex items-center gap-2 shrink-0 transition-all"
+            className="h-11 px-4 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 font-bold text-xs flex items-center gap-2 shrink-0 transition-colors"
             title="دانلود فایل TSV تمام بارکدها برای چاپ در BarTender"
           >
             {isExportingTsv ? (
-              <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
+              <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
             ) : (
-              <FileSpreadsheet className="w-4 h-4 text-cyan-400" />
+              <FileSpreadsheet className="w-4 h-4 text-primary" aria-hidden="true" />
             )}
-            <span>خروجی TSV بارکدها (BarTender)</span>
+            <span>خروجی TSV بارکدها</span>
           </Button>
 
           <Button
+            type="button"
             onClick={handleOpenCreate}
-            className="h-11 px-5 rounded-xl bg-white text-black hover:bg-gray-200 font-black text-xs flex items-center gap-2 shadow-lg shrink-0"
+            className="h-11 px-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2 shrink-0"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" aria-hidden="true" />
             افزودن لباس جدید
           </Button>
         </div>
@@ -1772,46 +1777,48 @@ export default function AdminProductsPage() {
         {/* Search Inputs Group */}
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full xl:max-w-2xl">
           {/* General Name / Slug Search */}
-          <div className="flex items-center gap-3 bg-[#111111] border border-white/10 rounded-2xl px-4 py-2 w-full sm:flex-1 focus-within:border-white/20 transition-all">
-            <Search className="w-4 h-4 text-gray-500 shrink-0" />
+          <div className="flex items-center gap-3 bg-card border border-input rounded-2xl px-4 min-h-11 w-full sm:flex-1 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 transition-colors">
+            <Search className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
             <input
-              type="text"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="جستجوی محصول"
               placeholder="جستجوی محصول بر اساس نام یا نامک..."
-              className="flex-1 bg-transparent border-none outline-none text-white text-xs placeholder:text-gray-600"
+              className="flex-1 h-11 bg-transparent border-none outline-none text-foreground text-xs placeholder:text-muted-foreground"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="text-gray-500 hover:text-white text-xs px-1"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="پاک کردن جستجو"
               >
-                ✕
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
 
           {/* Dedicated UUID Search Bar */}
-          <div className="flex items-center gap-2.5 bg-[#111111] border border-amber-400/20 focus-within:border-amber-400/60 rounded-2xl px-3.5 py-2 w-full sm:w-72 transition-all shadow-inner">
-            <Hash className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="flex items-center gap-2.5 bg-card border border-input focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 rounded-2xl px-3.5 min-h-11 w-full sm:w-72 transition-colors">
+            <Hash className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
             <input
-              type="text"
+              type="search"
               value={uuidSearchQuery}
               onChange={(e) => setUuidSearchQuery(e.target.value)}
+              aria-label="جستجو بر اساس شناسه محصول"
               placeholder="جستجو بر اساس UUID (شناسه)..."
               dir="ltr"
-              className="flex-1 bg-transparent border-none outline-none text-amber-300 font-mono text-xs placeholder:text-gray-600 placeholder:font-sans placeholder:text-right"
+              className="flex-1 h-11 bg-transparent border-none outline-none text-foreground font-mono text-xs placeholder:text-muted-foreground placeholder:font-sans placeholder:text-end"
             />
             {uuidSearchQuery && (
               <button
                 type="button"
                 onClick={() => setUuidSearchQuery("")}
-                className="text-gray-500 hover:text-amber-300 text-xs px-1"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="پاک کردن شناسه"
               >
-                ✕
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -1820,23 +1827,27 @@ export default function AdminProductsPage() {
         {/* Category Pills */}
         <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar w-full xl:w-auto pb-1">
           <button
+            type="button"
+            aria-pressed={selectedCategory === "all"}
             onClick={() => setSelectedCategory("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`inline-flex items-center justify-center min-h-10 px-3 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               selectedCategory === "all"
-                ? "bg-white text-black font-black"
-                : "bg-white/5 text-gray-400 hover:text-white"
+                ? "bg-primary text-primary-foreground font-bold"
+                : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >
-            همه ({products.length})
+            همه ({products.length.toLocaleString("fa-IR")})
           </button>
           {categories.map((c) => (
             <button
               key={c.id}
+              type="button"
+              aria-pressed={selectedCategory === c.id}
               onClick={() => setSelectedCategory(c.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+              className={`inline-flex items-center justify-center min-h-10 px-3 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 selectedCategory === c.id
-                  ? "bg-white text-black font-black"
-                  : "bg-white/5 text-gray-400 hover:text-white"
+                  ? "bg-primary text-primary-foreground font-bold"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
               {c.name}
@@ -1846,15 +1857,16 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Secondary Filter & Sorting Toolbar (Task 2: Status, Price Sort, Date Sort, Discount Filter) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[#111111] border border-white/10 rounded-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-card border border-border rounded-2xl">
         <div className="flex flex-wrap items-center gap-3">
           {/* Status Filter */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400 font-medium">وضعیت:</span>
+            <span className="text-xs text-muted-foreground font-medium">وضعیت:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-[#181818] border border-white/10 text-white text-xs rounded-xl px-3 py-1.5 outline-none focus:border-amber-400/50 cursor-pointer"
+              aria-label="فیلتر وضعیت محصول"
+              className="h-11 bg-card border border-border text-foreground text-xs rounded-xl px-3 outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="all">همه وضعیت‌ها</option>
               <option value="published">منتشر شده (فعال)</option>
@@ -1865,11 +1877,11 @@ export default function AdminProductsPage() {
 
           {/* Sort Filter: Price and Date */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400 font-medium">مرتب‌سازی:</span>
+            <span className="text-xs text-muted-foreground font-medium">مرتب‌سازی:</span>
             <select
               value={sortFilter}
               onChange={(e) => setSortFilter(e.target.value)}
-              className="bg-[#181818] border border-white/10 text-white text-xs rounded-xl px-3 py-1.5 outline-none focus:border-amber-400/50 cursor-pointer"
+              className="bg-card border border-border text-foreground text-xs rounded-xl px-3 py-1.5 outline-none focus:border-ring cursor-pointer focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="newest">جدیدترین محصولات</option>
               <option value="oldest">قدیمی‌ترین محصولات</option>
@@ -1882,21 +1894,21 @@ export default function AdminProductsPage() {
           <button
             type="button"
             onClick={() => setDiscountOnlyFilter((prev) => !prev)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 border cursor-pointer ${
               discountOnlyFilter
-                ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm"
-                : "bg-white/5 text-gray-400 hover:text-white border-white/10"
+ ?"bg-emerald-50 text-emerald-700 border-emerald-200"
+                : "bg-muted text-muted-foreground hover:text-foreground border-border"
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+            <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
             <span>محصولات دارای تخفیف</span>
           </button>
         </div>
 
         {/* Counter and Reset */}
         <div className="flex items-center gap-3 text-xs">
-          <span className="text-gray-400">
-            نمایش <strong className="text-white">{filteredProducts.length.toLocaleString("fa-IR")}</strong> از {products.length.toLocaleString("fa-IR")} محصول
+          <span className="text-muted-foreground">
+            نمایش <strong className="tabular-nums text-foreground">{filteredProducts.length.toLocaleString("fa-IR")}</strong> از {products.length.toLocaleString("fa-IR")} محصول
           </span>
           {(statusFilter !== "all" || sortFilter !== "newest" || discountOnlyFilter || selectedCategory !== "all" || searchQuery || uuidSearchQuery) && (
             <button
@@ -1909,7 +1921,7 @@ export default function AdminProductsPage() {
                 setSearchQuery("");
                 setUuidSearchQuery("");
               }}
-              className="text-amber-400 hover:text-amber-300 text-[11px] underline underline-offset-4 cursor-pointer"
+              className="inline-flex items-center min-h-10 text-primary hover:text-primary-hover text-[11px] font-bold underline underline-offset-4 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               پاک‌سازی فیلترها
             </button>
@@ -1920,30 +1932,30 @@ export default function AdminProductsPage() {
       {/* Products Table */}
       {isOpeningProduct ? (
         <div
-          className="bg-[#111111] border border-white/10 rounded-3xl py-16 flex items-center justify-center gap-3 text-gray-300 text-xs font-bold"
+          className="bg-card border border-border rounded-2xl py-16 flex items-center justify-center gap-3 text-foreground text-xs font-bold"
           role="status"
         >
-          <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+          <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
           در حال باز کردن محصول...
         </div>
       ) : (
-      <div className="bg-[#111111] border border-white/10 rounded-3xl overflow-hidden shadow-xl">
+ <div className="bg-card border border-border rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs">
-            <thead className="bg-[#161616] text-gray-400 border-b border-white/10">
+          <table className="w-full text-end text-xs">
+            <thead className="bg-card text-muted-foreground border-b border-border">
               <tr>
-                <th className="py-4 px-6 font-bold">محصول</th>
-                <th className="py-4 px-4 font-bold">دسته‌بندی</th>
-                <th className="py-4 px-4 font-bold">قیمت پایه (تومان)</th>
-                <th className="py-4 px-4 font-bold">مدیریت تنوع و ویژگی‌ها</th>
-                <th className="py-4 px-4 font-bold">وضعیت</th>
-                <th className="py-4 px-6 font-bold text-left">عملیات</th>
+                <th scope="col" className="py-4 px-6 font-bold">محصول</th>
+                <th scope="col" className="py-4 px-4 font-bold">دسته‌بندی</th>
+                <th scope="col" className="py-4 px-4 font-bold">قیمت پایه (تومان)</th>
+                <th scope="col" className="py-4 px-4 font-bold">مدیریت تنوع و ویژگی‌ها</th>
+                <th scope="col" className="py-4 px-4 font-bold">وضعیت</th>
+                <th scope="col" className="py-4 px-6 font-bold text-start">عملیات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-border">
               {filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-16 text-center text-gray-500">
+                  <td colSpan={6} className="py-16 text-center text-muted-foreground">
                     محصولی با مشخصات فوق یافت نشد.
                   </td>
                 </tr>
@@ -1970,7 +1982,7 @@ export default function AdminProductsPage() {
                     "نامشخص";
 
                   return (
-                    <tr key={p.id} className="hover:bg-white/5 transition-colors">
+                    <tr key={p.id} className="hover:bg-accent transition-colors">
                       {/* Product Name & Image & UUID */}
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
@@ -1979,11 +1991,11 @@ export default function AdminProductsPage() {
                               <img
                                 src={img}
                                 alt={p.name || p.title}
-                                className="w-12 h-14 object-cover rounded-xl border border-white/10"
+                                className="w-12 h-14 object-cover rounded-xl border border-border"
                               />
                               {productImagesCount > 1 && (
                                 <span
-                                  className="absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded-full bg-amber-400 text-black font-black text-[9px] shadow"
+                                  className="absolute -top-1.5 -end-1.5 px-1 py-0.2 rounded-full bg-primary text-primary-foreground font-bold text-[11px] shadow"
                                   title={`${productImagesCount} تصویر برای این کالا`}
                                 >
                                   {productImagesCount}
@@ -1999,15 +2011,16 @@ export default function AdminProductsPage() {
                                   toast.success(`شناسه ${p.id.slice(0, 8)} کپی شد`);
                                 }
                               }}
-                              className="text-[9px] font-mono text-amber-400/90 bg-white/5 hover:bg-amber-400/10 hover:border-amber-400/30 px-1.5 py-0.5 rounded border border-white/10 max-w-[64px] truncate cursor-pointer transition-colors"
+                              className="inline-flex items-center min-h-8 font-mono text-[11px] text-foreground bg-muted hover:bg-accent px-2 py-0.5 rounded-lg border border-border max-w-[64px] truncate cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              aria-label="کپی شناسه محصول"
                               title={`شناسه کامل: ${p.id} (کلیک برای کپی)`}
                               dir="ltr"
                             >
-                              {p.id ? p.id.slice(0, 8) : "—"}
+                              {p.id ? String(p.id).slice(0, 8) : "ثبت نشده"}
                             </button>
                           </div>
                           <div className="space-y-1 min-w-0">
-                            <span className="font-bold text-white text-xs block truncate max-w-xs">
+                            <span className="font-bold text-foreground text-xs block truncate max-w-xs">
                               {p.name || p.title}
                             </span>
                             <div className="flex items-center gap-2 flex-wrap">
@@ -2015,21 +2028,22 @@ export default function AdminProductsPage() {
                                 <button
                                   type="button"
                                   onClick={() => setSearchQuery(String(p.insta_id))}
-                                  className="text-[10px] font-mono font-bold text-amber-400 bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 px-2 py-0.5 rounded-md flex items-center gap-1 cursor-pointer transition-colors"
+                                  className="text-[11px] font-mono font-bold text-primary bg-primary/10 hover:bg-primary/15 border border-primary/20 px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  aria-label={`فیلتر محصولات با کد ${p.insta_id}`}
                                   title={`کد محصول: ${p.insta_id} (کلیک جهت فیلتر)`}
                                   dir="ltr"
                                 >
                                   <span>کد: {p.insta_id}</span>
                                 </button>
                               )}
-                              <span className="text-[10px] text-gray-500 font-mono block" dir="ltr">
+                              <span className="text-[11px] text-muted-foreground font-mono block" dir="ltr">
                                 {p.slug}
                               </span>
                               {p.id && (
                                 <button
                                   type="button"
                                   onClick={() => setUuidSearchQuery(p.id.slice(0, 8))}
-                                  className="text-[9px] text-zinc-500 hover:text-amber-300 font-mono hidden sm:inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                  className="text-[11px] text-muted-foreground hover:text-primary font-mono hidden sm:inline-flex items-center min-h-8 gap-1 cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                   title="فیلتر بر اساس این شناسه"
                                   dir="ltr"
                                 >
@@ -2043,7 +2057,7 @@ export default function AdminProductsPage() {
 
                       {/* Category */}
                       <td className="py-4 px-4">
-                        <span className="px-2.5 py-1 rounded-full bg-white/5 text-gray-300 border border-white/10 text-[11px]">
+                        <span className="px-2.5 py-1 rounded-full bg-muted text-foreground border border-border text-[11px]">
                           {catName}
                         </span>
                       </td>
@@ -2055,20 +2069,20 @@ export default function AdminProductsPage() {
                           if (disc.hasDiscount) {
                             return (
                               <div className="flex flex-col">
-                                <span className="text-[11px] text-gray-500 line-through">
+                                <span className="text-[11px] text-muted-foreground line-through">
                                   {formatPrice(disc.basePrice)}
                                 </span>
-                                <span className="text-xs font-black text-emerald-400 flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
                                   {formatPrice(disc.discountPrice)}
-                                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-                                    ٪{disc.discountPercent}
+                                  <span className="text-[11px] px-1.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+                                    ٪{Number(disc.discountPercent).toLocaleString("fa-IR")}
                                   </span>
                                 </span>
                               </div>
                             );
                           }
                           return (
-                            <span className="font-bold text-white text-xs">
+                            <span className="font-bold text-foreground text-xs">
                               {p.price ? formatPrice(p.price) : "تماس بگیرید"}
                             </span>
                           );
@@ -2082,30 +2096,30 @@ export default function AdminProductsPage() {
                             type="button"
                             onClick={() => handleOpenVariantManager(p)}
                             variant="outline"
-                            className="h-7 px-2.5 rounded-lg border-purple-500/30 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 font-bold text-[10px] flex items-center gap-1"
+                            className="h-10 px-3 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 font-bold text-[11px] flex items-center gap-1.5"
                             title="مدیریت ویژگی‌ها و تنوع‌های لباس"
                           >
-                            <Boxes className="w-3 h-3" />
+                            <Boxes className="w-3.5 h-3.5" aria-hidden="true" />
                             ویژگی‌ها
                           </Button>
                           <Button
                             type="button"
                             onClick={() => handleOpenRelationsManager(p)}
                             variant="outline"
-                            className="h-7 px-2.5 rounded-lg border-amber-400/30 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20 font-bold text-[10px] flex items-center gap-1"
-                            title="تنظیم ست کامل (Complete the Look) و پیشنهادات مشابه"
+                            className="h-10 px-3 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 font-bold text-[11px] flex items-center gap-1.5"
+                            title="تنظیم ست کامل و پیشنهادات مشابه"
                           >
-                            <Sparkles className="w-3 h-3 text-amber-400" />
+                            <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                             ست و پیشنهادات
                           </Button>
                           <Button
                             type="button"
                             onClick={() => handleOpenSizeGuideManager(p)}
                             variant="outline"
-                            className="h-7 px-2.5 rounded-lg border-sky-400/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 font-bold text-[10px] flex items-center gap-1"
+                            className="h-10 px-3 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 font-bold text-[11px] flex items-center gap-1.5"
                             title="مدیریت جدول راهنمای سایز محصول"
                           >
-                            <Ruler className="w-3 h-3 text-sky-400" />
+                            <Ruler className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                             راهنمای سایز
                           </Button>
                         </div>
@@ -2117,10 +2131,10 @@ export default function AdminProductsPage() {
                           type="button"
                           disabled={togglingStatusId === p.id}
                           onClick={() => handleToggleProductStatus(p)}
-                          className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap shadow-sm ${
+                          className={`min-h-10 px-3 py-1 rounded-full text-[11px] font-bold border transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                             p.status === "published" || p.status === "active"
-                              ? "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border-emerald-500/30"
-                              : "bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border-amber-500/40"
+                              ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200"
+                              : "bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200"
                           }`}
                           title={
                             p.status === "published" || p.status === "active"
@@ -2129,13 +2143,13 @@ export default function AdminProductsPage() {
                           }
                         >
                           {togglingStatusId === p.id ? (
-                            <Loader2 className="w-3 h-3 animate-spin" />
+                            <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
                           ) : (
-                            <span
+                            <span aria-hidden="true"
                               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                                 p.status === "published" || p.status === "active"
-                                  ? "bg-emerald-400"
-                                  : "bg-amber-400"
+                                  ? "bg-emerald-500"
+                                  : "bg-primary"
                               }`}
                             />
                           )}
@@ -2148,55 +2162,66 @@ export default function AdminProductsPage() {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-4 px-6 text-left">
+                      <td className="py-4 px-6 text-start">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             disabled={togglingStatusId === p.id}
                             onClick={() => handleToggleProductStatus(p)}
-                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                               p.status === "published" || p.status === "active"
-                                ? "text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
-                                : "text-amber-400 hover:text-amber-300 hover:bg-amber-500/10"
+                                ? "text-emerald-700 hover:bg-emerald-100"
+                                : "text-amber-700 hover:bg-amber-100"
                             }`}
                             title={
                               p.status === "published" || p.status === "active"
                                 ? "غیرفعال‌سازی (انتقال به پیش‌نویس)"
                                 : "انتشار در فروشگاه"
                             }
+                            aria-label={
+                              p.status === "published" || p.status === "active"
+                                ? `غیرفعال‌سازی ${p.name || p.title}`
+                                : `انتشار ${p.name || p.title} در فروشگاه`
+                            }
                           >
                             {togglingStatusId === p.id ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                             ) : p.status === "published" || p.status === "active" ? (
-                              <Eye className="w-4 h-4" />
+                              <Eye className="w-4 h-4" aria-hidden="true" />
                             ) : (
-                              <EyeOff className="w-4 h-4" />
+                              <EyeOff className="w-4 h-4" aria-hidden="true" />
                             )}
                           </button>
 
                           <Link
                             href={`/products/${p.slug || p.id}`}
                             target="_blank"
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             title="مشاهده در فروشگاه"
+                            aria-label={`مشاهده ${p.name || p.title} در فروشگاه`}
                           >
-                            <ExternalLink className="w-4 h-4" />
+                            <ExternalLink className="w-4 h-4" aria-hidden="true" />
                           </Link>
 
                           <button
+                            type="button"
                             onClick={() => handleOpenEdit(p)}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-amber-400 hover:bg-white/10 transition-colors"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground hover:text-primary hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             title="ویرایش محصول"
+                            aria-label={`ویرایش ${p.name || p.title}`}
                           >
-                            <Pencil className="w-4 h-4" />
+                            <Pencil className="w-4 h-4" aria-hidden="true" />
                           </button>
 
                           <button
+                            type="button"
                             onClick={() => handleDelete(p.id, p.name || p.title)}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-white/10 transition-colors"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground hover:text-destructive hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             title="حذف"
+                            aria-label={`حذف ${p.name || p.title}`}
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -2225,13 +2250,13 @@ export default function AdminProductsPage() {
               handleCancelEditOptionValue();
             }
           }}
-          className="bg-[#0f0f0f] border border-white/10 text-white w-[95vw] sm:max-w-4xl md:max-w-5xl p-6 md:p-8 max-h-[90vh] overflow-y-auto"
+          className="w-[95vw] sm:max-w-4xl md:max-w-5xl md:p-8 max-h-[90vh] overflow-y-auto"
           dir="rtl"
         >
-          <DialogHeader className="border-b border-white/10 pb-4">
-            <DialogTitle className="text-xl font-black flex items-center justify-between flex-wrap gap-3">
+          <DialogHeader className="border-b border-border pb-4">
+            <DialogTitle className="text-xl font-bold flex items-center justify-between flex-wrap gap-3">
               <span className="flex items-center gap-2">
-                <Boxes className="w-6 h-6 text-purple-400 shrink-0" />
+                <Boxes className="w-6 h-6 text-primary shrink-0" />
                 مدیریت ویژگی‌ها و تنوع‌های کالای «{selectedProductForVariants?.name || selectedProductForVariants?.title}»
               </span>
               {selectedProductForVariants && (
@@ -2251,18 +2276,18 @@ export default function AdminProductsPage() {
                       toast.error(getApiErrorMessage(err, "خطا در تغییر وضعیت انتشار محصول"));
                     }
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1.5 cursor-pointer ${
                     selectedProductForVariants.status === "published" || selectedProductForVariants.status === "active"
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                      : "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30 shadow-lg shadow-amber-500/10"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 "
                   }`}
                   title="تغییر وضعیت انتشار این محصول"
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
                       selectedProductForVariants.status === "published" || selectedProductForVariants.status === "active"
-                        ? "bg-emerald-400"
-                        : "bg-amber-400"
+                        ? "bg-emerald-500"
+                        : "bg-primary"
                     }`}
                   />
                   <span>
@@ -2276,30 +2301,30 @@ export default function AdminProductsPage() {
           </DialogHeader>
 
           {isLoadingVariants ? (
-            <div className="py-16 text-center text-gray-400 flex flex-col items-center gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-purple-400" />
+            <div className="py-16 text-center text-muted-foreground flex flex-col items-center gap-3">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
               <span>در حال دریافت ویژگی‌ها و تنوع‌های کالا...</span>
             </div>
           ) : (
             <div className="space-y-8 mt-6">
               {/* Section 1: Define Options (e.g. Color, Size) */}
-              <div className="bg-[#141414] border border-white/10 rounded-2xl p-5 space-y-4">
+              <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-black text-white flex items-center gap-2">
-                      <Tag className="w-4 h-4 text-amber-400" />
+                    <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                      <Tag className="w-4 h-4 text-amber-700" />
                       ۱. ویژگی‌های محصول (رنگ، سایز، جنس و...)
                     </h3>
-                    <p className="text-[11px] text-gray-400 mt-0.5">
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
                       ویژگی‌ها و مقادیر قابل انتخاب توسط خریدار را تعریف کنید
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleCreateDefaultClothingOptions}
-                    className="text-xs px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/30 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="text-xs px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/10 text-primary border border-primary/20 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                    <Sparkles className="w-3.5 h-3.5 text-primary" />
                     افزودن ویژگی‌های متداول لباس (رنگ، سایز، جنس)
                   </button>
                 </div>
@@ -2310,11 +2335,11 @@ export default function AdminProductsPage() {
                     value={newOptionName}
                     onChange={(e) => setNewOptionName(e.target.value)}
                     placeholder="نام ویژگی جدید (مثال: رنگ، سایز، متریال)..."
-                    className="bg-[#1a1a1a] border-white/10 h-10 text-xs text-white rounded-xl"
+                    className="bg-muted border-border h-10 text-xs text-foreground rounded-xl"
                   />
                   <Button
                     type="submit"
-                    className="h-10 px-4 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shrink-0"
+                    className="h-10 px-4 bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs rounded-xl shrink-0"
                   >
                     افزودن ویژگی
                   </Button>
@@ -2323,23 +2348,23 @@ export default function AdminProductsPage() {
                 {/* Current Options List & Values */}
                 <div className="space-y-4 pt-2">
                   {productOptions.length === 0 ? (
-                    <p className="text-xs text-gray-500 py-3 text-center">
+                    <p className="text-xs text-muted-foreground py-3 text-center">
                       هنوز ویژگی‌ای برای این محصول تعریف نشده است.
                     </p>
                   ) : (
                     productOptions.map((opt) => (
                       <div
                         key={opt.id}
-                        className="bg-[#1a1a1a] border border-white/5 rounded-xl p-4 space-y-3"
+                        className="bg-muted border border-border rounded-xl p-4 space-y-3"
                       >
-                        <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                          <span className="text-xs font-bold text-white flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-purple-400" />
+                        <div className="flex items-center justify-between border-b border-border pb-2">
+                          <span className="text-xs font-bold text-foreground flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-primary" />
                             {opt.name}
                           </span>
                           <button
                             onClick={() => handleDeleteProductOption(opt.id)}
-                            className="text-gray-500 hover:text-rose-400 text-xs"
+                            className="text-muted-foreground hover:text-destructive text-xs"
                             title="حذف ویژگی"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2358,7 +2383,7 @@ export default function AdminProductsPage() {
                               return (
                                 <div
                                   key={v.id}
-                                  className="inline-flex items-center gap-1 px-2 py-1 bg-black/60 border border-amber-400/60 rounded-lg"
+                                  className="inline-flex items-center gap-1 px-2 py-1 bg-background border border-amber-300 rounded-lg"
                                 >
                                   <input
                                     type="text"
@@ -2381,14 +2406,14 @@ export default function AdminProductsPage() {
                                     }}
                                     autoFocus
                                     aria-label={`ویرایش مقدار ${v.value}`}
-                                    className="bg-transparent text-xs text-white outline-none w-32"
+                                    className="bg-transparent text-xs text-foreground outline-none w-32 focus-visible:ring-2 focus-visible:ring-ring"
                                   />
                                   <button
                                     type="button"
                                     disabled={isSavingOptionValue}
                                     onClick={() => void handleSaveOptionValue()}
                                     aria-label="ذخیره مقدار جدید"
-                                    className="p-0.5 text-emerald-400 hover:text-emerald-300 cursor-pointer disabled:opacity-50"
+                                    className="p-0.5 text-emerald-700 hover:text-emerald-800 cursor-pointer disabled:opacity-50"
                                   >
                                     {isSavingOptionValue ? (
                                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -2401,7 +2426,7 @@ export default function AdminProductsPage() {
                                     disabled={isSavingOptionValue}
                                     onClick={handleCancelEditOptionValue}
                                     aria-label="انصراف از ویرایش مقدار"
-                                    className="p-0.5 text-gray-400 hover:text-white cursor-pointer disabled:opacity-50"
+                                    className="p-0.5 text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-50"
                                   >
                                     <X className="w-3 h-3" />
                                   </button>
@@ -2412,7 +2437,7 @@ export default function AdminProductsPage() {
                             return (
                               <span
                                 key={v.id}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 border border-white/10 rounded-lg text-xs font-medium text-white"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 bg-muted border border-border rounded-lg text-xs font-medium text-foreground"
                               >
                                 <span>{v.value}</span>
                                 <button
@@ -2420,7 +2445,7 @@ export default function AdminProductsPage() {
                                   onClick={() => handleStartEditOptionValue(opt.id, v.id, v.value)}
                                   aria-label={`ویرایش مقدار ${v.value}`}
                                   title="ویرایش نام مقدار"
-                                  className="text-gray-400 hover:text-amber-400 cursor-pointer"
+                                  className="text-muted-foreground hover:text-amber-800 cursor-pointer"
                                 >
                                   <Pencil className="w-3 h-3" />
                                 </button>
@@ -2429,7 +2454,7 @@ export default function AdminProductsPage() {
                                   onClick={() => handleDeleteOptionValue(opt.id, v.id)}
                                   aria-label={`حذف مقدار ${v.value}`}
                                   title="حذف مقدار"
-                                  className="text-gray-400 hover:text-rose-400 cursor-pointer"
+                                  className="text-muted-foreground hover:text-destructive cursor-pointer"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
@@ -2451,7 +2476,7 @@ export default function AdminProductsPage() {
                                 }
                                 aria-label={`انتخاب رنگ برای مقدار ${opt.name}`}
                                 title="کد رنگ این مقدار"
-                                className="w-8 h-7 rounded-lg border border-white/10 bg-black/40 cursor-pointer"
+                                className="w-8 h-7 rounded-lg border border-border bg-background cursor-pointer"
                               />
                             )}
                             <input
@@ -2470,12 +2495,12 @@ export default function AdminProductsPage() {
                                 }
                               }}
                               placeholder="+ مقدار جدید (مثال: قرمز)..."
-                              className="bg-black/40 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white placeholder:text-gray-600 outline-none w-36"
+                              className="bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground outline-none w-36 focus-visible:ring-2 focus-visible:ring-ring"
                             />
                             <button
                               type="button"
                               onClick={() => handleAddOptionValue(opt.id)}
-                              className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs"
+                              className="p-1 rounded-lg bg-muted hover:bg-accent text-foreground text-xs"
                             >
                               <Plus className="w-3.5 h-3.5" />
                             </button>
@@ -2488,13 +2513,13 @@ export default function AdminProductsPage() {
               </div>
 
               {/* Section 2: Create & Manage Variants */}
-              <div className="bg-[#141414] border border-white/10 rounded-2xl p-5 space-y-4">
+              <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
                 <div>
-                  <h3 className="text-sm font-black text-white flex items-center gap-2">
-                    <Boxes className="w-4 h-4 text-emerald-400" />
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Boxes className="w-4 h-4 text-emerald-700" />
                     ۲. تنوع‌ها و انبار کالاهای محصول ({productVariants.length} مورد)
                   </h3>
-                  <p className="text-[11px] text-gray-400 mt-0.5">
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
                     تنوع‌های ترکیبی با کد انبار (SKU)، قیمت اختصاصی و موجودی را ثبت کنید
                   </p>
                 </div>
@@ -2503,16 +2528,16 @@ export default function AdminProductsPage() {
                 <form
                   onSubmit={handleCreateRealVariant}
                   noValidate
-                  className="bg-[#1a1a1a] border border-white/5 rounded-xl p-4 space-y-4"
+                  className="bg-muted border border-border rounded-xl p-4 space-y-4"
                 >
-                  <span className="text-xs font-bold text-gray-300 block">ثبت تنوع جدید:</span>
+                  <span className="text-xs font-bold text-foreground block">ثبت تنوع جدید:</span>
 
                   {/* Options selection dropdowns */}
                   {productOptions.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                       {productOptions.map((opt) => (
                         <div key={opt.id} className="space-y-1">
-                          <label className="text-[10px] text-gray-400 font-bold">{opt.name}</label>
+                          <label className="text-[11px] text-muted-foreground font-bold">{opt.name}</label>
                           <select
                             value={selectedOptionValueIds[opt.id] || ""}
                             onChange={(e) =>
@@ -2521,7 +2546,7 @@ export default function AdminProductsPage() {
                                 [opt.id]: e.target.value,
                               }))
                             }
-                            className="w-full bg-black/60 border border-white/10 rounded-lg h-9 px-2 text-xs text-white outline-none"
+                            className="w-full bg-background border border-border rounded-lg h-9 px-2 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <option value="">انتخاب {opt.name} (اختیاری)...</option>
                             {opt.values?.map((v: any) => (
@@ -2537,64 +2562,64 @@ export default function AdminProductsPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[10px] text-gray-400 font-bold">کد انبار (SKU)</label>
+                      <label className="text-[11px] text-muted-foreground font-bold">کد انبار (SKU)</label>
                       <Input
                         value={newVariantSku}
                         onChange={(e) => setNewVariantSku(e.target.value)}
                         placeholder="SKU-101"
-                        className="bg-black/60 border-white/10 h-9 text-xs text-white rounded-lg font-mono text-left"
+                        className="bg-background border-border h-9 text-xs text-foreground rounded-lg font-mono text-start"
                         dir="ltr"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-cyan-400 font-bold flex items-center gap-1">
-                        <Barcode className="w-3 h-3 text-cyan-400" />
+                      <label className="text-[11px] text-primary font-bold flex items-center gap-1">
+                        <Barcode className="w-3 h-3 text-primary" />
                         بارکد (اختیاری)
                       </label>
                       <Input
                         value={newVariantBarcode}
                         onChange={(e) => setNewVariantBarcode(e.target.value)}
                         placeholder="تولید خودکار EAN-13"
-                        className="bg-black/60 border-cyan-500/30 h-9 text-xs text-cyan-300 placeholder:text-gray-500 rounded-lg font-mono text-left"
+                        className="bg-background border-primary/20 h-9 text-xs text-primary placeholder:text-muted-foreground rounded-lg font-mono text-start"
                         dir="ltr"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-gray-400 font-bold">قیمت تنوع (تومان)</label>
+                      <label className="text-[11px] text-muted-foreground font-bold">قیمت تنوع (تومان)</label>
                       <Input
                         type="text"
                         inputMode="numeric"
                         value={newVariantPrice}
                         onChange={(e) => setNewVariantPrice(formatPriceInput(e.target.value))}
                         placeholder="۱,۲۰۰,۰۰۰"
-                        className="bg-black/60 border-white/10 h-9 text-xs text-white rounded-lg font-mono text-left"
+                        className="bg-background border-border h-9 text-xs text-foreground rounded-lg font-mono text-start"
                         dir="ltr"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-gray-400 font-bold">وزن تنوع (گرم)</label>
+                      <label className="text-[11px] text-muted-foreground font-bold">وزن تنوع (گرم)</label>
                       <Input
                         type="number"
                         value={newVariantWeight}
                         onChange={(e) => setNewVariantWeight(e.target.value)}
                         placeholder="1"
                         min={1}
-                        className="bg-black/60 border-white/10 h-9 text-xs text-white rounded-lg font-sans"
+                        className="bg-background border-border h-9 text-xs text-foreground rounded-lg font-sans"
                         dir="ltr"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-gray-400 font-bold">موجودی اولیه انبار</label>
+                      <label className="text-[11px] text-muted-foreground font-bold">موجودی اولیه انبار</label>
                       <Input
                         type="number"
                         value={newVariantStock}
                         onChange={(e) => setNewVariantStock(e.target.value)}
                         placeholder="10"
-                        className="bg-black/60 border-white/10 h-9 text-xs text-white rounded-lg"
+                        className="bg-background border-border h-9 text-xs text-foreground rounded-lg"
                         dir="ltr"
                       />
                     </div>
@@ -2602,7 +2627,7 @@ export default function AdminProductsPage() {
 
                   <Button
                     type="submit"
-                    className="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2"
+                    className="w-full h-10 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     افزودن تنوع به انبار
@@ -2612,11 +2637,11 @@ export default function AdminProductsPage() {
                 {/* Existing Variants Table */}
                 <div className="space-y-2 pt-2">
                   {productVariants.length === 0 ? (
-                    <p className="text-xs text-gray-500 py-4 text-center">
+                    <p className="text-xs text-muted-foreground py-4 text-center">
                       هیچ تنوع فعالی برای این محصول ثبت نشده است.
                     </p>
                   ) : (
-                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                    <div className="space-y-2 max-h-60 overflow-y-auto pe-1">
                       {productVariants.map((v) => {
                         const optSummary =
                           v.options?.map((o: any) => `${o.option_name}: ${o.value}`).join(" | ") ||
@@ -2629,14 +2654,14 @@ export default function AdminProductsPage() {
                               key={v.id}
                               onSubmit={handleSaveEditVariant}
                               noValidate
-                              className="p-3.5 bg-[#202020] border border-amber-500/40 rounded-xl space-y-3 shadow-lg"
+                              className="p-3.5 bg-muted border border-amber-200 rounded-xl space-y-3"
                             >
-                              <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                                <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                              <div className="flex items-center justify-between border-b border-border pb-2">
+                                <span className="text-xs font-bold text-amber-700 flex items-center gap-1.5">
                                   <Pencil className="w-3.5 h-3.5" />
                                   ویرایش مشخصات تنوع: {v.sku}
                                 </span>
-                                <span className="text-[10px] text-gray-400 font-mono" dir="ltr">
+                                <span className="text-[11px] text-muted-foreground font-mono" dir="ltr">
                                   {v.id.slice(0, 8)}...
                                 </span>
                               </div>
@@ -2646,7 +2671,7 @@ export default function AdminProductsPage() {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                                   {productOptions.map((opt) => (
                                     <div key={opt.id} className="space-y-1">
-                                      <label className="text-[10px] text-gray-400 font-bold">{opt.name}</label>
+                                      <label className="text-[11px] text-muted-foreground font-bold">{opt.name}</label>
                                       <select
                                         value={editOptionValueIds[opt.id] || ""}
                                         onChange={(e) =>
@@ -2655,7 +2680,7 @@ export default function AdminProductsPage() {
                                             [opt.id]: e.target.value,
                                           }))
                                         }
-                                        className="w-full bg-black/60 border border-white/15 rounded-lg h-8 px-2 text-xs text-white outline-none focus:border-amber-400"
+                                        className="w-full bg-background border border-border rounded-lg h-8 px-2 text-xs text-foreground outline-none focus:border-ring focus-visible:ring-2 focus-visible:ring-ring"
                                       >
                                         <option value="">انتخاب {opt.name} (اختیاری)...</option>
                                         {opt.values?.map((val: any) => (
@@ -2671,84 +2696,84 @@ export default function AdminProductsPage() {
 
                               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-gray-400 font-bold">کد انبار (SKU)</label>
+                                  <label className="text-[11px] text-muted-foreground font-bold">کد انبار (SKU)</label>
                                   <Input
                                     value={editVariantSku}
                                     onChange={(e) => setEditVariantSku(e.target.value)}
                                     placeholder="SKU-101"
-                                    className="bg-black/60 border-white/15 h-8 text-xs text-white rounded-lg font-mono text-left"
+                                    className="bg-background border-border h-8 text-xs text-foreground rounded-lg font-mono text-start"
                                     dir="ltr"
                                   />
                                 </div>
 
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-cyan-400 font-bold flex items-center gap-1">
-                                    <Barcode className="w-3 h-3 text-cyan-400" />
+                                  <label className="text-[11px] text-primary font-bold flex items-center gap-1">
+                                    <Barcode className="w-3 h-3 text-primary" />
                                     بارکد EAN-13
                                   </label>
                                   <Input
                                     value={editVariantBarcode}
                                     onChange={(e) => setEditVariantBarcode(e.target.value)}
                                     placeholder="خالی برای بازتولید"
-                                    className="bg-black/60 border-cyan-500/30 h-8 text-xs text-cyan-300 placeholder:text-gray-500 rounded-lg font-mono text-left"
+                                    className="bg-background border-primary/20 h-8 text-xs text-primary placeholder:text-muted-foreground rounded-lg font-mono text-start"
                                     dir="ltr"
                                   />
                                 </div>
 
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-gray-400 font-bold">قیمت تنوع (تومان)</label>
+                                  <label className="text-[11px] text-muted-foreground font-bold">قیمت تنوع (تومان)</label>
                                   <Input
                                     type="text"
                                     inputMode="numeric"
                                     value={editVariantPrice}
                                     onChange={(e) => setEditVariantPrice(formatPriceInput(e.target.value))}
                                     placeholder="۱,۲۰۰,۰۰۰"
-                                    className="bg-black/60 border-white/15 h-8 text-xs text-white rounded-lg font-mono text-left"
+                                    className="bg-background border-border h-8 text-xs text-foreground rounded-lg font-mono text-start"
                                     dir="ltr"
                                   />
                                 </div>
 
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-gray-400 font-bold">وزن (گرم)</label>
+                                  <label className="text-[11px] text-muted-foreground font-bold">وزن (گرم)</label>
                                   <Input
                                     type="number"
                                     value={editVariantWeight}
                                     onChange={(e) => setEditVariantWeight(e.target.value)}
                                     placeholder="1"
                                     min={1}
-                                    className="bg-black/60 border-white/15 h-8 text-xs text-white rounded-lg font-sans"
+                                    className="bg-background border-border h-8 text-xs text-foreground rounded-lg font-sans"
                                     dir="ltr"
                                   />
                                 </div>
 
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-gray-400 font-bold">موجودی انبار</label>
+                                  <label className="text-[11px] text-muted-foreground font-bold">موجودی انبار</label>
                                   <Input
                                     type="number"
                                     value={editVariantStock}
                                     onChange={(e) => setEditVariantStock(e.target.value)}
                                     placeholder="10"
                                     min={0}
-                                    className="bg-black/60 border-white/15 h-8 text-xs text-white rounded-lg font-sans"
+                                    className="bg-background border-border h-8 text-xs text-foreground rounded-lg font-sans"
                                     dir="ltr"
                                   />
                                 </div>
                               </div>
 
-                              <div className="flex items-center justify-end gap-2 pt-1 border-t border-white/5">
+                              <div className="flex items-center justify-end gap-2 pt-1 border-t border-border">
                                 <Button
                                   type="button"
                                   variant="ghost"
                                   onClick={cancelEditVariant}
                                   disabled={isSavingEditVariant}
-                                  className="h-8 px-3 text-xs text-gray-400 hover:text-white hover:bg-white/5 rounded-lg"
+                                  className="h-8 px-3 text-xs text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg"
                                 >
                                   انصراف
                                 </Button>
                                 <Button
                                   type="submit"
                                   disabled={isSavingEditVariant}
-                                  className="h-8 px-4 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black rounded-lg flex items-center gap-1.5 cursor-pointer"
+                                  className="h-8 px-4 text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg flex items-center gap-1.5 cursor-pointer"
                                 >
                                   {isSavingEditVariant ? (
                                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2765,19 +2790,19 @@ export default function AdminProductsPage() {
                         return (
                           <div
                             key={v.id}
-                            className="flex items-center justify-between p-3 bg-[#1a1a1a] border border-white/5 rounded-xl text-xs hover:border-white/10 transition-colors"
+                            className="flex items-center justify-between p-3 bg-muted border border-border rounded-xl text-xs hover:border-primary/30 transition-colors"
                           >
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-white block">{optSummary}</span>
+                                <span className="font-bold text-foreground block">{optSummary}</span>
                                 {(v.is_placeholder || v.sku?.endsWith("-DEFAULT")) && (
-                                  <span className="text-[9px] font-bold text-purple-300 bg-purple-500/20 border border-purple-500/40 px-1.5 py-0.2 rounded">
+                                  <span className="text-[11px] font-bold text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.2 rounded">
                                     پایه‌ی پیش‌فرض (سیستمی)
                                   </span>
                                 )}
                               </div>
-                              <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono" dir="ltr">
-                                <span className="text-gray-400 bg-white/5 border border-white/10 px-1.5 py-0.5 rounded">
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono" dir="ltr">
+                                <span className="text-muted-foreground bg-muted border border-border px-1.5 py-0.5 rounded">
                                   SKU: {v.sku}
                                 </span>
                                 {v.barcode && (
@@ -2789,35 +2814,35 @@ export default function AdminProductsPage() {
                                       toast.success(`بارکد ${v.barcode} کپی شد`);
                                       setTimeout(() => setCopiedBarcode(null), 2000);
                                     }}
-                                    className="group/bc inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 hover:border-cyan-400/50 hover:bg-cyan-500/20 transition-all cursor-pointer"
+                                    className="group/bc inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-primary bg-primary/10 border border-primary/20 hover:border-primary/40 hover:bg-primary/10 transition-colors cursor-pointer"
                                     title="کلیک برای کپی بارکد"
                                   >
-                                    <Barcode className="w-3 h-3 text-cyan-400" />
+                                    <Barcode className="w-3 h-3 text-primary" />
                                     <span>{v.barcode}</span>
                                     {copiedBarcode === v.barcode ? (
-                                      <Check className="w-2.5 h-2.5 text-emerald-400" />
+                                      <Check className="w-2.5 h-2.5 text-emerald-700" />
                                     ) : (
                                       <Copy className="w-2.5 h-2.5 opacity-60 group-hover/bc:opacity-100 transition-opacity" />
                                     )}
                                   </button>
                                 )}
-                                {v.weight && <span className="text-gray-500">• {v.weight}g</span>}
+                                {v.weight && <span className="text-muted-foreground">• {v.weight}g</span>}
                               </div>
                             </div>
 
                             <div className="flex items-center gap-3">
-                              <div className="text-left">
-                                <span className="font-black text-amber-400 block">
+                              <div className="text-start">
+                                <span className="font-bold text-amber-700 block">
                                   {formatPrice(v.price)}
                                 </span>
-                                <div className="flex items-center gap-1.5 text-[10px] text-gray-400 font-normal">
+                                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-normal">
                                   <span>وزن: {Number(v.weight || 500).toLocaleString("fa-IR")} گرم</span>
                                   <span>•</span>
                                   <span
                                     className={
                                       Number(v.stock ?? v.inventory?.available_quantity ?? 0) > 0
-                                        ? "text-emerald-400 font-bold"
-                                        : "text-rose-400 font-bold"
+                                        ? "text-emerald-700 font-bold"
+                                        : "text-destructive font-bold"
                                     }
                                   >
                                     موجودی: {Number(v.stock ?? v.inventory?.available_quantity ?? 0).toLocaleString("fa-IR")} عدد
@@ -2828,7 +2853,7 @@ export default function AdminProductsPage() {
                                 <button
                                   type="button"
                                   onClick={() => startEditVariant(v)}
-                                  className="px-2.5 py-1 text-xs font-semibold text-amber-400 hover:text-amber-300 bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/20 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                                  className="px-2.5 py-1 text-xs font-semibold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-400/20 border border-amber-200 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
                                   title="ویرایش تنوع کالا"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
@@ -2837,7 +2862,7 @@ export default function AdminProductsPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteVariant(v.id)}
-                                  className="p-1.5 text-gray-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                                  className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors cursor-pointer"
                                   title="حذف تنوع"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -2871,13 +2896,13 @@ export default function AdminProductsPage() {
         <DialogContent
           onPointerDownOutside={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
-          className="bg-[#0f0f0f] border border-white/10 text-white w-[95vw] sm:max-w-5xl md:max-w-6xl p-6 md:p-8 max-h-[90vh] overflow-y-auto"
+          className="w-[95vw] sm:max-w-5xl md:max-w-6xl md:p-8 max-h-[90vh] overflow-y-auto"
           dir="rtl"
         >
           <DialogHeader>
-            <div className="flex flex-wrap items-center justify-between gap-3 pl-8">
-              <DialogTitle className="text-xl font-black flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-amber-400" />
+            <div className="flex flex-wrap items-center justify-between gap-3 ps-8">
+              <DialogTitle className="text-xl font-bold flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5 text-amber-700" />
                 {editingProduct ? "ویرایش مشخصات محصول" : "افزودن لباس و محصول جدید"}
               </DialogTitle>
               {editingProduct?.id && (
@@ -2885,9 +2910,9 @@ export default function AdminProductsPage() {
                   type="button"
                   onClick={() => handleOpenSizeGuideManager(editingProduct)}
                   variant="outline"
-                  className="h-8 px-3 rounded-lg border-sky-400/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 text-xs font-bold gap-1.5"
+                  className="h-8 px-3 rounded-lg border-primary/20 bg-primary/10 text-primary hover:bg-primary/10 text-xs font-bold gap-1.5"
                 >
-                  <Ruler className="w-3.5 h-3.5 text-sky-400" />
+                  <Ruler className="w-3.5 h-3.5 text-primary" />
                   مدیریت راهنمای سایز
                 </Button>
               )}
@@ -2897,9 +2922,9 @@ export default function AdminProductsPage() {
           <form onSubmit={handleSaveProduct} noValidate className="space-y-6 mt-4">
             {/* Sequential Instagram / Warehouse Code Indicator */}
             {editingProduct && editingProduct.insta_id !== undefined && editingProduct.insta_id !== null && (
-              <div className="flex items-center justify-between p-3 bg-[#181818] border border-amber-400/20 rounded-xl text-xs">
-                <span className="text-gray-400 font-bold">کد یکتای محصول (سیستمی اینستاگرام و انبار):</span>
-                <span className="font-mono font-black text-amber-400 text-sm" dir="ltr">
+              <div className="flex items-center justify-between p-3 bg-card border border-amber-200 rounded-xl text-xs">
+                <span className="text-muted-foreground font-bold">کد یکتای محصول (سیستمی اینستاگرام و انبار):</span>
+                <span className="font-mono font-bold text-amber-700 text-sm" dir="ltr">
                   #{editingProduct.insta_id}
                 </span>
               </div>
@@ -2908,22 +2933,22 @@ export default function AdminProductsPage() {
             {/* Basic Info */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-300">نام محصول / لباس</label>
+                <label className="text-xs font-bold text-foreground">نام محصول / لباس</label>
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="مثال: کت چرم پاییزه اورسایز"
-                  className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl"
+                  className="bg-card border-border h-11 text-xs text-foreground rounded-xl"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-300">نامک (Slug انگلیسی)</label>
+                <label className="text-xs font-bold text-foreground">نامک (Slug انگلیسی)</label>
                 <Input
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder="oversized-leather-jacket"
-                  className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-sans"
+                  className="bg-card border-border h-11 text-xs text-foreground rounded-xl font-sans"
                   dir="ltr"
                 />
               </div>
@@ -2932,11 +2957,11 @@ export default function AdminProductsPage() {
             {/* Category, Price & Weight */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-300">دسته‌بندی</label>
+                <label className="text-xs font-bold text-foreground">دسته‌بندی</label>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full bg-[#181818] border border-white/10 h-11 text-xs text-white rounded-xl px-3 outline-none focus:border-amber-400/50"
+                  className="w-full bg-card border border-border h-11 text-xs text-foreground rounded-xl px-3 outline-none focus:border-ring focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <option value="">انتخاب دسته‌بندی...</option>
                   {categories.map((c) => (
@@ -2948,20 +2973,20 @@ export default function AdminProductsPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-300">قیمت پایه (تومان)</label>
+                <label className="text-xs font-bold text-foreground">قیمت پایه (تومان)</label>
                 <Input
                   type="text"
                   inputMode="numeric"
                   value={price}
                   onChange={(e) => setPrice(formatPriceInput(e.target.value))}
                   placeholder="۱,۲۵۰,۰۰۰"
-                  className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-mono text-left"
+                  className="bg-card border-border h-11 text-xs text-foreground rounded-xl font-mono text-start"
                   dir="ltr"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-300">مبلغ تخفیف (تومان)</label>
+                <label className="text-xs font-bold text-foreground">مبلغ تخفیف (تومان)</label>
                 <div className="flex items-center gap-2">
                   <Input
                     type="text"
@@ -2969,35 +2994,35 @@ export default function AdminProductsPage() {
                     value={discountAmount}
                     onChange={(e) => setDiscountAmount(formatPriceInput(e.target.value))}
                     placeholder="مثال: ۸۰۰,۰۰۰"
-                    className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-mono text-left"
+                    className="bg-card border-border h-11 text-xs text-foreground rounded-xl font-mono text-start"
                     dir="ltr"
                   />
                   {discountAmount.trim() !== "" && (
                     <button
                       type="button"
                       onClick={() => setDiscountAmount("")}
-                      className="shrink-0 h-11 px-3 rounded-xl border border-white/10 bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 text-[11px] font-bold transition-colors cursor-pointer"
+                      className="shrink-0 h-11 px-3 rounded-xl border border-border bg-muted text-foreground hover:text-foreground hover:bg-accent text-[11px] font-bold transition-colors cursor-pointer"
                     >
                       حذف تخفیف
                     </button>
                   )}
                 </div>
                 {derivedDiscountPercent > 0 && (
-                  <span className="text-[10px] text-gray-400 block">
+                  <span className="text-[11px] text-muted-foreground block">
                     درصد محاسبه‌شده: {derivedDiscountPercent}٪ (خودکار)
                   </span>
                 )}
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-300">وزن کالا (گرم)</label>
+                <label className="text-xs font-bold text-foreground">وزن کالا (گرم)</label>
                 <Input
                   type="number"
                   value={weight}
                   onChange={(e) => setWeight(e.target.value)}
                   placeholder="1"
                   min={1}
-                  className="bg-[#181818] border-white/10 h-11 text-xs text-white rounded-xl font-sans"
+                  className="bg-card border-border h-11 text-xs text-foreground rounded-xl font-sans"
                   dir="ltr"
                 />
               </div>
@@ -3005,61 +3030,61 @@ export default function AdminProductsPage() {
 
             {/* Discount preview, shown once an amount is entered */}
             {discountAmount.trim() !== "" && (
-              <div className="p-4 bg-[#141414] border border-white/10 rounded-2xl space-y-3">
+              <div className="p-4 bg-card border border-border rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-400" />
-                    <span className="text-xs font-bold text-white">پیش‌نمایش تخفیف و وضعیت</span>
+                    <Sparkles className="w-4 h-4 text-emerald-700" />
+                    <span className="text-xs font-bold text-foreground">پیش‌نمایش تخفیف و وضعیت</span>
                   </div>
                   {isDiscountAmountTooHigh ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-destructive/10 text-destructive border border-destructive/30 text-[11px] font-bold">
                       مبلغ نامعتبر
                     </span>
                   ) : derivedDiscountPercent > 0 ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
                       {derivedDiscountPercent}٪ تخفیف معتبر
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
                       مبلغ بسیار کم
                     </span>
                   )}
                 </div>
 
                 {isDiscountAmountTooHigh ? (
-                  <div className="p-2.5 bg-rose-950/40 border border-rose-500/30 rounded-xl text-rose-300 text-xs font-medium">
+                  <div className="p-2.5 bg-destructive/10 border border-destructive/30 rounded-xl text-destructive text-xs font-medium">
                     مبلغ تخفیف نمی‌تواند برابر یا بیشتر از قیمت پایه باشد.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/5">
-                    <div className="p-3 bg-emerald-950/20 border border-emerald-500/20 rounded-xl space-y-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border">
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-gray-400">قیمت جدید (سبز در سایت):</span>
-                        <span className="text-emerald-400 font-black text-sm">
+                        <span className="text-muted-foreground">قیمت جدید (سبز در سایت):</span>
+                        <span className="text-emerald-700 font-bold text-sm">
                           {formatPrice(Math.max(0, previewBasePrice - parsePrice(discountAmount)))}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-emerald-500/10">
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-emerald-200">
                         <span>میزان تخفیف و سود خریدار:</span>
-                        <span className="text-emerald-300 font-bold">{formatPrice(discountAmount)}</span>
+                        <span className="tabular-nums text-emerald-700 font-bold">{formatPrice(discountAmount)}</span>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-emerald-500/10">
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-emerald-200">
                         <span>درصد تخفیف (محاسبه سیستم):</span>
-                        <span className="text-emerald-300 font-bold">{derivedDiscountPercent}٪</span>
+                        <span className="text-emerald-700 font-bold">{derivedDiscountPercent}٪</span>
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-gray-300">
+                      <label className="text-xs font-bold text-foreground">
                         مهلت / زمان باقی‌مانده تخفیف
                       </label>
                       <Input
                         value={discountRemaining}
                         onChange={(e) => setDiscountRemaining(e.target.value)}
                         placeholder="مثال: ۴۸ ساعت یا ۳ روز"
-                        className="bg-[#181818] border-white/10 h-10 text-xs text-white rounded-xl"
+                        className="bg-card border-border h-10 text-xs text-foreground rounded-xl"
                       />
-                      <span className="text-[10px] text-gray-500 block">
+                      <span className="text-[11px] text-muted-foreground block">
                         این عبارت در اعلان ارسالی به کاربران نشان‌کرده نمایش داده می‌شود.
                       </span>
                     </div>
@@ -3069,7 +3094,7 @@ export default function AdminProductsPage() {
             )}
 
             {/* Multi-Media Uploader Component */}
-            <div className="p-4 bg-[#141414] border border-white/10 rounded-2xl">
+            <div className="p-4 bg-card border border-border rounded-2xl">
               <MultiMediaUploader
                 values={imageUrls}
                 onChange={(urls) => {
@@ -3081,20 +3106,20 @@ export default function AdminProductsPage() {
             </div>
 
             {/* Clothing Variants Generator Panel (Task 4: Color, Size, Material validation) */}
-            <div className="p-4 bg-[#141414] border border-white/10 rounded-2xl space-y-3">
+            <div className="p-4 bg-card border border-border rounded-2xl space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
-                  <Boxes className="w-4 h-4 text-purple-400" />
-                  <span className="text-xs font-bold text-white">تنوع‌های لباس (رنگ، سایز، جنس)</span>
+                  <Boxes className="w-4 h-4 text-primary" />
+                  <span className="text-xs font-bold text-foreground">تنوع‌های لباس (رنگ، سایز، جنس)</span>
                 </div>
-                <span className="text-[10px] text-gray-400">
+                <span className="text-[11px] text-muted-foreground">
                   {variantsMatrix.length > 0
                     ? `${variantsMatrix.length.toLocaleString("fa-IR")} تنوع ایجاد شده`
                     : "اختیاری (می‌توانید فقط ویژگی‌های مورد نیاز را وارد کنید)"}
                 </span>
               </div>
 
-              <p className="text-[11px] text-gray-400 leading-relaxed">
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
                 رنگ‌ها را از انتخابگر رنگ اضافه کنید و سایز و جنس را با ویرگول (، یا ,) جدا کنید.
                 ویرایش نام یک مقدار موجود (مثلاً تغییر «فری سایز» به «فری سایز 38-44») هنگام ذخیره روی همه تنوع‌ها و صفحه محصول اعمال می‌شود.
                 برای افزودن یا حذف ترکیبات جدید از دکمه «ساخت ترکیبی تنوع‌های لباس» یا بخش «ویژگی‌ها» استفاده کنید.
@@ -3104,15 +3129,15 @@ export default function AdminProductsPage() {
                 <label
                   className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
                     parsePrice(price) !== Math.round(initialBasePrice)
-                      ? "bg-amber-500/10 border-amber-400/40 text-amber-200"
-                      : "bg-white/5 border-white/10 text-gray-300"
+                      ? "bg-amber-50 border-amber-200 text-amber-700"
+                      : "bg-muted border-border text-foreground"
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={applyBasePriceToVariants}
                     onChange={(e) => setApplyBasePriceToVariants(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 accent-amber-400 shrink-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 accent-amber-600 shrink-0 cursor-pointer"
                   />
                   <span className="leading-relaxed">
                     <strong className="font-bold block">
@@ -3138,41 +3163,41 @@ export default function AdminProductsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-gray-300 flex items-center gap-1">
+                  <label className="text-[11px] font-bold text-foreground flex items-center gap-1">
                     <span>سایزها</span>
-                    <span className="text-rose-400">*</span>
+                    <span className="text-destructive">*</span>
                   </label>
                   <Input
                     value={clothingSize}
                     onChange={(e) => setClothingSize(e.target.value)}
                     placeholder="S, M, L, XL"
-                    className={`bg-[#181818] h-10 text-xs text-white rounded-xl ${
+                    className={`bg-card h-10 text-xs text-foreground rounded-xl ${
                       (colorNamesCsv || clothingMaterial) && !clothingSize.trim()
-                        ? "border-rose-500/70 focus:border-rose-500"
-                        : "border-white/10"
+                        ? "border-destructive focus:border-destructive"
+                        : "border-border"
                     }`}
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-gray-300 flex items-center gap-1">
+                  <label className="text-[11px] font-bold text-foreground flex items-center gap-1">
                     <span>جنس / متریال</span>
-                    <span className="text-rose-400">*</span>
+                    <span className="text-destructive">*</span>
                   </label>
                   <Input
                     value={clothingMaterial}
                     onChange={(e) => setClothingMaterial(e.target.value)}
                     placeholder="کتان, پنبه‌ای, چرم"
-                    className={`bg-[#181818] h-10 text-xs text-white rounded-xl ${
+                    className={`bg-card h-10 text-xs text-foreground rounded-xl ${
                       (colorNamesCsv || clothingSize) && !clothingMaterial.trim()
-                        ? "border-rose-500/70 focus:border-rose-500"
-                        : "border-white/10"
+                        ? "border-destructive focus:border-destructive"
+                        : "border-border"
                     }`}
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-gray-300 flex items-center gap-1">
+                  <label className="text-[11px] font-bold text-foreground flex items-center gap-1">
                     <span>موجودی اولیه پیش‌فرض</span>
                   </label>
                   <Input
@@ -3181,7 +3206,7 @@ export default function AdminProductsPage() {
                     value={clothingStock}
                     onChange={(e) => setClothingStock(e.target.value)}
                     placeholder="مثال: ۵"
-                    className="bg-[#181818] h-10 text-xs text-white rounded-xl border-white/10"
+                    className="bg-card h-10 text-xs text-foreground rounded-xl border-border"
                   />
                 </div>
               </div>
@@ -3190,9 +3215,9 @@ export default function AdminProductsPage() {
                 <button
                   type="button"
                   onClick={handleGenerateClothingVariants}
-                  className="px-4 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-300 border border-purple-500/40 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-primary/10 hover:bg-primary/10 text-primary border border-primary/20 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                  <Sparkles className="w-3.5 h-3.5 text-primary" />
                   ساخت ترکیبی تنوع‌های لباس
                 </button>
 
@@ -3205,7 +3230,7 @@ export default function AdminProductsPage() {
                       setClothingSize("");
                       setClothingMaterial("");
                     }}
-                    className="text-xs text-rose-400 hover:underline cursor-pointer"
+                    className="text-xs text-destructive hover:underline cursor-pointer"
                   >
                     حذف تنوع‌های ساخته‌شده
                   </button>
@@ -3214,8 +3239,8 @@ export default function AdminProductsPage() {
 
               {/* Preview of generated matrix with editable price and stock per variant */}
               {variantsMatrix.length > 0 && (
-                <div className="mt-3 max-h-64 overflow-y-auto space-y-2 p-2.5 bg-black/40 rounded-xl border border-white/5 text-[11px]">
-                  <div className="hidden sm:flex items-center justify-between text-[10px] text-gray-400 px-2 pb-1 border-b border-white/5 font-medium">
+                <div className="mt-3 max-h-64 overflow-y-auto space-y-2 p-2.5 bg-background rounded-xl border border-border text-[11px]">
+                  <div className="hidden sm:flex items-center justify-between text-[11px] text-muted-foreground px-2 pb-1 border-b border-border font-medium">
                     <span>ترکیب تنوع</span>
                     <div className="flex items-center gap-4">
                       <span>شناسه (SKU)</span>
@@ -3235,22 +3260,22 @@ export default function AdminProductsPage() {
                     return (
                       <div
                         key={item.id || `${item.sku}-${i}`}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between py-2 px-2.5 rounded-lg bg-white/5 text-gray-300 gap-2 hover:bg-white/10 transition-colors"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between py-2 px-2.5 rounded-lg bg-muted text-foreground gap-2 hover:bg-accent transition-colors"
                       >
                         <div className="flex items-center justify-between gap-2 min-w-0">
-                          <span className="font-bold text-white truncate">{item.name}</span>
-                          <span className="sm:hidden font-mono text-[10px] text-gray-400 shrink-0" dir="ltr">
+                          <span className="font-bold text-foreground truncate">{item.name}</span>
+                          <span className="sm:hidden font-mono text-[11px] text-muted-foreground shrink-0" dir="ltr">
                             {item.sku}
                           </span>
                         </div>
 
                         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 shrink-0">
-                          <span className="hidden sm:inline font-mono text-[10px] text-gray-400" dir="ltr">
+                          <span className="hidden sm:inline font-mono text-[11px] text-muted-foreground" dir="ltr">
                             {item.sku}
                           </span>
 
                           <div className="flex items-center gap-1.5">
-                            <label className="text-[10px] text-gray-400 shrink-0">قیمت:</label>
+                            <label className="text-[11px] text-muted-foreground shrink-0">قیمت:</label>
                             <input
                               type="text"
                               inputMode="numeric"
@@ -3269,16 +3294,16 @@ export default function AdminProductsPage() {
                                   ? "با ذخیره، قیمت پایه جدید روی این تنوع اعمال می‌شود"
                                   : "قیمت اختصاصی این تنوع (تومان)"
                               }
-                              className={`w-28 h-8 border rounded-lg px-2 text-left text-xs font-mono outline-none ${
+                              className={`w-28 h-8 border rounded-lg px-2 text-start text-xs font-mono outline-none focus-visible:ring-2 focus-visible:ring-ring${
                                 followsBasePrice
-                                  ? "bg-amber-500/10 border-amber-400/40 text-amber-200 cursor-not-allowed"
-                                  : "bg-[#1c1c1c] border-white/15 focus:border-purple-400 text-white"
+                                  ? "bg-amber-50 border-amber-200 text-amber-700 cursor-not-allowed"
+                                  : "bg-muted border-border focus:border-ring text-foreground"
                               }`}
                             />
                           </div>
 
                           <div className="flex items-center gap-1.5">
-                            <label className="text-[10px] text-gray-400 shrink-0">موجودی:</label>
+                            <label className="text-[11px] text-muted-foreground shrink-0">موجودی:</label>
                             <input
                               type="number"
                               min="0"
@@ -3290,7 +3315,7 @@ export default function AdminProductsPage() {
                                   prev.map((v, idx) => (idx === i ? { ...v, stock: val } : v))
                                 );
                               }}
-                              className="w-16 h-8 bg-[#1c1c1c] border border-white/15 focus:border-purple-400 rounded-lg text-center text-xs text-white font-mono outline-none"
+                              className="w-16 h-8 bg-muted border border-border focus:border-ring rounded-lg text-center text-xs text-foreground font-mono outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             />
                           </div>
                         </div>
@@ -3303,47 +3328,47 @@ export default function AdminProductsPage() {
 
             {/* Description */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-300">توضیحات و مشخصات لباس</label>
+              <label className="text-xs font-bold text-foreground">توضیحات و مشخصات لباس</label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="جنس پارچه، راهنمای شستشو، جزئیات استایل و..."
                 rows={4}
-                className="w-full bg-[#181818] border border-white/10 text-xs text-white rounded-xl p-3 outline-none resize-y min-h-[100px] focus:border-amber-400/50"
+                className="w-full bg-card border border-border text-xs text-foreground rounded-xl p-3 outline-none resize-y min-h-[100px] focus:border-ring focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
 
             {/* SEO & Metadata Section */}
-            <div className="bg-[#141414] border border-white/10 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-white/5 pb-3">
+            <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
-                  <h3 className="text-xs font-bold text-white">تنظیمات سئو و متادیتا (SEO & Social)</h3>
+                  <Sparkles className="w-4 h-4 text-amber-700" />
+                  <h3 className="text-xs font-bold text-foreground">تنظیمات سئو و متادیتا (SEO & Social)</h3>
                 </div>
-                <span className="text-[10px] text-zinc-500">اختیاری (در صورت خالی بودن خودکار تکمیل می‌شود)</span>
+                <span className="text-[11px] text-muted-foreground">اختیاری (در صورت خالی بودن خودکار تکمیل می‌شود)</span>
               </div>
 
               <div className="space-y-3">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-gray-300">عنوان سئو (Meta Title)</label>
-                    <span className={`text-[10px] ${metaTitle.length > 70 ? "text-rose-400 font-bold" : "text-zinc-500"}`}>
+                    <label className="text-xs font-medium text-foreground">عنوان سئو (Meta Title)</label>
+                    <span className={`text-[11px] ${metaTitle.length > 70 ? "text-destructive font-bold" : "text-muted-foreground"}`}>
                       {metaTitle.length}/۷۰ کاراکتر
                     </span>
                   </div>
                   <Input
                     value={metaTitle}
                     onChange={(e) => setMetaTitle(e.target.value)}
-                    placeholder={title ? `${title} — لوکس` : "عنوان اختصاصی برای نمایش در نتایج گوگل..."}
+                    placeholder={title ? `${title} | لوکس` : "عنوان اختصاصی برای نمایش در نتایج گوگل..."}
                     maxLength={70}
-                    className="bg-[#181818] border-white/10 h-10 text-xs text-white rounded-xl"
+                    className="bg-card border-border h-10 text-xs text-foreground rounded-xl"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-gray-300">توضیحات سئو (Meta Description)</label>
-                    <span className={`text-[10px] ${metaDescription.length > 160 ? "text-rose-400 font-bold" : "text-zinc-500"}`}>
+                    <label className="text-xs font-medium text-foreground">توضیحات سئو (Meta Description)</label>
+                    <span className={`text-[11px] ${metaDescription.length > 160 ? "text-destructive font-bold" : "text-muted-foreground"}`}>
                       {metaDescription.length}/۱۶۰ کاراکتر
                     </span>
                   </div>
@@ -3353,49 +3378,49 @@ export default function AdminProductsPage() {
                     placeholder="توضیح خلاصه و جذاب برای نتایج جستجوی گوگل (حداکثر ۱۶۰ کاراکتر)..."
                     maxLength={160}
                     rows={2}
-                    className="w-full bg-[#181818] border border-white/10 text-xs text-white rounded-xl p-3 outline-none resize-none focus:border-amber-400/50"
+                    className="w-full bg-card border border-border text-xs text-foreground rounded-xl p-3 outline-none resize-none focus:border-ring focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
               </div>
             </div>
 
             {/* Publication Status Selector */}
-            <div className="bg-[#141414] border border-white/10 rounded-2xl p-4 space-y-2">
-              <label className="text-xs font-bold text-gray-300 block">وضعیت انتشار محصول در فروشگاه:</label>
+            <div className="bg-card border border-border rounded-2xl p-4 space-y-2">
+              <label className="text-xs font-bold text-foreground block">وضعیت انتشار محصول در فروشگاه:</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setStatus("published")}
-                  className={`py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border transition-all ${
+                  className={`py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border transition-colors ${
                     status === "published" || status === "active"
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-lg shadow-emerald-500/10"
-                      : "bg-white/5 text-gray-400 border-white/5 hover:bg-white/10"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 "
+                      : "bg-muted text-muted-foreground border-border hover:bg-accent"
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   منتشر شده (قابل مشاهده و خرید در فروشگاه)
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatus("draft")}
-                  className={`py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border transition-all ${
+                  className={`py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border transition-colors ${
                     status === "draft"
-                      ? "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-lg shadow-amber-500/10"
-                      : "bg-white/5 text-gray-400 border-white/5 hover:bg-white/10"
+                      ? "bg-amber-50 text-amber-700 border-amber-200 "
+                      : "bg-muted text-muted-foreground border-border hover:bg-accent"
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  <span className="w-2 h-2 rounded-full bg-primary" />
                   پیش‌نویس / غیرفعال (مخفی در فروشگاه)
                 </button>
               </div>
             </div>
 
             {/* Actions */}
-            <div className="flex gap-3 pt-4 border-t border-white/10">
+            <div className="flex gap-3 pt-4 border-t border-border">
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="flex-1 h-12 rounded-xl bg-white text-black hover:bg-gray-200 font-black text-xs"
+                className="flex-1 h-12 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs"
               >
                 {isLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin mx-auto" />
@@ -3409,7 +3434,7 @@ export default function AdminProductsPage() {
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 variant="ghost"
-                className="h-12 rounded-xl text-gray-400 hover:text-white text-xs"
+                className="h-12 rounded-xl text-muted-foreground hover:text-foreground text-xs"
               >
                 انصراف
               </Button>
@@ -3422,62 +3447,62 @@ export default function AdminProductsPage() {
       <Dialog open={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen}>
         <DialogContent
           onPointerDownOutside={(e) => e.stopPropagation()}
-          className="bg-[#0f0f0f] border border-white/10 text-white w-[95vw] sm:max-w-4xl md:max-w-5xl p-6 md:p-8 max-h-[90vh] overflow-y-auto z-[70]"
+          className="w-[95vw] sm:max-w-4xl md:max-w-5xl md:p-8 max-h-[90vh] overflow-y-auto z-[70]"
           dir="rtl"
         >
-          <DialogHeader className="border-b border-white/10 pb-4">
-            <DialogTitle className="text-xl font-black flex items-center gap-2">
-              <Layers className="w-6 h-6 text-amber-400" />
+          <DialogHeader className="border-b border-border pb-4">
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <Layers className="w-6 h-6 text-amber-700" />
               مدیریت دسته‌بندی‌های کاتالوگ ({categories.length})
             </DialogTitle>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               مشاهده، افزودن، ویرایش و حذف دسته‌بندی‌های لباس و اکسسوری فروشگاه
             </p>
           </DialogHeader>
 
           <div className="space-y-6 mt-4">
             {/* Create New Category Form */}
-            <form onSubmit={handleAddCategory} noValidate className="bg-[#141414] border border-white/10 rounded-2xl p-5 space-y-4">
-              <h3 className="text-sm font-black text-white flex items-center gap-2">
-                <Plus className="w-4 h-4 text-amber-400" />
+            <form onSubmit={handleAddCategory} noValidate className="bg-card border border-border rounded-2xl p-5 space-y-4">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Plus className="w-4 h-4 text-amber-700" />
                 افزودن دسته‌بندی جدید
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-gray-300">نام فارسی دسته‌بندی *</label>
+                  <label className="text-[11px] font-bold text-foreground">نام فارسی دسته‌بندی *</label>
                   <Input
                     value={newCatName}
                     onChange={(e) => setNewCatName(e.target.value)}
                     placeholder="مثال: شومیز و بلوز مجلسی"
-                    className="bg-[#1a1a1a] border-white/10 h-10 text-xs text-white rounded-xl"
+                    className="bg-muted border-border h-10 text-xs text-foreground rounded-xl"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-gray-300">نامک انگلیسی (Slug اختیاری)</label>
+                  <label className="text-[11px] font-bold text-foreground">نامک انگلیسی (Slug اختیاری)</label>
                   <Input
                     value={newCatSlug}
                     onChange={(e) => setNewCatSlug(e.target.value)}
                     placeholder="blouses-and-shirts"
-                    className="bg-[#1a1a1a] border-white/10 h-10 text-xs text-white rounded-xl font-mono"
+                    className="bg-muted border-border h-10 text-xs text-foreground rounded-xl font-mono"
                     dir="ltr"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-gray-300">توضیحات کوتاه (اختیاری)</label>
+                <label className="text-[11px] font-bold text-foreground">توضیحات کوتاه (اختیاری)</label>
                 <Input
                   value={newCatDesc}
                   onChange={(e) => setNewCatDesc(e.target.value)}
                   placeholder="توضیحات کوتاه جهت نمایش در هدر کالکشن یا نتایج جستجو..."
-                  className="bg-[#1a1a1a] border-white/10 h-10 text-xs text-white rounded-xl"
+                  className="bg-muted border-border h-10 text-xs text-foreground rounded-xl"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-gray-300">
+                <label className="text-[11px] font-bold text-foreground">
                   تصویر دسته‌بندی (دایره‌ای در صفحه اصلی)
                 </label>
                 <MediaUploader
@@ -3492,32 +3517,32 @@ export default function AdminProductsPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-white/5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-gray-300">عنوان سئو (Meta Title)</label>
-                    <span className="text-[10px] text-gray-500">{newCatMetaTitle.length}/70</span>
+                    <label className="text-[11px] font-bold text-foreground">عنوان سئو (Meta Title)</label>
+                    <span className="text-[11px] text-muted-foreground">{newCatMetaTitle.length}/70</span>
                   </div>
                   <Input
                     value={newCatMetaTitle}
                     onChange={(e) => setNewCatMetaTitle(e.target.value)}
                     placeholder="مثال: خرید جدیدترین شومیز مجلسی زنانه | Luxe"
                     maxLength={70}
-                    className="bg-[#1a1a1a] border-white/10 h-10 text-xs text-white rounded-xl"
+                    className="bg-muted border-border h-10 text-xs text-foreground rounded-xl"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-gray-300">توضیحات متا (Meta Description)</label>
-                    <span className="text-[10px] text-gray-500">{newCatMetaDesc.length}/160</span>
+                    <label className="text-[11px] font-bold text-foreground">توضیحات متا (Meta Description)</label>
+                    <span className="text-[11px] text-muted-foreground">{newCatMetaDesc.length}/160</span>
                   </div>
                   <Input
                     value={newCatMetaDesc}
                     onChange={(e) => setNewCatMetaDesc(e.target.value)}
                     placeholder="توضیحات جهت نمایش در گوگل و پیش‌نمایش اشتراک‌گذاری..."
                     maxLength={160}
-                    className="bg-[#1a1a1a] border-white/10 h-10 text-xs text-white rounded-xl"
+                    className="bg-muted border-border h-10 text-xs text-foreground rounded-xl"
                   />
                 </div>
               </div>
@@ -3525,7 +3550,7 @@ export default function AdminProductsPage() {
               <Button
                 type="submit"
                 disabled={isSubmittingCat}
-                className="w-full sm:w-auto h-10 px-6 rounded-xl bg-amber-400 text-black hover:bg-amber-300 font-black text-xs flex items-center gap-2"
+                className="w-full sm:w-auto h-10 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center gap-2"
               >
                 {isSubmittingCat ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 افزودن دسته‌بندی
@@ -3533,16 +3558,16 @@ export default function AdminProductsPage() {
             </form>
 
             {/* Existing Categories List */}
-            <div className="bg-[#141414] border border-white/10 rounded-2xl p-5 space-y-4">
+            <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-white flex items-center gap-2">
-                  <Tag className="w-4 h-4 text-amber-400" />
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <Tag className="w-4 h-4 text-amber-700" />
                   دسته‌بندی‌های موجود در سیستم
                 </h3>
-                <span className="text-xs text-gray-400">{categories.length} دسته‌بندی</span>
+                <span className="text-xs text-muted-foreground">{categories.length} دسته‌بندی</span>
               </div>
 
-              <div className="divide-y divide-white/5 max-h-72 overflow-y-auto pr-1">
+              <div className="divide-y divide-border max-h-72 overflow-y-auto pe-1">
                 {categories.map((cat) => {
                   const isEditing = editingCatId === cat.id;
                   const catProductCount = products.filter((p) => doesProductMatchCategory(p, cat)).length;
@@ -3566,13 +3591,13 @@ export default function AdminProductsPage() {
                               value={editCatName}
                               onChange={(e) => setEditCatName(e.target.value)}
                               placeholder="نام دسته‌بندی..."
-                              className="bg-[#222] border-white/20 h-9 text-xs text-white rounded-lg"
+                              className="bg-muted border-border h-9 text-xs text-foreground rounded-lg"
                             />
                             <Input
                               value={editCatSlug}
                               onChange={(e) => setEditCatSlug(e.target.value)}
                               placeholder="slug..."
-                              className="bg-[#222] border-white/20 h-9 text-xs text-white rounded-lg font-mono"
+                              className="bg-muted border-border h-9 text-xs text-foreground rounded-lg font-mono"
                               dir="ltr"
                             />
                           </div>
@@ -3582,34 +3607,34 @@ export default function AdminProductsPage() {
                               onChange={(e) => setEditCatMetaTitle(e.target.value)}
                               placeholder="عنوان سئو (Meta Title)..."
                               maxLength={70}
-                              className="bg-[#222] border-white/20 h-9 text-xs text-white rounded-lg"
+                              className="bg-muted border-border h-9 text-xs text-foreground rounded-lg"
                             />
                             <Input
                               value={editCatMetaDesc}
                               onChange={(e) => setEditCatMetaDesc(e.target.value)}
                               placeholder="توضیحات سئو (Meta Description)..."
                               maxLength={160}
-                              className="bg-[#222] border-white/20 h-9 text-xs text-white rounded-lg"
+                              className="bg-muted border-border h-9 text-xs text-foreground rounded-lg"
                             />
                           </div>
                         </div>
                       ) : (
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-amber-400" />
-                            <span className="font-bold text-white text-xs">{cat.name}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-gray-400 font-mono" dir="ltr">
+                            <span className="w-2 h-2 rounded-full bg-primary" />
+                            <span className="font-bold text-foreground text-xs">{cat.name}</span>
+                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted border border-border text-muted-foreground font-mono" dir="ltr">
                               {cat.slug}
                             </span>
                           </div>
                           {cat.description ? (
-                            <p className="text-[11px] text-gray-400 line-clamp-1">{cat.description}</p>
+                            <p className="text-[11px] text-muted-foreground line-clamp-1">{cat.description}</p>
                           ) : null}
                         </div>
                       )}
 
                       <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-                        <span className="text-[11px] text-gray-500 bg-white/5 px-2.5 py-1 rounded-lg border border-white/5">
+                        <span className="text-[11px] text-muted-foreground bg-muted px-2.5 py-1 rounded-lg border border-border">
                           {catProductCount} محصول
                         </span>
 
@@ -3618,7 +3643,7 @@ export default function AdminProductsPage() {
                             <button
                               type="button"
                               onClick={() => handleSaveEditCat(cat.id)}
-                              className="p-2 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition-colors"
+                              className="p-2 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
                               title="ذخیره"
                             >
                               <Check className="w-3.5 h-3.5" />
@@ -3626,7 +3651,7 @@ export default function AdminProductsPage() {
                             <button
                               type="button"
                               onClick={handleCancelEditCat}
-                              className="p-2 rounded-lg bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white transition-colors"
+                              className="p-2 rounded-lg bg-muted text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
                               title="انصراف"
                             >
                               <X className="w-3.5 h-3.5" />
@@ -3637,7 +3662,7 @@ export default function AdminProductsPage() {
                             <button
                               type="button"
                               onClick={() => handleStartEditCat(cat)}
-                              className="p-2 rounded-lg text-gray-400 hover:text-amber-400 hover:bg-white/10 transition-colors"
+                              className="p-2 rounded-lg text-muted-foreground hover:text-amber-800 hover:bg-accent transition-colors"
                               title="ویرایش دسته‌بندی"
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -3645,7 +3670,7 @@ export default function AdminProductsPage() {
                             <button
                               type="button"
                               onClick={() => handleDeleteCat(cat.id, cat.name)}
-                              className="p-2 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-white/10 transition-colors"
+                              className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-accent transition-colors"
                               title="حذف دسته‌بندی"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

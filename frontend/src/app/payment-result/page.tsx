@@ -1,9 +1,10 @@
 "use client";
 
 import { Suspense, useEffect, useState, useCallback } from "react";
+import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   CheckCircle2,
   AlertTriangle,
@@ -25,6 +26,105 @@ import { formatPrice } from "@/lib/price-utils";
 import { useCart } from "@/store/cart";
 import { toast } from "sonner";
 import type { AuthoritativeOrder, PaymentInitiateResponse } from "@/lib/payment-types";
+
+const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
+
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+const PRIMARY_BTN = `w-full sm:flex-1 h-12 rounded-xl bg-primary text-white font-black hover:bg-primary-hover transition-colors ${FOCUS_RING}`;
+const OUTLINE_BTN = `w-full sm:flex-1 h-12 rounded-xl border-sky-200 bg-white hover:bg-sky-50 text-slate-800 font-bold ${FOCUS_RING}`;
+
+const TONE_TILE = {
+  emerald: "bg-emerald-50 border-emerald-200 text-emerald-700",
+  amber: "bg-amber-50 border-amber-200 text-amber-800",
+  rose: "bg-rose-50 border-rose-200 text-rose-700",
+  teal: "bg-teal-50 border-teal-200 text-teal-700",
+} as const;
+
+type Tone = keyof typeof TONE_TILE;
+
+function ResultCard({
+  tone,
+  icon,
+  title,
+  description,
+  children,
+}: {
+  tone: Tone;
+  icon: ReactNode;
+  title: string;
+  description?: string;
+  children?: ReactNode;
+}) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <div className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
+      <div className="max-w-2xl mx-auto">
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: reduceMotion ? 0 : 0.25, ease: EASE }}
+          className="bg-white border border-sky-100 rounded-2xl p-8 md:p-10 text-center space-y-6"
+        >
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: reduceMotion ? 0 : 0.25, delay: reduceMotion ? 0 : 0.08, ease: EASE }}
+            className={`w-20 h-20 border rounded-2xl flex items-center justify-center mx-auto ${TONE_TILE[tone]}`}
+          >
+            {icon}
+          </motion.div>
+
+          <div className="space-y-2">
+            <h1 className="text-2xl md:text-3xl font-black text-slate-900">{title}</h1>
+            {description && (
+              <p className="text-xs md:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                {description}
+              </p>
+            )}
+          </div>
+
+          {children}
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+function InfoRows({ children, tone = "sky" }: { children: ReactNode; tone?: "sky" | "amber" | "rose" }) {
+  const surface =
+    tone === "amber"
+      ? "bg-amber-50/50 border-amber-200/70 divide-amber-200/50"
+      : tone === "rose"
+      ? "bg-rose-50/40 border-rose-200/60 divide-rose-200/50"
+      : "bg-sky-50/50 border-sky-100 divide-sky-100";
+  return (
+    <dl className={`border rounded-2xl p-5 text-start space-y-3.5 text-xs divide-y ${surface}`}>
+      {children}
+    </dl>
+  );
+}
+
+function InfoRow({
+  label,
+  icon,
+  children,
+}: {
+  label: string;
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex justify-between items-center gap-3 pt-3 first:pt-0">
+      <dt className="text-slate-600 flex items-center gap-1.5 shrink-0">
+        {icon}
+        {label}
+      </dt>
+      <dd className="min-w-0 text-end">{children}</dd>
+    </div>
+  );
+}
 
 function PaymentResultContent() {
   const searchParams = useSearchParams();
@@ -157,337 +257,204 @@ function PaymentResultContent() {
     return (
       <div className="min-h-screen bg-background text-foreground pt-36 pb-24 px-4 flex flex-col items-center justify-center" dir="rtl">
         <HoneycombLoader />
-        <p className="mt-6 text-sm font-bold text-slate-600 animate-pulse">
+        <p role="status" className="mt-6 text-sm font-bold text-slate-600">
           در حال بررسی و تایید نهایی تراکنش از سرور...
         </p>
       </div>
     );
   }
 
-  // Authoritative Order Status Mapping (strictly Order.Status choices)
-  const isPaymentConfirmed =
-    orderData?.status === "paid" ||
-    orderData?.status === "packing" ||
-    orderData?.status === "shipping" ||
-    orderData?.status === "delivered";
-
-  const isPendingOrAwaiting =
-    orderData?.status === "pending" || orderData?.status === "awaiting_payment";
-
-  const isCancelled = orderData?.status === "cancelled";
-  const isReturned = orderData?.status === "returned";
-  const isRefunded = orderData?.status === "refunded";
+  const orderNumberCell = orderData ? (
+    <span className="font-mono font-bold text-slate-900 text-sm break-all" dir="ltr">
+      {orderData.order_number}
+    </span>
+  ) : null;
 
   // 2. PAYMENT CONFIRMED (paid, packing, shipping, delivered)
-  if (isPaymentConfirmed && orderData) {
+  if (
+    orderData &&
+    (orderData.status === "paid" ||
+      orderData.status === "packing" ||
+      orderData.status === "shipping" ||
+      orderData.status === "delivered")
+  ) {
     return (
-      <div className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
-        <div className="max-w-2xl mx-auto space-y-8">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.35 }}
-            className="bg-white border border-sky-100 rounded-3xl p-8 md:p-10 shadow-xl shadow-sky-950/5 text-center space-y-6 relative overflow-hidden"
+      <ResultCard
+        tone="emerald"
+        icon={<CheckCircle2 aria-hidden="true" className="w-10 h-10" />}
+        title="پرداخت با موفقیت انجام شد"
+        description="سفارش شما با موفقیت ثبت و پرداخت گردید و جهت آماده‌سازی و ارسال به واحد انبارداری تحویل داده شد."
+      >
+        <InfoRows>
+          <InfoRow
+            label="شماره پیگیری سفارش:"
+            icon={<Package aria-hidden="true" className="w-4 h-4 text-primary" />}
           >
-            <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-emerald-500 via-[#0082CA] to-emerald-500" />
+            {orderNumberCell}
+          </InfoRow>
 
-            {/* Success Icon */}
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 220, delay: 0.15 }}
-              className="w-20 h-20 bg-emerald-50 border-2 border-emerald-200 rounded-full flex items-center justify-center mx-auto text-emerald-600 shadow-lg shadow-emerald-500/10"
+          {refCode && (
+            <InfoRow
+              label="کد رهگیری تراکنش بانکی:"
+              icon={<ShieldCheck aria-hidden="true" className="w-4 h-4 text-emerald-700" />}
             >
-              <CheckCircle2 className="w-10 h-10" />
-            </motion.div>
+              <span className="font-mono font-bold text-primary break-all" dir="ltr">
+                {refCode}
+              </span>
+            </InfoRow>
+          )}
 
-            <div className="space-y-2">
-              <h1 className="text-2xl md:text-3xl font-black text-slate-900">
-                پرداخت با موفقیت انجام شد
-              </h1>
-              <p className="text-xs md:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
-                سفارش شما با موفقیت ثبت و پرداخت گردید و جهت آماده‌سازی و ارسال به واحد انبارداری تحویل داده شد.
-              </p>
-            </div>
+          <InfoRow
+            label="مبلغ پرداخت شده:"
+            icon={<CreditCard aria-hidden="true" className="w-4 h-4 text-slate-500" />}
+          >
+            <span className="font-bold text-slate-900 text-sm">{formatPrice(orderData.total)}</span>
+          </InfoRow>
 
-            {/* Receipt Summary */}
-            <div className="bg-sky-50/50 border border-sky-100 rounded-2xl p-5 text-right space-y-3.5 text-xs">
-              <div className="flex justify-between items-center pb-3 border-b border-sky-100">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <Package className="w-4 h-4 text-[#0082CA]" />
-                  شماره پیگیری سفارش:
-                </span>
-                <span className="font-mono font-bold text-slate-900 tracking-wider text-sm" dir="ltr">
-                  {orderData.order_number}
-                </span>
-              </div>
+          <InfoRow
+            label="وضعیت سفارش:"
+            icon={<Clock aria-hidden="true" className="w-4 h-4 text-slate-500" />}
+          >
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+              پرداخت تایید شده
+            </span>
+          </InfoRow>
+        </InfoRows>
 
-              {refCode && (
-                <div className="flex justify-between items-center pb-3 border-b border-sky-100">
-                  <span className="text-slate-500 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    کد رهگیری تراکنش بانکی:
-                  </span>
-                  <span className="font-mono font-bold text-[#0082CA] tracking-wider" dir="ltr">
-                    {refCode}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex justify-between items-center pb-3 border-b border-sky-100">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <CreditCard className="w-4 h-4 text-slate-400" />
-                  مبلغ پرداخت شده:
-                </span>
-                <span className="font-bold text-slate-900 text-sm">
-                  {formatPrice(orderData.total)}
-                </span>
-              </div>
-
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-slate-400" />
-                  وضعیت سفارش:
-                </span>
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                  پرداخت تایید شده
-                </span>
-              </div>
-            </div>
-
-            {/* CTAs */}
-            <div className="flex flex-col sm:flex-row items-center gap-3 pt-4">
-              <Button
-                asChild
-                className="w-full sm:flex-1 h-12 rounded-xl bg-[#0082CA] text-white font-black hover:bg-[#0072B5] shadow-md shadow-[#0082CA]/20 transition-all cursor-pointer"
-              >
-                <Link href="/profile" className="flex items-center justify-center gap-2">
-                  <ShoppingBag className="w-4 h-4" />
-                  مشاهده سفارشات من
-                </Link>
-              </Button>
-
-              <Button
-                asChild
-                variant="outline"
-                className="w-full sm:flex-1 h-12 rounded-xl border-sky-200 bg-white hover:bg-sky-50 text-slate-800 font-bold shadow-sm transition-all cursor-pointer"
-              >
-                <Link href="/" className="flex items-center justify-center gap-2">
-                  <ArrowRight className="w-4 h-4" />
-                  ادامه خرید از فروشگاه
-                </Link>
-              </Button>
-            </div>
-          </motion.div>
+        <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+          <Link
+            href="/profile"
+            className={`${PRIMARY_BTN} flex items-center justify-center gap-2 text-sm`}
+          >
+            <ShoppingBag aria-hidden="true" className="w-4 h-4" />
+            مشاهده سفارشات من
+          </Link>
+          <Link
+            href="/"
+            className={`${OUTLINE_BTN} flex items-center justify-center gap-2 text-sm`}
+          >
+            <ArrowRight aria-hidden="true" className="w-4 h-4" />
+            ادامه خرید از فروشگاه
+          </Link>
         </div>
-      </div>
+      </ResultCard>
     );
   }
 
   // 3. PENDING / AWAITING PAYMENT (Retry payment ONLY shown here)
-  if (isPendingOrAwaiting && orderData) {
+  if (orderData && (orderData.status === "pending" || orderData.status === "awaiting_payment")) {
     return (
-      <div className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
-        <div className="max-w-2xl mx-auto space-y-8">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.35 }}
-            className="bg-white border border-amber-200 rounded-3xl p-8 md:p-10 shadow-xl shadow-amber-950/5 text-center space-y-6 relative overflow-hidden"
+      <ResultCard
+        tone="amber"
+        icon={<Clock aria-hidden="true" className="w-10 h-10" />}
+        title="در انتظار تکمیل پرداخت"
+        description="تراکنش توسط درگاه بانکی تایید نشد یا فرآیند پرداخت ناتمام ماند. سفارش شما ثبت شده است و می‌توانید هم‌اکنون هزینه آن را پرداخت نمایید."
+      >
+        <InfoRows tone="amber">
+          <InfoRow label="شماره سفارش:">{orderNumberCell}</InfoRow>
+          <InfoRow label="مبلغ قابل پرداخت:">
+            <span className="font-bold text-slate-900">{formatPrice(orderData.total)}</span>
+          </InfoRow>
+          <InfoRow label="وضعیت فعلی:">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+              در انتظار پرداخت
+            </span>
+          </InfoRow>
+        </InfoRows>
+
+        <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+          <Button
+            type="button"
+            onClick={handleRetryPayment}
+            disabled={isRetrying}
+            aria-busy={isRetrying}
+            className="w-full sm:flex-1 h-12 rounded-xl bg-primary text-white font-black hover:bg-primary-hover transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <div className="absolute top-0 right-0 left-0 h-1.5 bg-amber-500" />
+            {isRetrying ? (
+              <>
+                <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
+                در حال اتصال به درگاه...
+              </>
+            ) : (
+              <>
+                <RotateCcw aria-hidden="true" className="w-4 h-4" />
+                پرداخت مجدد همین سفارش
+              </>
+            )}
+          </Button>
 
-            {/* Pending Icon */}
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 220, delay: 0.15 }}
-              className="w-20 h-20 bg-amber-50 border-2 border-amber-200 rounded-full flex items-center justify-center mx-auto text-amber-600 shadow-lg shadow-amber-500/10"
-            >
-              <Clock className="w-10 h-10" />
-            </motion.div>
-
-            <div className="space-y-2">
-              <h1 className="text-2xl md:text-3xl font-black text-slate-900">
-                در انتظار تکمیل پرداخت
-              </h1>
-              <p className="text-xs md:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-                تراکنش توسط درگاه بانکی تایید نشد یا فرآیند پرداخت ناتمام ماند. سفارش شما ثبت شده است و می‌توانید هم‌اکنون هزینه آن را پرداخت نمایید.
-              </p>
-            </div>
-
-            {/* Order Details */}
-            <div className="bg-amber-50/50 border border-amber-200/70 rounded-2xl p-5 text-right space-y-3.5 text-xs">
-              <div className="flex justify-between items-center pb-3 border-b border-amber-200/50">
-                <span className="text-slate-600">شماره سفارش:</span>
-                <span className="font-mono font-bold text-slate-900" dir="ltr">
-                  {orderData.order_number}
-                </span>
-              </div>
-
-              <div className="flex justify-between items-center pb-3 border-b border-amber-200/50">
-                <span className="text-slate-600">مبلغ قابل پرداخت:</span>
-                <span className="font-bold text-slate-900">
-                  {formatPrice(orderData.total)}
-                </span>
-              </div>
-
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600">وضعیت فعلی:</span>
-                <button
-                  type="button"
-                  onClick={handleRetryPayment}
-                  disabled={isRetrying}
-                  className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 cursor-pointer active:scale-95 transition-all disabled:opacity-60"
-                  title="کلیک برای پرداخت مجدد و اتصال به درگاه بانکی"
-                >
-                  {isRetrying ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-700" />
-                  ) : (
-                    <CreditCard className="w-3.5 h-3.5 text-amber-700" />
-                  )}
-                  <span>در انتظار پرداخت (پرداخت اکنون)</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Action CTAs: Retry button ONLY for pending and awaiting_payment */}
-            <div className="flex flex-col sm:flex-row items-center gap-3 pt-4">
-              <Button
-                type="button"
-                onClick={handleRetryPayment}
-                disabled={isRetrying}
-                className="w-full sm:flex-1 h-12 rounded-xl bg-[#0082CA] text-white font-black hover:bg-[#0072B5] shadow-md shadow-[#0082CA]/20 transition-all cursor-pointer flex items-center justify-center gap-2"
-              >
-                {isRetrying ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    در حال اتصال به درگاه...
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw className="w-4 h-4" />
-                    پرداخت مجدد همین سفارش
-                  </>
-                )}
-              </Button>
-
-              <Button
-                asChild
-                variant="outline"
-                className="w-full sm:flex-1 h-12 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-bold shadow-sm transition-all cursor-pointer"
-              >
-                <Link href="/profile" className="flex items-center justify-center gap-2">
-                  <ShoppingBag className="w-4 h-4" />
-                  مشاهده سفارش در پنل
-                </Link>
-              </Button>
-            </div>
-          </motion.div>
+          <Link
+            href="/profile"
+            className={`${OUTLINE_BTN} flex items-center justify-center gap-2 text-sm`}
+          >
+            <ShoppingBag aria-hidden="true" className="w-4 h-4" />
+            مشاهده سفارش در پنل
+          </Link>
         </div>
-      </div>
+      </ResultCard>
     );
   }
 
   // 4. CANCELLED STATE
-  if (isCancelled && orderData) {
+  if (orderData && orderData.status === "cancelled") {
     return (
-      <div className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
-        <div className="max-w-2xl mx-auto space-y-8">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-white border border-rose-200 rounded-3xl p-8 md:p-10 shadow-xl text-center space-y-6 relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 left-0 h-1.5 bg-rose-500" />
-            <div className="w-20 h-20 bg-rose-50 border-2 border-rose-200 rounded-full flex items-center justify-center mx-auto text-rose-500">
-              <AlertTriangle className="w-10 h-10" />
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-2xl font-black text-slate-900">این سفارش لغو شده است</h1>
-              <p className="text-xs md:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-                سفارش شماره {orderData.order_number} لغو گردیده و امکان پرداخت مجدد آن وجود ندارد.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              <Button asChild className="w-full sm:w-auto h-12 px-8 rounded-xl bg-[#0082CA] text-white font-bold">
-                <Link href="/profile">مشاهده سفارشات من</Link>
-              </Button>
-              <Button asChild variant="outline" className="w-full sm:w-auto h-12 px-8 rounded-xl">
-                <Link href="/">ادامه خرید از فروشگاه</Link>
-              </Button>
-            </div>
-          </motion.div>
+      <ResultCard
+        tone="rose"
+        icon={<AlertTriangle aria-hidden="true" className="w-10 h-10" />}
+        title="این سفارش لغو شده است"
+        description={`سفارش شماره ${orderData.order_number} لغو گردیده و امکان پرداخت مجدد آن وجود ندارد.`}
+      >
+        <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+          <Link href="/profile" className={`${PRIMARY_BTN} flex items-center justify-center text-sm`}>
+            مشاهده سفارشات من
+          </Link>
+          <Link href="/" className={`${OUTLINE_BTN} flex items-center justify-center text-sm`}>
+            ادامه خرید از فروشگاه
+          </Link>
         </div>
-      </div>
+      </ResultCard>
     );
   }
 
   // 5. RETURNED STATE
-  if (isReturned && orderData) {
+  if (orderData && orderData.status === "returned") {
     return (
-      <div className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
-        <div className="max-w-2xl mx-auto space-y-8">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-white border border-amber-200 rounded-3xl p-8 md:p-10 shadow-xl text-center space-y-6 relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 left-0 h-1.5 bg-amber-500" />
-            <div className="w-20 h-20 bg-amber-50 border-2 border-amber-200 rounded-full flex items-center justify-center mx-auto text-amber-600">
-              <RotateCcw className="w-10 h-10" />
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-2xl font-black text-slate-900">سفارش مرجوع شده است</h1>
-              <p className="text-xs md:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-                سفارش شماره {orderData.order_number} مرجوع گردیده است.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              <Button asChild className="w-full sm:w-auto h-12 px-8 rounded-xl bg-[#0082CA] text-white font-bold">
-                <Link href="/profile">مشاهده سفارشات من</Link>
-              </Button>
-              <Button asChild variant="outline" className="w-full sm:w-auto h-12 px-8 rounded-xl">
-                <Link href="/">ادامه خرید از فروشگاه</Link>
-              </Button>
-            </div>
-          </motion.div>
+      <ResultCard
+        tone="amber"
+        icon={<RotateCcw aria-hidden="true" className="w-10 h-10" />}
+        title="سفارش مرجوع شده است"
+        description={`سفارش شماره ${orderData.order_number} مرجوع گردیده است.`}
+      >
+        <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+          <Link href="/profile" className={`${PRIMARY_BTN} flex items-center justify-center text-sm`}>
+            مشاهده سفارشات من
+          </Link>
+          <Link href="/" className={`${OUTLINE_BTN} flex items-center justify-center text-sm`}>
+            ادامه خرید از فروشگاه
+          </Link>
         </div>
-      </div>
+      </ResultCard>
     );
   }
 
   // 6. REFUNDED STATE
-  if (isRefunded && orderData) {
+  if (orderData && orderData.status === "refunded") {
     return (
-      <div className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
-        <div className="max-w-2xl mx-auto space-y-8">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-white border border-teal-200 rounded-3xl p-8 md:p-10 shadow-xl text-center space-y-6 relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 left-0 h-1.5 bg-teal-500" />
-            <div className="w-20 h-20 bg-teal-50 border-2 border-teal-200 rounded-full flex items-center justify-center mx-auto text-teal-600">
-              <RotateCcw className="w-10 h-10" />
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-2xl font-black text-slate-900">مبلغ سفارش مسترد گردیده است</h1>
-              <p className="text-xs md:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-                مبلغ سفارش شماره {orderData.order_number} به حساب شما عودت داده شد.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              <Button asChild className="w-full sm:w-auto h-12 px-8 rounded-xl bg-[#0082CA] text-white font-bold">
-                <Link href="/profile">مشاهده سفارشات من</Link>
-              </Button>
-              <Button asChild variant="outline" className="w-full sm:w-auto h-12 px-8 rounded-xl">
-                <Link href="/">ادامه خرید از فروشگاه</Link>
-              </Button>
-            </div>
-          </motion.div>
+      <ResultCard
+        tone="teal"
+        icon={<RotateCcw aria-hidden="true" className="w-10 h-10" />}
+        title="مبلغ سفارش مسترد گردیده است"
+        description={`مبلغ سفارش شماره ${orderData.order_number} به حساب شما عودت داده شد.`}
+      >
+        <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+          <Link href="/profile" className={`${PRIMARY_BTN} flex items-center justify-center text-sm`}>
+            مشاهده سفارشات من
+          </Link>
+          <Link href="/" className={`${OUTLINE_BTN} flex items-center justify-center text-sm`}>
+            ادامه خرید از فروشگاه
+          </Link>
         </div>
-      </div>
+      </ResultCard>
     );
   }
 
@@ -508,72 +475,40 @@ function PaymentResultContent() {
         "اطلاعات تایید تراکنش دریافت نشد یا ارتباط با سرور برقرار نگردید. لطفاً حساب کاربری خود را بررسی نمایید.";
 
   return (
-    <div className="min-h-screen bg-background text-foreground pt-32 pb-24 px-4 sm:px-6 lg:px-8" dir="rtl">
-      <div className="max-w-2xl mx-auto space-y-8">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.35 }}
-          className="bg-white border border-rose-200 rounded-3xl p-8 md:p-10 shadow-xl shadow-rose-950/5 text-center space-y-6 relative overflow-hidden"
+    <ResultCard
+      tone="rose"
+      icon={<AlertTriangle aria-hidden="true" className="w-10 h-10" />}
+      title={errorTitle}
+      description={errorDescription}
+    >
+      {orderNumber && (
+        <InfoRows tone="rose">
+          <InfoRow label="شماره سفارش:">
+            <span className="font-mono font-bold text-slate-900 break-all" dir="ltr">
+              {orderNumber}
+            </span>
+          </InfoRow>
+        </InfoRows>
+      )}
+
+      {/* No retry button here: retry is strictly for pending / awaiting_payment */}
+      <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+        <Link
+          href="/profile"
+          className={`${PRIMARY_BTN} flex items-center justify-center gap-2 text-sm`}
         >
-          <div className="absolute top-0 right-0 left-0 h-1.5 bg-rose-500" />
-
-          {/* Alert Icon */}
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 220, delay: 0.15 }}
-            className="w-20 h-20 bg-rose-50 border-2 border-rose-200 rounded-full flex items-center justify-center mx-auto text-rose-500 shadow-lg shadow-rose-500/10"
-          >
-            <AlertTriangle className="w-10 h-10" />
-          </motion.div>
-
-          <div className="space-y-2">
-            <h1 className="text-2xl md:text-3xl font-black text-slate-900">
-              {errorTitle}
-            </h1>
-            <p className="text-xs md:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              {errorDescription}
-            </p>
-          </div>
-
-          {orderNumber && (
-            <div className="bg-rose-50/40 border border-rose-200/60 rounded-2xl p-4 text-right space-y-2 text-xs">
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600">شماره سفارش:</span>
-                <span className="font-mono font-bold text-slate-900" dir="ltr">
-                  {orderNumber}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Action CTAs (No retry button here - retry is strictly for pending / awaiting_payment) */}
-          <div className="flex flex-col sm:flex-row items-center gap-3 pt-4">
-            <Button
-              asChild
-              className="w-full sm:flex-1 h-12 rounded-xl bg-[#0082CA] text-white font-black hover:bg-[#0072B5] shadow-md shadow-[#0082CA]/20 transition-all cursor-pointer"
-            >
-              <Link href="/profile" className="flex items-center justify-center gap-2">
-                <ShoppingBag className="w-4 h-4" />
-                مشاهده سفارشات من
-              </Link>
-            </Button>
-
-            <Button
-              asChild
-              variant="outline"
-              className="w-full sm:flex-1 h-12 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-bold shadow-sm transition-all cursor-pointer"
-            >
-              <Link href="/contact" className="flex items-center justify-center gap-2">
-                <PhoneCall className="w-4 h-4" />
-                تماس با پشتیبانی
-              </Link>
-            </Button>
-          </div>
-        </motion.div>
+          <ShoppingBag aria-hidden="true" className="w-4 h-4" />
+          مشاهده سفارشات من
+        </Link>
+        <Link
+          href="/contact"
+          className={`${OUTLINE_BTN} flex items-center justify-center gap-2 text-sm`}
+        >
+          <PhoneCall aria-hidden="true" className="w-4 h-4" />
+          تماس با پشتیبانی
+        </Link>
       </div>
-    </div>
+    </ResultCard>
   );
 }
 

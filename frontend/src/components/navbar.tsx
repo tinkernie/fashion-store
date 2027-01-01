@@ -37,6 +37,17 @@ import { isTokenExpired, clearAuthSession, getStoredAuth, parseJwtPayload } from
 import { LogoutConfirmationDialog } from "@/components/ui/logout-confirmation-dialog";
 import { SearchCommand } from "@/components/search-command";
 
+const PRIMARY_LINKS = [
+  { href: "/products", label: "فروشگاه و کاتالوگ" },
+  { href: "/search?sort=newest", label: "جدیدترین‌ها" },
+  { href: "/search?sort=best_selling", label: "پرفروش‌ترین‌ها" },
+  { href: "/search?sort=trending", label: "ترندها" },
+  { href: "/blog", label: "مجله و وبلاگ" },
+];
+
+const NAV_FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary";
+
 export default function Navbar() {
   const router = useRouter();
   const {
@@ -140,7 +151,7 @@ export default function Navbar() {
     toast.success("با موفقیت از حساب کاربری خارج شدید");
     router.push("/");
   };
-  
+
   // Initialize Global Data from Backend
   useEffect(() => {
     const initData = async () => {
@@ -229,23 +240,31 @@ export default function Navbar() {
       <motion.nav
         layout
         transition={{ type: "spring", stiffness: 350, damping: 30 }}
-        className="relative overflow-hidden w-full bg-[#0082CA] backdrop-blur-2xl border border-white/25 rounded-full h-16 flex items-center justify-between px-3 sm:px-5 md:px-7 text-white shadow-xl shadow-[#0082CA]/30 max-w-5xl transition-all duration-300"
+        className="relative w-full bg-primary border border-white/25 rounded-full h-16 flex items-center justify-between px-3 sm:px-5 md:px-7 text-white max-w-5xl"
         dir="rtl"
       >
         {/* Right side: Brand Logo */}
-        <Link href="/" className="flex items-center text-white hover:text-sky-100 shrink-0 transition-all group">
-          <MaviWordmark className="h-5 sm:h-6 w-auto text-white drop-shadow-sm group-hover:scale-105 transition-transform" />
+        <Link
+          href="/"
+          aria-label="ماوی، صفحه اصلی"
+          className={`flex items-center min-h-11 px-1 text-white hover:text-sky-100 shrink-0 transition-colors rounded-full ${NAV_FOCUS}`}
+        >
+          <MaviWordmark aria-hidden="true" className="h-5 sm:h-6 w-auto text-white" />
         </Link>
 
         {/* Center Section: Navigation Links (hidden on <lg to prevent tablet squashing) */}
         <div className="flex-1 flex items-center justify-center px-2 md:px-6 relative min-w-0">
-          <div className="hidden lg:flex items-center gap-1.5 xl:gap-3 text-sm font-medium">
-            <Link href="/products" className="text-white/95 hover:text-white hover:bg-white/15 px-3 py-1.5 rounded-full transition-all text-xs lg:text-sm font-semibold whitespace-nowrap">فروشگاه و کاتالوگ</Link>
-            <Link href="/search?sort=newest" className="text-white/95 hover:text-white hover:bg-white/15 px-3 py-1.5 rounded-full transition-all text-xs lg:text-sm font-semibold whitespace-nowrap">جدیدترین‌ها</Link>
-            <Link href="/search?sort=best_selling" className="text-white/95 hover:text-white hover:bg-white/15 px-3 py-1.5 rounded-full transition-all text-xs lg:text-sm font-semibold whitespace-nowrap">پرفروش‌ترین‌ها</Link>
-            <Link href="/search?sort=trending" className="text-white/95 hover:text-white hover:bg-white/15 px-3 py-1.5 rounded-full transition-all text-xs lg:text-sm font-semibold whitespace-nowrap">ترندها</Link>
-            <Link href="/blog" className="text-white/95 hover:text-white hover:bg-white/15 px-3 py-1.5 rounded-full transition-all text-xs lg:text-sm font-semibold whitespace-nowrap">مجله و وبلاگ</Link>
-          </div>
+          <nav aria-label="ناوبری اصلی" className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-medium">
+            {PRIMARY_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`inline-flex items-center min-h-11 text-white hover:bg-white/15 px-3 rounded-full transition-colors text-xs lg:text-sm font-semibold whitespace-nowrap ${NAV_FOCUS}`}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
 
         {/* Left Side: Actions (Search Button, User, Cart Drawer, Mobile Menu) */}
@@ -254,29 +273,31 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setIsSearchOpen(true)}
-            className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center justify-center cursor-pointer transition-all shrink-0 hover:scale-105 active:scale-95"
+            className={`h-11 w-11 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center justify-center cursor-pointer transition-colors shrink-0 ${NAV_FOCUS}`}
             aria-label="جستجو"
             aria-haspopup="dialog"
           >
-            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+            <Search aria-hidden="true" className="w-4 h-4 text-white" />
           </button>
 
           {/* User Dropdown (Visible on all screens, compact icon-only on mobile when logged in) */}
           <DropdownMenu dir="rtl">
             <DropdownMenuTrigger asChild>
-              <button 
+              <button
+                type="button"
                 className={cn(
-                  "flex items-center gap-1 sm:gap-1.5 rounded-full transition-all outline-none cursor-pointer text-[10px] sm:text-xs font-semibold select-none shrink-0",
-                  isLoggedIn 
-                    ? "p-2 sm:px-3 sm:py-1.5 bg-white/20 hover:bg-white/30 ring-1 ring-white/30 text-white" 
+                  "flex items-center gap-1 sm:gap-1.5 rounded-full transition-colors cursor-pointer text-[11px] sm:text-xs font-semibold select-none shrink-0 min-h-11",
+                  NAV_FOCUS,
+                  isLoggedIn
+                    ? "p-2 sm:px-3 sm:py-1.5 bg-white/20 hover:bg-white/30 ring-1 ring-white/30 text-white"
                     : "px-2.5 sm:px-3 py-1 sm:py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white"
                 )}
                 aria-label="حساب کاربری"
               >
                 <div className="relative flex items-center justify-center">
-                  <User className="w-4 h-4 shrink-0" />
+                  <User aria-hidden="true" className="w-4 h-4 shrink-0" />
                   {isLoggedIn && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute -top-0.5 -right-0.5 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />
+                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute -top-0.5 -right-0.5" />
                   )}
                 </div>
                 {isLoggedIn ? (
@@ -290,31 +311,31 @@ export default function Navbar() {
                 )}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-white border border-sky-100 text-slate-800 w-52 rounded-2xl shadow-2xl mt-2 p-2 font-sans">
+            <DropdownMenuContent align="end" className="bg-white border border-sky-100 text-slate-800 w-52 rounded-2xl mt-2 p-2 font-sans">
               {isLoggedIn ? (
                 <>
                   <div className="px-3 py-2 border-b border-sky-100 mb-1">
-                    <p className="text-[11px] text-slate-400">حساب کاربری</p>
+                    <p className="text-[11px] text-slate-500">حساب کاربری</p>
                     <p className="text-xs font-bold text-slate-800 truncate">{userDisplayName}</p>
                   </div>
                   {isSuperuser && (
                     <>
-                      <DropdownMenuItem asChild className="focus:bg-amber-50 focus:text-amber-800 cursor-pointer rounded-xl text-right font-bold text-amber-700">
-                        <Link href="/admin" className="flex items-center justify-between w-full">
+                      <DropdownMenuItem asChild className="focus:bg-primary/10 focus:text-primary cursor-pointer rounded-xl text-right font-bold text-primary">
+                        <Link href="/admin" className="flex items-center justify-between w-full min-h-11">
                           <span>پنل مدیریت</span>
-                          <ShieldCheck className="w-4 h-4 text-amber-600" />
+                          <ShieldCheck aria-hidden="true" className="w-4 h-4 text-primary" />
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator className="bg-sky-100" />
                     </>
                   )}
-                  <DropdownMenuItem asChild className="focus:bg-sky-50 focus:text-[#0082CA] cursor-pointer rounded-xl text-right">
+                  <DropdownMenuItem asChild className="focus:bg-sky-50 focus:text-primary cursor-pointer rounded-xl text-right">
                     <Link href="/profile">پروفایل کاربری</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="focus:bg-sky-50 focus:text-[#0082CA] cursor-pointer rounded-xl text-right">
+                  <DropdownMenuItem asChild className="focus:bg-sky-50 focus:text-primary cursor-pointer rounded-xl text-right">
                     <Link href="/profile">سفارش‌های من</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="focus:bg-sky-50 focus:text-[#0082CA] cursor-pointer rounded-xl text-right">
+                  <DropdownMenuItem asChild className="focus:bg-sky-50 focus:text-primary cursor-pointer rounded-xl text-right">
                     <Link href="/profile">لیست علاقه‌مندی‌ها</Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-sky-100" />
@@ -326,7 +347,7 @@ export default function Navbar() {
                   </DropdownMenuItem>
                 </>
               ) : (
-                <DropdownMenuItem asChild className="focus:bg-sky-50 focus:text-[#0082CA] cursor-pointer rounded-xl text-right">
+                <DropdownMenuItem asChild className="focus:bg-sky-50 focus:text-primary cursor-pointer rounded-xl text-right">
                   <Link href="/auth">ورود / ثبت‌نام</Link>
                 </DropdownMenuItem>
               )}
@@ -342,13 +363,14 @@ export default function Navbar() {
           <div className="flex items-center shrink-0">
             <Sheet>
               <SheetTrigger asChild>
-                <button 
-                  className="relative p-2 text-white hover:bg-white/20 rounded-full transition-colors cursor-pointer outline-none flex items-center shrink-0"
-                  aria-label="سبد خرید"
+                <button
+                  type="button"
+                  className={`relative h-11 w-11 text-white hover:bg-white/20 rounded-full transition-colors cursor-pointer flex items-center justify-center shrink-0 ${NAV_FOCUS}`}
+                  aria-label={`سبد خرید${itemCount > 0 ? `، ${toPersianDigits(itemCount)} قلم` : ""}`}
                 >
-                  <ShoppingBag className="w-5 h-5 text-white" />
+                  <ShoppingBag aria-hidden="true" className="w-5 h-5 text-white" />
                   {itemCount > 0 && (
-                    <span className="absolute -bottom-0.5 -right-0.5 sm:-top-1 sm:-right-1 bg-white text-[#0082CA] font-black text-[10px] w-4 h-4 rounded-full flex items-center justify-center shadow-md ring-1 ring-sky-100">
+                    <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 sm:-top-1 sm:-right-1 bg-white text-primary font-black text-[11px] w-4 h-4 rounded-full flex items-center justify-center ring-2 ring-white">
                       {toPersianDigits(itemCount)}
                     </span>
                   )}
@@ -357,20 +379,20 @@ export default function Navbar() {
               <SheetContent side="right" className="bg-white border-l border-sky-100 text-slate-800 w-full sm:max-w-md flex flex-col p-6 font-sans" dir="rtl">
                     <SheetHeader className="text-right pb-4 border-b border-sky-100 flex flex-row items-center justify-between">
                       <SheetTitle className="text-[#0B192C] text-lg font-black font-sans flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-[#0082CA] text-white flex items-center justify-center shadow-md shadow-[#0082CA]/25">
-                          <ShoppingBag className="w-4 h-4 text-white" />
+                        <div className="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center">
+                          <ShoppingBag aria-hidden="true" className="w-4 h-4 text-white" />
                         </div>
                         سبد خرید ({toPersianDigits(itemCount)})
                       </SheetTitle>
                     </SheetHeader>
-                    
-                    <div ref={cartListRef} className="flex-1 overflow-y-auto py-4 space-y-4">
+
+                    <div ref={cartListRef} data-lenis-prevent className="flex-1 overflow-y-auto py-4 space-y-4">
                       {items.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-full text-center space-y-4 text-slate-400 py-12">
-                          <ShoppingBag className="w-14 h-14 opacity-25 text-[#0082CA]" />
+                          <ShoppingBag aria-hidden="true" className="w-14 h-14 opacity-25 text-primary" />
                           <p className="text-sm font-medium">سبد خرید شما در حال حاضر خالی است.</p>
                           <SheetClose asChild>
-                            <Button asChild className="rounded-xl bg-[#0082CA] hover:bg-[#0072B5] text-white font-bold text-xs h-10 px-5 shadow-sm">
+                            <Button asChild className="rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs h-11 px-5">
                               <Link href="/products">مشاهده کاتالوگ فروشگاه</Link>
                             </Button>
                           </SheetClose>
@@ -388,10 +410,10 @@ export default function Navbar() {
                                   <img
                                     src={item.imageUrl || "/placeholder.webp"}
                                     alt={item.name}
-                                    className="w-16 h-20 object-cover rounded-xl border border-sky-100 shadow-sm group-hover:scale-102 transition-transform shrink-0"
+                                    className="w-16 h-20 object-cover rounded-xl border border-sky-100 shrink-0"
                                   />
                                   <div className="flex-1 space-y-1 min-w-0">
-                                    <h4 className="font-bold text-sm text-slate-800 group-hover:text-[#0082CA] transition-colors line-clamp-1">
+                                    <h4 className="font-bold text-sm text-slate-800 group-hover:text-primary transition-colors line-clamp-1">
                                       {item.name}
                                     </h4>
                                     {item.size && (
@@ -399,7 +421,7 @@ export default function Navbar() {
                                         سایز: {item.size}
                                       </div>
                                     )}
-                                    <div className="text-xs text-[#006CA8] font-bold">
+                                    <div className="text-xs text-primary font-bold">
                                       {formatPriceNumber(item.price)} تومان × {item.quantity}
                                     </div>
                                   </div>
@@ -408,10 +430,10 @@ export default function Navbar() {
                               <button
                                 type="button"
                                 onClick={() => removeItem(item.id, item.size, item.variant_id)}
-                                className="text-slate-400 hover:text-rose-500 transition-colors p-2 cursor-pointer shrink-0"
-                                aria-label="حذف از سبد خرید"
+                                className="inline-flex h-11 w-11 items-center justify-center text-slate-500 hover:text-rose-600 transition-colors cursor-pointer shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                aria-label={`حذف ${item.name} از سبد خرید`}
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 aria-hidden="true" className="w-4 h-4" />
                               </button>
                             </div>
                           );
@@ -424,18 +446,19 @@ export default function Navbar() {
                         {/* Coupon Box */}
                         <div className="flex gap-2">
                           <Input
+                            aria-label="کد تخفیف"
                             placeholder="کد تخفیف..."
                             value={couponInput}
                             onChange={(e) => setCouponInput(e.target.value)}
                             disabled={!!coupon}
-                            className="bg-sky-50/60 border-sky-200 text-slate-800 rounded-xl text-xs h-10 placeholder:text-slate-400"
+                            className="bg-sky-50/60 border-sky-200 text-slate-800 rounded-xl text-xs h-11 placeholder:text-slate-500"
                           />
                           {coupon ? (
                             <Button
                               onClick={() => removeCoupon()}
                               variant="destructive"
                               size="sm"
-                              className="rounded-xl text-xs shrink-0 cursor-pointer"
+                              className="rounded-xl text-xs shrink-0 cursor-pointer h-11"
                             >
                               حذف کد
                             </Button>
@@ -457,9 +480,9 @@ export default function Navbar() {
                               disabled={isApplyingCoupon || !couponInput.trim()}
                               variant="secondary"
                               size="sm"
-                              className="rounded-xl text-xs shrink-0 cursor-pointer bg-sky-100 text-[#006CA8] hover:bg-sky-200 border border-sky-200"
+                              className="rounded-xl text-xs shrink-0 cursor-pointer bg-sky-100 text-primary hover:bg-sky-200 border border-sky-200 h-11"
                             >
-                              {isApplyingCoupon ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "اعمال"}
+                              {isApplyingCoupon ? <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin" /> : "اعمال"}
                             </Button>
                           )}
                         </div>
@@ -478,12 +501,12 @@ export default function Navbar() {
                           )}
                           <div className="flex justify-between text-sm font-bold text-slate-900 pt-2 border-t border-sky-100">
                             <span>مبلغ قابل پرداخت:</span>
-                            <span className="text-[#0082CA] text-base">{formatPrice(getFinalTotal())}</span>
+                            <span className="text-primary text-base">{formatPrice(getFinalTotal())}</span>
                           </div>
                         </div>
 
                         <SheetClose asChild>
-                          <Button asChild className="w-full bg-[#0082CA] text-white hover:bg-[#006CA8] font-bold rounded-2xl h-12 shadow-lg shadow-[#0082CA]/25 cursor-pointer">
+                          <Button asChild className="w-full bg-primary text-white hover:bg-primary-hover font-bold rounded-2xl h-12 cursor-pointer">
                             <Link href="/checkout">ثبت سفارش و پرداخت</Link>
                           </Button>
                         </SheetClose>
@@ -497,60 +520,67 @@ export default function Navbar() {
           <div className="lg:hidden flex items-center">
             <Sheet>
               <SheetTrigger asChild>
-                <button 
-                  className="p-2 text-white hover:bg-white/20 rounded-full transition-colors cursor-pointer outline-none"
+                <button
+                  type="button"
+                  className={`h-11 w-11 flex items-center justify-center text-white hover:bg-white/20 rounded-full transition-colors cursor-pointer ${NAV_FOCUS}`}
                   aria-label="منوی ناوبری اصلی"
                 >
-                  <Menu className="w-5 h-5 text-white" />
+                  <Menu aria-hidden="true" className="w-5 h-5 text-white" />
                 </button>
               </SheetTrigger>
               <SheetContent side="right" className="bg-white border-l border-sky-100 text-slate-800 w-[280px] flex flex-col p-6 font-sans" dir="rtl">
                 <SheetHeader className="text-right pb-6 border-b border-sky-100">
-                  <SheetTitle className="text-[#0082CA] text-2xl font-black font-sans flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-[#0082CA] text-white flex items-center justify-center shadow-md shadow-[#0082CA]/25">
-                      <Sparkles className="w-4 h-4 text-white" />
+                  <SheetTitle className="text-primary text-2xl font-black font-sans flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center">
+                      <Sparkles aria-hidden="true" className="w-4 h-4 text-white" />
                     </div>
                     <span>ماوی</span>
-                    <MaviWordmark className="h-4.5 w-auto text-[#0082CA]" />
+                    <MaviWordmark aria-hidden="true" className="h-4.5 w-auto text-primary" />
                   </SheetTitle>
                 </SheetHeader>
-                <div className="flex flex-col gap-5 py-6 text-base font-medium">
-                  <SheetClose asChild><Link href="/products" className="hover:text-[#0082CA] transition-colors text-slate-700">فروشگاه و کاتالوگ</Link></SheetClose>
-                  <SheetClose asChild><Link href="/search?sort=newest" className="hover:text-[#0082CA] transition-colors text-slate-700">جدیدترین محصولات</Link></SheetClose>
-                  <SheetClose asChild><Link href="/search?sort=best_selling" className="hover:text-[#0082CA] transition-colors text-slate-700">پرفروش‌ترین‌ها</Link></SheetClose>
-                  <SheetClose asChild><Link href="/search?sort=trending" className="hover:text-[#0082CA] transition-colors text-slate-700">ترندها</Link></SheetClose>
-                  <SheetClose asChild><Link href="/blog" className="hover:text-[#0082CA] transition-colors text-slate-700">مجله و وبلاگ مد</Link></SheetClose>
-                  
-                  <div className="border-t border-sky-100 pt-5 flex flex-col gap-4">
+                <nav aria-label="ناوبری موبایل" className="flex flex-col py-4 text-base font-medium">
+                  {PRIMARY_LINKS.map((link) => (
+                    <SheetClose asChild key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="inline-flex items-center min-h-11 px-2 rounded-xl hover:bg-sky-50 hover:text-primary transition-colors text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {link.label}
+                      </Link>
+                    </SheetClose>
+                  ))}
+
+                  <div className="border-t border-sky-100 pt-4 flex flex-col gap-1">
                     {isLoggedIn ? (
                       <>
                         <div className="pb-1">
-                          <p className="text-[11px] text-slate-400">کاربر وارد شده:</p>
+                          <p className="text-[11px] text-slate-500">کاربر وارد شده:</p>
                           <p className="text-xs font-bold text-emerald-600 truncate">{userDisplayName}</p>
                         </div>
                         {isSuperuser && (
                           <SheetClose asChild>
-                            <Link href="/admin" className="flex items-center gap-2 text-amber-600 font-bold hover:text-amber-700 py-1">
-                              <ShieldCheck className="w-4 h-4 text-amber-500" />
+                            <Link href="/admin" className="flex items-center gap-2 text-primary font-bold hover:text-primary-hover min-h-11 px-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              <ShieldCheck aria-hidden="true" className="w-4 h-4 text-primary" />
                               <span>پنل مدیریت</span>
                             </Link>
                           </SheetClose>
                         )}
-                        <SheetClose asChild><Link href="/profile" className="hover:text-[#0082CA] transition-colors text-slate-700">پروفایل کاربری</Link></SheetClose>
+                        <SheetClose asChild><Link href="/profile" className="inline-flex items-center min-h-11 px-2 rounded-xl hover:bg-sky-50 hover:text-primary transition-colors text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">پروفایل کاربری</Link></SheetClose>
                         <SheetClose asChild>
                           <button
+                            type="button"
                             onClick={() => setIsLogoutDialogOpen(true)}
-                            className="text-right text-rose-500 hover:text-rose-600 transition-colors font-bold text-sm cursor-pointer"
+                            className="text-right text-rose-600 hover:text-rose-700 transition-colors font-bold text-sm cursor-pointer min-h-11 px-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             خروج از حساب کاربری
                           </button>
                         </SheetClose>
                       </>
                     ) : (
-                      <SheetClose asChild><Link href="/auth" className="hover:text-[#0082CA] transition-colors text-slate-700 font-bold">ورود / ثبت‌نام</Link></SheetClose>
+                      <SheetClose asChild><Link href="/auth" className="inline-flex items-center min-h-11 px-2 rounded-xl hover:bg-sky-50 hover:text-primary transition-colors text-slate-700 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">ورود / ثبت‌نام</Link></SheetClose>
                     )}
                   </div>
-                </div>
+                </nav>
               </SheetContent>
             </Sheet>
           </div>

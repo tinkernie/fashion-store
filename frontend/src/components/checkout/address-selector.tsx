@@ -5,12 +5,10 @@ import {
   MapPin,
   Plus,
   Check,
-  Building,
   Phone,
   User,
   Trash2,
   Loader2,
-  AlertCircle,
   Home,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +23,12 @@ import {
 } from "@/lib/address-shipping-api";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "@/lib/error-utils";
+
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+const FIELD_CLASS =
+  "h-11 text-sm bg-white border-sky-200 focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-rose-400";
 
 interface AddressSelectorProps {
   addresses: UserAddress[];
@@ -88,6 +92,18 @@ export function AddressSelector({
     return Object.keys(errors).length === 0;
   };
 
+  const resetForm = () => {
+    setRecipientName("");
+    setRecipientPhone("");
+    setSelectedProvince(null);
+    setSelectedCity(null);
+    setStreet("");
+    setBuildingNo("");
+    setPostalCode("");
+    setIsDefault(false);
+    setFormErrors({});
+  };
+
   const handleSaveNewAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
@@ -120,20 +136,7 @@ export function AddressSelector({
     }
   };
 
-  const resetForm = () => {
-    setRecipientName("");
-    setRecipientPhone("");
-    setSelectedProvince(null);
-    setSelectedCity(null);
-    setStreet("");
-    setBuildingNo("");
-    setPostalCode("");
-    setIsDefault(false);
-    setFormErrors({});
-  };
-
-  const handleDelete = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleDelete = async (id: string) => {
     try {
       await deleteUserAddress(id);
       toast.success("آدرس حذف شد");
@@ -146,11 +149,11 @@ export function AddressSelector({
   return (
     <div className="space-y-6">
       {/* Header and Add Button */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
-          <MapPin className="w-5 h-5 text-[#0082CA]" />
+          <MapPin aria-hidden="true" className="w-5 h-5 text-primary" />
           <h3 className="text-base font-bold text-slate-900">آدرس تحویل سفارش</h3>
-          <span className="text-xs text-slate-500 font-normal">
+          <span className="text-xs text-slate-600 font-normal">
             ({addresses.length.toLocaleString("fa-IR")} از ۳ آدرس مجاز)
           </span>
         </div>
@@ -166,114 +169,121 @@ export function AddressSelector({
               }
             }}
             disabled={isLimitReached}
-            className={`h-9 px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+            className={`h-11 px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-colors ${FOCUS_RING} ${
               isLimitReached
-                ? "bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200"
-                : "bg-sky-50 text-[#0082CA] border border-sky-200 hover:bg-[#0082CA] hover:text-white"
+                ? "bg-slate-100 text-slate-600 cursor-not-allowed border-slate-200"
+                : "bg-sky-50 text-primary border-sky-200 hover:bg-primary hover:text-white"
             }`}
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus aria-hidden="true" className="w-3.5 h-3.5" />
             افزودن آدرس جدید
           </Button>
         )}
       </div>
 
-      {/* Loading Skeleton */}
+      {/* Loading state */}
       {isLoading && (
-        <div className="p-8 text-center bg-sky-50/50 rounded-2xl border border-sky-100 flex items-center justify-center gap-2 text-slate-500 text-xs">
-          <Loader2 className="w-4 h-4 animate-spin text-[#0082CA]" />
+        <div
+          role="status"
+          className="p-8 text-center bg-sky-50/50 rounded-2xl border border-sky-100 flex items-center justify-center gap-2 text-slate-600 text-xs"
+        >
+          <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin text-primary" />
           در حال بارگذاری دفترچه آدرس...
         </div>
       )}
 
       {/* Empty State */}
       {!isLoading && addresses.length === 0 && !isAddingNew && (
-        <div className="text-center py-10 px-4 bg-sky-50/40 border border-dashed border-sky-200 rounded-3xl space-y-3">
-          <Home className="w-10 h-10 text-sky-400 mx-auto" />
+        <div className="text-center py-10 px-4 bg-sky-50/40 border border-dashed border-sky-200 rounded-2xl space-y-3">
+          <Home aria-hidden="true" className="w-10 h-10 text-primary mx-auto" />
           <p className="text-sm font-bold text-slate-800">
             هنوز آدرسی در حساب خود ثبت نکرده‌اید
           </p>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+          <p className="text-xs text-slate-600 max-w-sm mx-auto">
             برای ادامه خرید و محاسبه دقیق هزینه ارسال، آدرس تحویل سفارش را ثبت کنید.
           </p>
           <Button
             type="button"
             onClick={() => setIsAddingNew(true)}
-            className="h-10 px-5 rounded-xl bg-[#0082CA] text-white hover:bg-[#006CA8] text-xs font-bold shadow-md shadow-[#0082CA]/20"
+            className={`h-11 px-5 rounded-xl bg-primary text-white hover:bg-primary-hover text-xs font-bold ${FOCUS_RING}`}
           >
-            <Plus className="w-4 h-4 ml-1.5" />
+            <Plus aria-hidden="true" className="w-4 h-4" />
             ثبت اولین آدرس تحویل
           </Button>
         </div>
       )}
 
-      {/* Saved Addresses Grid */}
+      {/* Saved Addresses */}
       {!isLoading && addresses.length > 0 && !isAddingNew && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div role="radiogroup" aria-label="انتخاب آدرس تحویل" className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {addresses.map((addr) => {
             const isSelected = addr.id === selectedAddressId;
             return (
-              <div
-                key={addr.id}
-                onClick={() => onSelectAddress(addr)}
-                className={`relative p-5 rounded-2xl border text-right transition-all cursor-pointer flex flex-col justify-between space-y-3 ${
-                  isSelected
-                    ? "bg-sky-50/80 border-[#0082CA] shadow-md shadow-[#0082CA]/10 ring-2 ring-[#0082CA]/30"
-                    : "bg-white border-sky-100 hover:border-sky-300 shadow-sm"
-                }`}
-              >
-                {/* Card Header: Recipient & Selection Radio */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-black text-slate-900">
-                        {addr.recipient_name}
-                      </span>
-                      {addr.is_default && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
-                          پیش‌فرض
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-xs text-slate-500 flex items-center gap-1 font-sans" dir="ltr">
-                      <Phone className="w-3 h-3 text-slate-400" />
-                      {addr.recipient_phone}
-                    </span>
-                  </div>
+              <div key={addr.id} className="relative">
+                <label
+                  className={`block h-full p-5 pe-14 rounded-2xl border cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
+                    isSelected
+                      ? "bg-sky-50/80 border-primary ring-2 ring-primary/30"
+                      : "bg-white border-sky-100 hover:border-primary/50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="checkout-address"
+                    value={addr.id}
+                    checked={isSelected}
+                    onChange={() => onSelectAddress(addr)}
+                    className="sr-only"
+                  />
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => handleDelete(addr.id, e)}
-                      className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
-                      title="حذف این آدرس"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                    <div
-                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
-                        isSelected
-                          ? "border-[#0082CA] bg-[#0082CA] text-white"
-                          : "border-sky-300 bg-white"
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-black text-slate-900">
+                          {addr.recipient_name}
+                        </span>
+                        {addr.is_default && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                            پیش‌فرض
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-slate-600 flex items-center gap-1 font-sans" dir="ltr">
+                        <Phone aria-hidden="true" className="w-3 h-3 text-slate-500" />
+                        {addr.recipient_phone}
+                      </span>
+                    </div>
+
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 shrink-0 ${
+                        isSelected ? "border-primary bg-primary text-white" : "border-sky-300 bg-white"
                       }`}
                     >
                       {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                    </div>
+                    </span>
                   </div>
-                </div>
 
-                {/* Address Body */}
-                <p className="text-xs text-slate-700 leading-relaxed">
-                  {addr.province_name}، {addr.city_name} — {addr.street}، پلاک {addr.building_no}
-                </p>
+                  <p className="text-xs text-slate-700 leading-relaxed mt-3">
+                    {addr.province_name}، {addr.city_name}، {addr.street}، پلاک {addr.building_no}
+                  </p>
 
-                {/* Postal Code Footer */}
-                <div className="pt-2 border-t border-sky-100/70 text-[11px] text-slate-500 flex items-center justify-between">
-                  <span>کد پستی:</span>
-                  <span className="font-mono text-slate-700 font-semibold" dir="ltr">
-                    {addr.postal_code}
-                  </span>
-                </div>
+                  <div className="mt-3 pt-2 border-t border-sky-100/70 text-[11px] text-slate-600 flex items-center justify-between">
+                    <span>کد پستی:</span>
+                    <span className="font-mono text-slate-700 font-semibold" dir="ltr">
+                      {addr.postal_code}
+                    </span>
+                  </div>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => handleDelete(addr.id)}
+                  aria-label={`حذف آدرس ${addr.recipient_name}`}
+                  className={`absolute top-2 end-2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors ${FOCUS_RING}`}
+                >
+                  <Trash2 aria-hidden="true" className="w-4 h-4" />
+                </button>
               </div>
             );
           })}
@@ -284,11 +294,12 @@ export function AddressSelector({
       {isAddingNew && (
         <form
           onSubmit={handleSaveNewAddress}
-          className="p-6 bg-sky-50/50 border border-sky-200 rounded-3xl space-y-5 animate-in fade-in duration-200"
+          noValidate
+          className="p-6 bg-sky-50/50 border border-sky-200 rounded-2xl space-y-5"
         >
           <div className="flex items-center justify-between border-b border-sky-100 pb-3">
             <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-              <Plus className="w-4 h-4 text-[#0082CA]" />
+              <Plus aria-hidden="true" className="w-4 h-4 text-primary" />
               مشخصات آدرس تحویل جدید
             </h4>
             {addresses.length > 0 && (
@@ -299,7 +310,7 @@ export function AddressSelector({
                   setIsAddingNew(false);
                   resetForm();
                 }}
-                className="h-8 px-2.5 text-xs text-slate-500 hover:text-slate-800"
+                className={`h-11 px-2.5 text-xs text-slate-600 hover:text-slate-900 ${FOCUS_RING}`}
               >
                 انصراف و انتخاب از لیست
               </Button>
@@ -308,35 +319,51 @@ export function AddressSelector({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-slate-400" />
+              <label
+                htmlFor="address-recipient-name"
+                className="text-xs font-bold text-slate-700 flex items-center gap-1.5"
+              >
+                <User aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />
                 نام و نام خانوادگی تحویل‌گیرنده
               </label>
               <Input
+                id="address-recipient-name"
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
                 placeholder="مثال: علی رضایی"
-                className="h-11 text-sm bg-white border-sky-200 focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                aria-invalid={Boolean(formErrors.recipientName)}
+                aria-describedby={formErrors.recipientName ? "address-recipient-name-error" : undefined}
+                className={FIELD_CLASS}
               />
               {formErrors.recipientName && (
-                <p className="text-rose-500 text-xs">{formErrors.recipientName}</p>
+                <p id="address-recipient-name-error" role="alert" className="text-rose-600 text-xs">
+                  {formErrors.recipientName}
+                </p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-slate-400" />
+              <label
+                htmlFor="address-recipient-phone"
+                className="text-xs font-bold text-slate-700 flex items-center gap-1.5"
+              >
+                <Phone aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />
                 شماره تماس تحویل‌گیرنده
               </label>
               <Input
+                id="address-recipient-phone"
                 value={recipientPhone}
                 onChange={(e) => setRecipientPhone(e.target.value)}
                 placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-                className="h-11 text-sm bg-white border-sky-200 text-left font-sans focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                aria-invalid={Boolean(formErrors.recipientPhone)}
+                aria-describedby={formErrors.recipientPhone ? "address-recipient-phone-error" : undefined}
+                className={`${FIELD_CLASS} text-left font-sans`}
                 dir="ltr"
               />
               {formErrors.recipientPhone && (
-                <p className="text-rose-500 text-xs">{formErrors.recipientPhone}</p>
+                <p id="address-recipient-phone-error" role="alert" className="text-rose-600 text-xs">
+                  {formErrors.recipientPhone}
+                </p>
               )}
             </div>
           </div>
@@ -353,45 +380,66 @@ export function AddressSelector({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2 space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">نشانی دقیق پستی (خیابان، کوچه، طبقه، واحد)</label>
+              <label htmlFor="address-street" className="text-xs font-bold text-slate-700">
+                نشانی دقیق پستی (خیابان، کوچه، طبقه، واحد)
+              </label>
               <Input
+                id="address-street"
                 value={street}
                 onChange={(e) => setStreet(e.target.value)}
                 placeholder="خیابان اصلی، کوچه فرعی، طبقه ۲، واحد ۴"
-                className="h-11 text-sm bg-white border-sky-200 focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                aria-invalid={Boolean(formErrors.street)}
+                aria-describedby={formErrors.street ? "address-street-error" : undefined}
+                className={FIELD_CLASS}
               />
               {formErrors.street && (
-                <p className="text-rose-500 text-xs">{formErrors.street}</p>
+                <p id="address-street-error" role="alert" className="text-rose-600 text-xs">
+                  {formErrors.street}
+                </p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">پلاک</label>
+              <label htmlFor="address-building-no" className="text-xs font-bold text-slate-700">
+                پلاک
+              </label>
               <Input
+                id="address-building-no"
                 value={buildingNo}
                 onChange={(e) => setBuildingNo(e.target.value)}
                 placeholder="۱۲"
-                className="h-11 text-sm bg-white border-sky-200 focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                aria-invalid={Boolean(formErrors.buildingNo)}
+                aria-describedby={formErrors.buildingNo ? "address-building-no-error" : undefined}
+                className={FIELD_CLASS}
               />
               {formErrors.buildingNo && (
-                <p className="text-rose-500 text-xs">{formErrors.buildingNo}</p>
+                <p id="address-building-no-error" role="alert" className="text-rose-600 text-xs">
+                  {formErrors.buildingNo}
+                </p>
               )}
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">کد پستی (۱۰ رقمی)</label>
+              <label htmlFor="address-postal-code" className="text-xs font-bold text-slate-700">
+                کد پستی (۱۰ رقمی)
+              </label>
               <Input
+                id="address-postal-code"
                 value={postalCode}
                 onChange={(e) => setPostalCode(e.target.value)}
                 placeholder="1234567890"
                 maxLength={10}
-                className="h-11 text-sm bg-white border-sky-200 text-left font-sans focus-visible:ring-2 focus-visible:ring-[#0082CA]"
+                aria-invalid={Boolean(formErrors.postalCode)}
+                aria-describedby={formErrors.postalCode ? "address-postal-code-error" : undefined}
+                className={`${FIELD_CLASS} text-left font-sans`}
                 dir="ltr"
               />
               {formErrors.postalCode && (
-                <p className="text-rose-500 text-xs">{formErrors.postalCode}</p>
+                <p id="address-postal-code-error" role="alert" className="text-rose-600 text-xs">
+                  {formErrors.postalCode}
+                </p>
               )}
             </div>
 
@@ -401,7 +449,7 @@ export function AddressSelector({
                 id="default-address-chk"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0082CA] border-sky-300 focus:ring-[#0082CA] cursor-pointer"
+                className="w-4 h-4 rounded accent-primary cursor-pointer"
               />
               <label
                 htmlFor="default-address-chk"
@@ -421,7 +469,7 @@ export function AddressSelector({
                   setIsAddingNew(false);
                   resetForm();
                 }}
-                className="h-11 px-5 rounded-xl border-sky-200 text-slate-700 text-xs font-bold"
+                className={`h-11 px-5 rounded-xl border-sky-200 text-slate-700 text-xs font-bold ${FOCUS_RING}`}
               >
                 انصراف
               </Button>
@@ -429,11 +477,12 @@ export function AddressSelector({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="h-11 px-6 rounded-xl bg-[#0082CA] text-white hover:bg-[#006CA8] text-xs font-bold shadow-md shadow-[#0082CA]/20"
+              aria-busy={isSubmitting}
+              className={`h-11 px-6 rounded-xl bg-primary text-white hover:bg-primary-hover text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`}
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin ml-2" />
+                  <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
                   در حال ذخیره آدرس...
                 </>
               ) : (

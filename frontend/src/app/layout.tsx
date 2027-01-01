@@ -20,7 +20,7 @@ const iranyekan = localFont({
 export const metadata: Metadata = {
   title: {
     template: "%s | ماوی MAVI",
-    default: "ماوی (MAVI) — فروشگاه تخصصی مد و پوشاک فاخر",
+    default: "ماوی (MAVI) | فروشگاه تخصصی مد و پوشاک فاخر",
   },
   description: "فروشگاه تخصصی مد و پوشاک فاخر ماوی (MAVI)؛ جدیدترین کالکشن‌های پوشاک، پیراهن، شومیز، اکسسوری و استایل مدرن زنانه و مردانه",
   icons: {
@@ -55,7 +55,7 @@ export default function RootLayout({
         <Toaster 
           position="bottom-center" 
           toastOptions={{
-            className: "bg-white border border-sky-100 text-[#0B192C] shadow-xl shadow-sky-900/10",
+            className: "bg-white border border-sky-100 text-[#0B192C]",
             descriptionClassName: "text-slate-500 font-sans"
           }} 
         />

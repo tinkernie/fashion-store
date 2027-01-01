@@ -69,44 +69,44 @@ const getStatusBadge = (status: string) => {
   switch (s) {
     case "delivered":
       return {
-        bg: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+        bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
         label: "تحویل داده شده",
       };
     case "shipping":
     case "shipped":
       return {
-        bg: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+        bg: "bg-primary/10 text-primary border-primary/20",
         label: "ارسال شده به پست",
       };
     case "packing":
     case "processing":
       return {
-        bg: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+        bg: "bg-primary/10 text-primary border-primary/20",
         label: "در حال بسته‌بندی",
       };
     case "paid":
       return {
-        bg: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+        bg: "bg-amber-50 text-amber-700 border-amber-200",
         label: "پرداخت شده",
       };
     case "cancelled":
       return {
-        bg: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+        bg: "bg-destructive/10 text-destructive border-destructive/30",
         label: "لغو شده",
       };
     case "returned":
       return {
-        bg: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+        bg: "bg-primary/10 text-primary border-primary/20",
         label: "مرجوع شده",
       };
     case "refunded":
       return {
-        bg: "bg-zinc-500/10 text-zinc-400 border-zinc-500/20",
+        bg: "bg-muted text-muted-foreground border-border",
         label: "استرداد وجه",
       };
     default:
       return {
-        bg: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
+        bg: "bg-amber-50 text-amber-700 border-amber-200",
         label: "در انتظار پرداخت",
       };
   }
@@ -114,7 +114,11 @@ const getStatusBadge = (status: string) => {
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [quickErrors, setQuickErrors] = useState<{ phone?: string; birthDate?: string }>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [isExporting, setIsExporting] = useState<"xlsx" | "csv" | null>(null);
 
@@ -141,21 +145,12 @@ export default function AdminUsersPage() {
     const phone = quickPhone.trim().replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
     const birthDate = quickBirthDate.trim().replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 
-    if (!/^09\d{9}$/.test(phone)) {
-      toast.error("شماره موبایل نامعتبر است (باید ۱۱ رقم و با 09 شروع شود)");
-      return;
-    }
-
-    if (!birthDate) {
-      toast.error("وارد کردن تاریخ تولد الزامی است");
-      return;
-    }
-
-    const jalaliPattern = /^1[34]\d{2}[/\-.](0[1-9]|1[0-2])[/\-.](0[1-9]|[12]\d|3[01])$/;
-    if (!jalaliPattern.test(birthDate)) {
-      toast.error("فرمت تاریخ تولد باید هجری شمسی مانند 1370/05/21 باشد");
-      return;
-    }
+    const errors: { phone?: string; birthDate?: string } = {};
+    if (!phone) errors.phone = "شماره موبایل را وارد کنید.";
+    else if (!/^09\d{9}$/.test(phone)) errors.phone = "شماره موبایل باید ۱۱ رقم و با 09 شروع شود.";
+    if (!birthDate) errors.birthDate = "تاریخ تولد را انتخاب کنید.";
+    setQuickErrors(errors);
+    if (Object.keys(errors).length > 0) return;
 
     setIsSubmittingQuickCreate(true);
     try {
@@ -179,12 +174,14 @@ export default function AdminUsersPage() {
 
   const loadUsers = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await adminApi.getUsers();
-      setUsers(data);
+      setUsers(data.items);
+      setTotalUsers(data.count);
     } catch (e) {
       console.error("Error loading users:", e);
-      toast.error(getApiErrorMessage(e, "خطا در دریافت لیست کاربران"));
+      setLoadError(getApiErrorMessage(e, "خطا در دریافت لیست کاربران"));
     } finally {
       setIsLoading(false);
     }
@@ -238,16 +235,28 @@ export default function AdminUsersPage() {
     setSelectedUser(user);
     setIsModalOpen(true);
     setIsLoadingOrders(true);
+    setOrdersError(null);
     setExpandedOrderId(null);
     try {
       const orders = await adminApi.getUserOrders(user.id, user.email);
       setUserOrders(orders);
     } catch (err) {
       console.error("Error loading user orders:", err);
-      toast.error("خطا در دریافت سوابق سفارشات کاربر");
+      setOrdersError(getApiErrorMessage(err, "خطا در دریافت سوابق سفارشات کاربر"));
       setUserOrders([]);
     } finally {
       setIsLoadingOrders(false);
+    }
+  };
+
+  const handleCopyOrderNumber = async (orderNum: string) => {
+    try {
+      await navigator.clipboard.writeText(orderNum);
+      setCopiedOrderNumber(orderNum);
+      toast.success("شماره سفارش کپی شد");
+      setTimeout(() => setCopiedOrderNumber((current) => (current === orderNum ? null : current)), 2000);
+    } catch {
+      toast.error("کپی در مرورگر ممکن نشد. شماره را دستی انتخاب و کپی کنید.");
     }
   };
 
@@ -274,22 +283,22 @@ export default function AdminUsersPage() {
   });
 
   const userStats = useMemo(() => {
-    const total = users.length;
+    const total = Math.max(totalUsers, users.length);
     const staff = users.filter((u) => u.is_staff || u.is_superuser).length;
     const active = users.filter((u) => u.is_active !== false).length;
     return { total, staff, active };
-  }, [users]);
+  }, [users, totalUsers]);
 
   return (
     <div className="space-y-8" dir="rtl">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-white flex items-center gap-3">
-            <Users className="w-8 h-8 text-[#0082CA]" />
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
+            <Users className="w-8 h-8 text-primary" aria-hidden="true" />
             مشتریان و حساب‌های کاربری
           </h1>
-          <p className="text-xs md:text-sm text-gray-400 mt-1">
+          <p className="text-xs md:text-sm text-muted-foreground mt-1">
             برای مشاهده سوابق خرید، مجموع مبالغ پرداختی و وضعیت مراحل سفارشات، روی هر کاربر کلیک کنید.
           </p>
         </div>
@@ -298,23 +307,26 @@ export default function AdminUsersPage() {
         <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
           <Button
             type="button"
-            onClick={() => setIsQuickCreateOpen(true)}
-            className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+            onClick={() => {
+              setQuickErrors({});
+              setIsQuickCreateOpen(true);
+            }}
+            className="h-11 px-4 rounded-xl font-bold text-xs gap-2"
           >
-            <UserPlus className="w-4 h-4 text-white" />
+            <UserPlus className="w-4 h-4" aria-hidden="true" />
             <span>افزودن سریع مشتری</span>
           </Button>
           <Button
             type="button"
             onClick={() => handleExport("xlsx")}
             disabled={isExporting !== null || users.length === 0}
-            className="h-10 px-4 rounded-xl bg-[#0082CA] hover:bg-[#0072b2] text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-[#0082CA]/20 transition-all cursor-pointer disabled:opacity-50"
+            className="h-11 px-4 rounded-xl font-bold text-xs gap-2"
             title="دانلود فایل اکسل شماره موبایل و اطلاعات کاربران"
           >
             {isExporting === "xlsx" ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             ) : (
-              <FileSpreadsheet className="w-4 h-4 text-white" />
+              <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
             )}
             <span>خروجی اکسل (XLSX)</span>
           </Button>
@@ -324,13 +336,13 @@ export default function AdminUsersPage() {
             onClick={() => handleExport("csv")}
             disabled={isExporting !== null || users.length === 0}
             variant="outline"
-            className="h-10 px-4 rounded-xl border-white/15 bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+            className="h-11 px-4 rounded-xl font-bold text-xs gap-2 disabled:opacity-50"
             title="دانلود فایل متنی CSV با کدگذاری UTF-8"
           >
             {isExporting === "csv" ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Download className="w-4 h-4 text-gray-300" />
+              <Download className="w-4 h-4" aria-hidden="true" />
             )}
             <span>خروجی متنی (CSV)</span>
           </Button>
@@ -339,80 +351,94 @@ export default function AdminUsersPage() {
 
       {/* Overview Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-[#111111] border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+        <div className="bg-card border border-border rounded-2xl p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs text-gray-400 font-medium block">کل مشتریان و حساب‌ها</span>
-            <span className="text-xl md:text-2xl font-black text-white mt-1 block font-mono">
-              {isLoading ? "—" : userStats.total.toLocaleString("fa-IR")}
+            <span className="text-xs text-muted-foreground font-medium block">کل مشتریان و حساب‌ها</span>
+            <span className="text-xl md:text-2xl font-bold text-foreground mt-1 block font-mono tabular-nums">
+              {isLoading ? "…" : userStats.total.toLocaleString("fa-IR")}
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center">
-            <Users className="w-5 h-5 text-[#0082CA]" />
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center" aria-hidden="true">
+            <Users className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-[#111111] border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+        <div className="bg-card border border-border rounded-2xl p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs text-gray-400 font-medium block">مدیران و پرسنل سیستم</span>
-            <span className="text-xl md:text-2xl font-black text-white mt-1 block font-mono">
-              {isLoading ? "—" : userStats.staff.toLocaleString("fa-IR")}
+            <span className="text-xs text-muted-foreground font-medium block">مدیران و پرسنل سیستم</span>
+            <span className="text-xl md:text-2xl font-bold text-foreground mt-1 block font-mono tabular-nums">
+              {isLoading ? "…" : userStats.staff.toLocaleString("fa-IR")}
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5 text-amber-400" />
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center" aria-hidden="true">
+            <ShieldCheck className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-[#111111] border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+        <div className="bg-card border border-border rounded-2xl p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs text-gray-400 font-medium block">حساب‌های فعال</span>
-            <span className="text-xl md:text-2xl font-black text-white mt-1 block font-mono">
-              {isLoading ? "—" : userStats.active.toLocaleString("fa-IR")}
+            <span className="text-xs text-muted-foreground font-medium block">حساب‌های فعال</span>
+            <span className="text-xl md:text-2xl font-bold text-foreground mt-1 block font-mono tabular-nums">
+              {isLoading ? "…" : userStats.active.toLocaleString("fa-IR")}
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
-            <UserCheck className="w-5 h-5 text-emerald-400" />
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center" aria-hidden="true">
+            <UserCheck className="w-5 h-5" />
           </div>
         </div>
       </div>
 
       {/* Search Bar */}
-      <div className="flex items-center gap-3 bg-[#111111] border border-white/10 rounded-2xl px-4 py-2">
-        <Search className="w-4 h-4 text-gray-500 shrink-0" />
+      <div className="flex items-center gap-3 bg-background border border-input rounded-xl px-4 min-h-11 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 transition-colors">
+        <Search className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
         <input
-          type="text"
+          type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          aria-label="جستجوی کاربر"
           placeholder="جستجو بر اساس نام، شماره موبایل یا مشخصات..."
-          className="flex-1 bg-transparent border-none outline-none text-white text-xs placeholder:text-gray-600"
+          className="flex-1 bg-transparent border-none outline-none text-foreground text-xs placeholder:text-muted-foreground h-11"
         />
       </div>
 
       {/* Users Table */}
-      <div className="bg-[#111111] border border-white/10 rounded-3xl overflow-hidden shadow-xl">
+ <div className="bg-card border border-border rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs">
-            <thead className="bg-[#161616] text-gray-400 border-b border-white/10">
+          <table className="w-full text-end text-xs">
+            <thead className="bg-card text-muted-foreground border-b border-border">
               <tr>
-                <th className="p-4 md:p-5 font-bold">نام و مشخصات کاربر</th>
-                <th className="p-4 md:p-5 font-bold">شماره موبایل</th>
-                <th className="p-4 md:p-5 font-bold">تاریخ تولد</th>
-                <th className="p-4 md:p-5 font-bold">نقش کاربری</th>
-                <th className="p-4 md:p-5 font-bold">تاریخ عضویت</th>
-                <th className="p-4 md:p-5 font-bold">وضعیت حساب</th>
-                <th className="p-4 md:p-5 font-bold text-left">عملیات</th>
+                <th scope="col" className="p-4 md:p-5 font-bold">نام و مشخصات کاربر</th>
+                <th scope="col" className="p-4 md:p-5 font-bold">شماره موبایل</th>
+                <th scope="col" className="p-4 md:p-5 font-bold">تاریخ تولد</th>
+                <th scope="col" className="p-4 md:p-5 font-bold">نقش کاربری</th>
+                <th scope="col" className="p-4 md:p-5 font-bold">تاریخ عضویت</th>
+                <th scope="col" className="p-4 md:p-5 font-bold">وضعیت حساب</th>
+                <th scope="col" className="p-4 md:p-5 font-bold text-start">عملیات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-border">
               {isLoading ? (
+                [0, 1, 2, 3, 4].map((row) => (
+                  <tr key={`skeleton-${row}`} aria-hidden="true">
+                    {[0, 1, 2, 3, 4, 5, 6].map((cell) => (
+                      <td key={cell} className="p-4 md:p-5">
+                        <div className="h-5 rounded-md bg-muted animate-pulse motion-reduce:animate-none" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : loadError ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-gray-500">
-                    در حال بارگذاری لیست کاربران...
+                  <td colSpan={7} className="text-center py-12">
+                    <p className="text-destructive font-bold mb-3">{loadError}</p>
+                    <Button type="button" variant="outline" onClick={loadUsers} className="h-11 px-4 rounded-xl text-xs font-bold">
+                      تلاش دوباره
+                    </Button>
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-gray-500">
+                  <td colSpan={7} className="text-center py-12 text-muted-foreground">
                     هیچ کاربری با این مشخصات یافت نشد.
                   </td>
                 </tr>
@@ -427,82 +453,90 @@ export default function AdminUsersPage() {
                   return (
                     <tr
                       key={user.id}
+                      tabIndex={0}
                       onClick={() => handleOpenUserDetails(user)}
-                      className="hover:bg-white/[0.04] transition-colors cursor-pointer group"
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleOpenUserDetails(user);
+                        }
+                      }}
+                      className="hover:bg-accent transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
-                      <td className="p-4 md:p-5 font-bold text-white">
+                      <td className="p-4 md:p-5 font-bold text-foreground">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-white text-xs font-bold shrink-0 group-hover:border-blue-400/40 transition-colors">
+                          <div className="w-9 h-9 rounded-full bg-muted border border-border flex items-center justify-center text-foreground text-xs font-bold shrink-0 group-hover:border-primary/40 transition-colors">
                             {fullName[0] || "U"}
                           </div>
                           <div>
-                            <span className="block group-hover:text-blue-300 transition-colors">
+                            <span className="block group-hover:text-primary transition-colors">
                               {fullName}
                             </span>
                           </div>
                         </div>
                       </td>
 
-                      <td className="p-4 md:p-5 text-gray-300 font-mono" dir="ltr">
-                        {user.phone_number || user.phone || user.email || "—"}
+                      <td className="p-4 md:p-5 text-foreground font-mono" dir="ltr">
+                        {user.phone_number || user.phone || user.email || "ثبت نشده"}
                       </td>
 
-                      <td className="p-4 md:p-5 text-gray-300 font-mono text-[11px]" dir="ltr">
+                      <td className="p-4 md:p-5 text-foreground font-mono text-[11px]" dir="ltr">
                         {user.birth_date ? (
-                          <span className="inline-flex items-center gap-1.5 text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded-md border border-sky-500/20">
-                            <Calendar className="w-3 h-3 text-[#0082CA]" />
+                          <span className="inline-flex items-center gap-1.5 text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
+                            <Calendar className="w-3 h-3 text-primary" aria-hidden="true" />
                             {user.birth_date}
                           </span>
                         ) : (
-                          <span className="text-gray-600">—</span>
+                          <span className="text-muted-foreground">ثبت نشده</span>
                         )}
                       </td>
 
                       <td className="p-4 md:p-5">
                         {user.is_superuser ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30 shadow-sm">
-                            <Crown className="w-3 h-3 text-amber-400" />
+ <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            <Crown className="w-3 h-3 text-amber-700" aria-hidden="true" />
                             مدیر ارشد
                           </span>
                         ) : user.is_staff ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20 shadow-sm">
-                            <Shield className="w-3 h-3 text-sky-400" />
+ <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+                            <Shield className="w-3 h-3 text-primary" aria-hidden="true" />
                             مدیر سیستم
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-white/5 text-gray-400 border border-white/10">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground border border-border">
                             مشتری
                           </span>
                         )}
                       </td>
 
-                      <td className="p-4 md:p-5 text-gray-300 font-sans">
+                      <td className="p-4 md:p-5 text-foreground font-sans">
                         {user.date_joined
                           ? formatShamsiDate(user.date_joined, { mode: "full" })
-                          : "—"}
+                          : "ثبت نشده"}
                       </td>
 
                       <td className="p-4 md:p-5">
                         <span
-                          className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold border ${
+                          className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold border ${
                             isActive
-                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                              : "bg-red-500/10 text-red-400 border-red-500/20"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-destructive/10 text-destructive border-destructive/30"
                           }`}
                         >
                           {isActive ? "فعال" : "مسدود شده"}
                         </span>
                       </td>
 
-                      <td className="p-4 md:p-5 text-left">
+                      <td className="p-4 md:p-5 text-start">
                         <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                           <Button
                             onClick={() => handleOpenUserDetails(user)}
                             variant="outline"
                             size="sm"
-                            className="h-8 px-3 rounded-lg border-white/10 bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-bold transition-all flex items-center gap-1.5"
+                            className="h-10 px-3 rounded-lg text-xs font-bold gap-1.5"
                           >
-                            <Eye className="w-3.5 h-3.5 text-blue-400" />
+                            <Eye className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                             <span>سوابق خرید</span>
                           </Button>
 
@@ -510,20 +544,20 @@ export default function AdminUsersPage() {
                             onClick={() => handleToggleStatus(user.id, isActive)}
                             variant="ghost"
                             size="sm"
-                            className={`h-8 px-3 rounded-lg text-xs font-bold transition-all ${
+                            className={`h-10 px-3 rounded-lg text-xs font-bold gap-1.5 ${
                               isActive
-                                ? "text-red-400 hover:bg-red-500/10 hover:text-red-300"
-                                : "text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
+                                ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                : "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
                             }`}
                           >
                             {isActive ? (
                               <>
-                                <UserX className="w-3.5 h-3.5 ml-1" />
+                                <UserX className="w-3.5 h-3.5" aria-hidden="true" />
                                 مسدودسازی
                               </>
                             ) : (
                               <>
-                                <UserCheck className="w-3.5 h-3.5 ml-1" />
+                                <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                                 فعال‌سازی
                               </>
                             )}
@@ -542,12 +576,12 @@ export default function AdminUsersPage() {
       {/* User Orders & Profile Detailed Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent
-          className="bg-[#0a0a0a] border border-white/10 text-white w-[95vw] sm:max-w-4xl md:max-w-5xl p-6 max-h-[90vh] overflow-y-auto"
+          className="w-[95vw] sm:max-w-4xl md:max-w-5xl max-h-[90vh] overflow-y-auto"
           dir="rtl"
         >
           <DialogHeader>
-            <DialogTitle className="text-lg md:text-xl font-black flex items-center gap-2 border-b border-white/10 pb-4">
-              <Package className="w-5 h-5 text-amber-400" />
+            <DialogTitle className="text-lg md:text-xl font-bold flex items-center gap-2 border-b border-border pb-4">
+              <Package className="w-5 h-5 text-primary" aria-hidden="true" />
               پرونده مشتری و سوابق سفارشات
             </DialogTitle>
           </DialogHeader>
@@ -555,21 +589,21 @@ export default function AdminUsersPage() {
           {selectedUser && (
             <div className="space-y-6 mt-2">
               {/* User Overview Profile Card */}
-              <div className="bg-[#141414] border border-white/10 rounded-2xl p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="bg-card border border-border rounded-2xl p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 text-base font-black shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-base font-bold shrink-0">
                     {(selectedUser.first_name || selectedUser.email || "U")[0]}
                   </div>
                   <div>
-                    <h3 className="text-sm md:text-base font-black text-white">
+                    <h3 className="text-sm md:text-base font-bold text-foreground">
                       {`${selectedUser.first_name || ""} ${selectedUser.last_name || ""}`.trim() || "کاربر مهمان"}
                     </h3>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400 mt-1">
-                      <span className="font-mono text-gray-300" dir="ltr">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mt-1">
+                      <span className="font-mono text-foreground" dir="ltr">
                         {selectedUser.email || "بدون ایمیل"}
                       </span>
                       {(selectedUser.phone_number || selectedUser.phone) && (
-                        <span className="font-mono text-gray-400" dir="ltr">
+                        <span className="font-mono text-muted-foreground" dir="ltr">
                           {selectedUser.phone_number || selectedUser.phone}
                         </span>
                       )}
@@ -581,24 +615,24 @@ export default function AdminUsersPage() {
                   <span
                     className={`text-[11px] px-3 py-1 rounded-full font-bold border ${
                       selectedUser.is_active !== false
-                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                        : "bg-red-500/10 text-red-400 border-red-500/20"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-destructive/10 text-destructive border-destructive/30"
                     }`}
                   >
                     {selectedUser.is_active !== false ? "حساب فعال" : "حساب مسدود"}
                   </span>
                   {selectedUser.is_superuser ? (
-                    <span className="text-[11px] px-3 py-1 rounded-full font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                      <Crown className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="text-[11px] px-3 py-1 rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
+                      <Crown className="w-3.5 h-3.5 text-amber-700" />
                       مدیر ارشد
                     </span>
                   ) : selectedUser.is_staff ? (
-                    <span className="text-[11px] px-3 py-1 rounded-full font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20 flex items-center gap-1">
-                      <Shield className="w-3.5 h-3.5 text-sky-400" />
+                    <span className="text-[11px] px-3 py-1 rounded-full font-bold bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
+                      <Shield className="w-3.5 h-3.5 text-primary" />
                       مدیر سیستم
                     </span>
                   ) : (
-                    <span className="text-[11px] px-3 py-1 rounded-full font-medium bg-white/5 text-gray-400 border border-white/10">
+                    <span className="text-[11px] px-3 py-1 rounded-full font-medium bg-muted text-muted-foreground border border-border">
                       مشتری
                     </span>
                   )}
@@ -607,53 +641,53 @@ export default function AdminUsersPage() {
 
               {/* Financial & Order Statistics */}
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="bg-[#121212] border border-emerald-500/20 rounded-2xl p-4 relative overflow-hidden">
-                  <div className="flex items-center justify-between text-gray-400 mb-2">
+                <div className="bg-card border border-emerald-200 rounded-2xl p-4 relative overflow-hidden">
+                  <div className="flex items-center justify-between text-muted-foreground mb-2">
                     <span className="text-xs font-bold">مجموع کل خریدها</span>
-                    <CreditCard className="w-4 h-4 text-emerald-400" />
+                    <CreditCard className="w-4 h-4 text-emerald-700" aria-hidden="true" />
                   </div>
-                  <div className="text-base md:text-lg font-black text-emerald-400 font-mono">
-                    {formatPriceNumber(totalSpent)} <span className="text-xs font-sans text-gray-400">تومان</span>
+                  <div className="text-base md:text-lg font-bold text-emerald-700 font-mono tabular-nums">
+                    {formatPriceNumber(totalSpent)} <span className="tabular-nums text-xs font-sans text-muted-foreground">تومان</span>
                   </div>
-                  <span className="text-[10px] text-gray-500 block mt-1">
+                  <span className="text-[11px] text-muted-foreground block mt-1">
                     محاسبه شده بر مبنای سفارشات قطعی و پرداخت‌شده
                   </span>
                 </div>
 
-                <div className="bg-[#121212] border border-white/10 rounded-2xl p-4">
-                  <div className="flex items-center justify-between text-gray-400 mb-2">
+                <div className="bg-card border border-border rounded-2xl p-4">
+                  <div className="flex items-center justify-between text-muted-foreground mb-2">
                     <span className="text-xs font-bold">تعداد کل سفارش‌ها</span>
-                    <ShoppingBag className="w-4 h-4 text-blue-400" />
+                    <ShoppingBag className="w-4 h-4 text-primary" aria-hidden="true" />
                   </div>
-                  <div className="text-base md:text-lg font-black text-white">
-                    {userOrders.length.toLocaleString("fa-IR")} <span className="text-xs font-normal text-gray-400">سفارش</span>
+                  <div className="text-base md:text-lg font-bold text-foreground tabular-nums">
+                    {userOrders.length.toLocaleString("fa-IR")} <span className="tabular-nums text-xs font-normal text-muted-foreground">سفارش</span>
                   </div>
-                  <span className="text-[10px] text-gray-500 block mt-1">
+                  <span className="text-[11px] text-muted-foreground block mt-1">
                     شامل تمامی سوابق خرید در سیستم
                   </span>
                 </div>
 
-                <div className="bg-[#121212] border border-white/10 rounded-2xl p-4">
-                  <div className="flex items-center justify-between text-gray-400 mb-2">
+                <div className="bg-card border border-border rounded-2xl p-4">
+                  <div className="flex items-center justify-between text-muted-foreground mb-2">
                     <span className="text-xs font-bold">تاریخ عضویت</span>
-                    <Calendar className="w-4 h-4 text-amber-400" />
+                    <Calendar className="w-4 h-4 text-primary" aria-hidden="true" />
                   </div>
-                  <div className="text-xs md:text-sm font-bold text-gray-200 mt-1">
+                  <div className="text-xs md:text-sm font-bold text-foreground mt-1">
                     {selectedUser.date_joined
                       ? formatShamsiDate(selectedUser.date_joined, { mode: "full" })
-                      : "—"}
+                      : "ثبت نشده"}
                   </div>
-                  <span className="text-[10px] text-gray-500 block mt-1">
+                  <span className="text-[11px] text-muted-foreground block mt-1">
                     زمان اولین ثبت‌نام در فروشگاه
                   </span>
                 </div>
 
-                <div className="bg-[#121212] border border-white/10 rounded-2xl p-4">
-                  <div className="flex items-center justify-between text-gray-400 mb-2">
+                <div className="bg-card border border-border rounded-2xl p-4">
+                  <div className="flex items-center justify-between text-muted-foreground mb-2">
                     <span className="text-xs font-bold">تاریخ تولد</span>
-                    <Calendar className="w-4 h-4 text-sky-400" />
+                    <Calendar className="w-4 h-4 text-primary" aria-hidden="true" />
                   </div>
-                  <div className="text-xs md:text-sm font-bold text-sky-300 font-mono mt-1" dir="ltr">
+                  <div className="text-xs md:text-sm font-bold text-primary font-mono mt-1" dir="ltr">
                     {selectedUser.birth_date || "ثبت نشده"}
                   </div>
                 </div>
@@ -661,29 +695,41 @@ export default function AdminUsersPage() {
 
               {/* Order History Section */}
               <div className="space-y-4 pt-2">
-                <h4 className="text-sm font-black text-white flex items-center justify-between">
+                <h4 className="text-sm font-bold text-foreground flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <Package className="w-4 h-4 text-amber-400" />
+                    <Package className="w-4 h-4 text-amber-700" aria-hidden="true" />
                     تاریخچه سفارش‌ها ({userOrders.length.toLocaleString("fa-IR")})
                   </span>
                   {userOrders.length > 0 && (
-                    <span className="text-xs font-normal text-gray-400">
+                    <span className="text-xs font-normal text-muted-foreground">
                       مرتب‌سازی از جدیدترین به قدیمی‌ترین
                     </span>
                   )}
                 </h4>
 
                 {isLoadingOrders ? (
-                  <div className="text-center py-12 text-gray-400 text-xs bg-[#111111] rounded-2xl border border-white/5">
+                  <div className="text-center py-12 text-muted-foreground text-xs bg-card rounded-2xl border border-border" role="status">
                     در حال دریافت سوابق سفارشات...
                   </div>
+                ) : ordersError ? (
+                  <div className="text-center py-12 bg-card border border-destructive/30 rounded-2xl space-y-3">
+                    <p className="text-xs font-bold text-destructive">{ordersError}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => selectedUser && handleOpenUserDetails(selectedUser)}
+                      className="h-11 px-4 rounded-xl text-xs font-bold"
+                    >
+                      تلاش دوباره
+                    </Button>
+                  </div>
                 ) : userOrders.length === 0 ? (
-                  <div className="text-center py-12 bg-[#111111] border border-white/10 rounded-3xl space-y-2">
-                    <Package className="w-8 h-8 text-gray-600 mx-auto" />
-                    <p className="text-xs md:text-sm font-bold text-gray-300">
+                  <div className="text-center py-12 bg-card border border-border rounded-2xl space-y-2">
+                    <Package className="w-8 h-8 text-muted-foreground mx-auto" />
+                    <p className="text-xs md:text-sm font-bold text-foreground">
                       هیچ سفارشی توسط این کاربر ثبت نشده است.
                     </p>
-                    <p className="text-[11px] text-gray-500">
+                    <p className="text-[11px] text-muted-foreground">
                       به محض ثبت اولین خرید، سوابق و وضعیت گام‌به‌گام در این بخش نمایش داده می‌شود.
                     </p>
                   </div>
@@ -701,35 +747,30 @@ export default function AdminUsersPage() {
                       return (
                         <div
                           key={ord.id}
-                          className="bg-[#121212] border border-white/10 rounded-2xl p-5 space-y-5 transition-all hover:border-white/20 shadow-md"
+                          className="bg-card border border-border rounded-2xl p-5 space-y-5 transition-colors hover:border-primary/30"
                         >
                           {/* Order Top Bar */}
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/5">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
                             <div className="space-y-1">
                               <div className="flex items-center gap-2">
-                                <span className="font-mono font-bold text-sm text-white" dir="ltr">
+                                <span className="font-mono font-bold text-sm text-foreground" dir="ltr">
                                   {orderNum}
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(orderNum);
-                                    setCopiedOrderNumber(orderNum);
-                                    toast.success("شماره سفارش کپی شد");
-                                    setTimeout(() => setCopiedOrderNumber(null), 2000);
-                                  }}
-                                  className="p-1 text-gray-400 hover:text-white transition-colors"
-                                  title="کپی شماره سفارش"
+                                  onClick={() => handleCopyOrderNumber(orderNum)}
+                                  aria-label={`کپی شماره سفارش ${orderNum}`}
+                                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                   {copiedOrderNumber === orderNum ? (
-                                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                    <Check className="w-4 h-4 text-emerald-700" aria-hidden="true" />
                                   ) : (
-                                    <Copy className="w-3.5 h-3.5" />
+                                    <Copy className="w-4 h-4" aria-hidden="true" />
                                   )}
                                 </button>
                               </div>
-                              <div className="text-[11px] text-gray-400">
-                                {ord.placed_at ? formatShamsiDate(ord.placed_at, { mode: "full" }) : "—"}
+                              <div className="text-[11px] text-muted-foreground">
+                                {ord.placed_at ? formatShamsiDate(ord.placed_at, { mode: "full" }) : "ثبت نشده"}
                               </div>
                             </div>
 
@@ -743,15 +784,15 @@ export default function AdminUsersPage() {
                                 {statusInfo.label}
                               </span>
 
-                              <div className="text-left">
-                                <span className="text-xs font-black text-amber-400 font-mono block">
+                              <div className="text-start">
+                                <span className="text-xs font-bold text-foreground font-mono block tabular-nums">
                                   {formatPrice(numericTotal)}
                                 </span>
-                                <span className="text-[10px] text-gray-500 block">
+                                <span className="text-[11px] text-muted-foreground block tabular-nums">
                                   {ord.items_count !== undefined
-                                    ? `${ord.items_count} قلم کالا`
+                                    ? `${Number(ord.items_count).toLocaleString("fa-IR")} قلم کالا`
                                     : ord.items?.length
-                                    ? `${ord.items.length} قلم کالا`
+                                    ? `${ord.items.length.toLocaleString("fa-IR")} قلم کالا`
                                     : "مبلغ نهایی"}
                                 </span>
                               </div>
@@ -763,7 +804,7 @@ export default function AdminUsersPage() {
                             <div className="py-3 px-2">
                               <div className="relative">
                                 {/* Connecting horizontal timeline line behind circles */}
-                                <div className="absolute top-4 left-[10%] right-[10%] h-0.5 bg-white/10 -z-0" />
+                                <div className="absolute top-4 start-[10%] end-[10%] h-0.5 bg-muted -z-0" />
 
                                 <div className="grid grid-cols-5 gap-2 relative z-10">
                                   {ORDER_STEPS.map((step, idx) => {
@@ -776,25 +817,25 @@ export default function AdminUsersPage() {
                                         className="flex flex-col items-center text-center space-y-2"
                                       >
                                         <div
-                                          className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
+                                          className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-colors ${
                                             isPassed
-                                              ? "bg-emerald-500 border-emerald-400 text-black shadow-lg shadow-emerald-500/20"
-                                              : "bg-[#181818] border-white/10 text-gray-600"
+                                              ? "bg-emerald-700 border-emerald-200 text-white "
+                                              : "bg-card border-border text-muted-foreground"
                                           }`}
                                         >
                                           {isPassed ? (
-                                            <Check className="w-4 h-4 stroke-[3]" />
+                                            <Check className="w-4 h-4 stroke-[3]" aria-hidden="true" />
                                           ) : (
-                                            <span className="text-xs font-bold">{idx + 1}</span>
+                                            <span className="text-xs font-bold tabular-nums">{(idx + 1).toLocaleString("fa-IR")}</span>
                                           )}
                                         </div>
                                         <span
-                                          className={`text-[10px] md:text-[11px] font-bold ${
+                                          className={`text-[11px] md:text-[11px] font-bold ${
                                             isCurrent
-                                              ? "text-amber-400 font-black"
+                                              ? "text-primary"
                                               : isPassed
-                                              ? "text-white"
-                                              : "text-gray-500"
+                                              ? "text-foreground"
+                                              : "text-muted-foreground"
                                           }`}
                                         >
                                           {step.label}
@@ -806,14 +847,14 @@ export default function AdminUsersPage() {
                               </div>
                             </div>
                           ) : (
-                            <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
-                              <XCircle className="w-4 h-4 shrink-0" />
+                            <div className="p-3.5 rounded-2xl bg-destructive/10 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+                              <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                               <span>این سفارش لغو گردیده است.</span>
                             </div>
                           )}
 
                           {/* Order Details Accordion Button */}
-                          <div className="pt-1 flex items-center justify-between border-t border-white/5">
+                          <div className="pt-1 flex items-center justify-between border-t border-border">
                             <Button
                               type="button"
                               onClick={() =>
@@ -821,32 +862,33 @@ export default function AdminUsersPage() {
                               }
                               variant="ghost"
                               size="sm"
-                              className="h-8 px-2 text-gray-400 hover:text-white text-xs font-bold flex items-center gap-1.5"
+                              aria-expanded={isExpanded}
+                              className="h-10 px-3 text-muted-foreground hover:text-foreground text-xs font-bold gap-1.5"
                             >
                               <span>جزئیات اقلام و نشانی</span>
                               {isExpanded ? (
-                                <ChevronUp className="w-3.5 h-3.5" />
+                                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                               ) : (
-                                <ChevronDown className="w-3.5 h-3.5" />
+                                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                               )}
                             </Button>
 
-                            <span className="text-[11px] text-gray-500 font-mono">
+                            <span className="text-[11px] text-muted-foreground font-mono">
                               شناسه سیستمی: {ord.id?.substring(0, 8)}...
                             </span>
                           </div>
 
                           {/* Expanded Order Items & Shipping Address */}
                           {isExpanded && (
-                            <div className="space-y-4 pt-2 border-t border-white/5 animate-in fade-in-50 duration-200">
+                            <div className="space-y-4 pt-2 border-t border-border animate-in fade-in-50 duration-200">
                               {/* Shipping Address Box if available */}
                               {ord.shipping_address && typeof ord.shipping_address === "object" && (
-                                <div className="bg-[#181818] border border-white/10 rounded-xl p-3.5 space-y-1 text-xs text-gray-300">
-                                  <div className="flex items-center gap-2 font-bold text-white mb-1">
-                                    <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                                <div className="bg-card border border-border rounded-xl p-3.5 space-y-1 text-xs text-foreground">
+                                  <div className="flex items-center gap-2 font-bold text-foreground mb-1">
+                                    <MapPin className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                                     <span>نشانی تحویل سفارش:</span>
                                   </div>
-                                  <p className="text-gray-400 leading-relaxed text-[11px]">
+                                  <p className="text-muted-foreground leading-relaxed text-[11px]">
                                     {[
                                       ord.shipping_address.province,
                                       ord.shipping_address.city,
@@ -858,11 +900,11 @@ export default function AdminUsersPage() {
                                   {(ord.shipping_address.recipient_name ||
                                     ord.shipping_address.full_name ||
                                     ord.shipping_address.phone) && (
-                                    <p className="text-gray-500 text-[10px]">
+                                    <p className="text-muted-foreground text-[11px]">
                                       گیرنده:{" "}
                                       {ord.shipping_address.recipient_name ||
                                         ord.shipping_address.full_name ||
-                                        "—"}{" "}
+                                        "ثبت نشده"}{" "}
                                       {ord.shipping_address.phone && `(${ord.shipping_address.phone})`}
                                     </p>
                                   )}
@@ -872,7 +914,7 @@ export default function AdminUsersPage() {
                               {/* Order Items */}
                               {ord.items && ord.items.length > 0 ? (
                                 <div className="space-y-2">
-                                  <span className="text-xs font-bold text-gray-400 block">
+                                  <span className="text-xs font-bold text-muted-foreground block">
                                     اقلام ثبت‌شده در سفارش:
                                   </span>
                                   <div className="space-y-2">
@@ -884,26 +926,26 @@ export default function AdminUsersPage() {
                                       return (
                                         <div
                                           key={item.id || itemIdx}
-                                          className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-xs"
+                                          className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50 border border-border text-xs"
                                         >
                                           <div className="flex items-center gap-2.5 min-w-0">
                                             <img
                                               src={typeof img === "string" ? img : img.url || "/placeholder.webp"}
                                               alt={title}
-                                              className="w-10 h-10 object-cover rounded-lg bg-[#222] border border-white/10 shrink-0"
+                                              className="w-10 h-10 object-cover rounded-lg bg-muted border border-border shrink-0"
                                               onError={(e) => {
                                                 (e.currentTarget as HTMLImageElement).src = "/placeholder.webp";
                                               }}
                                             />
                                             <div className="min-w-0">
-                                              <span className="font-bold text-white block truncate">{title}</span>
-                                              <span className="text-[10px] text-gray-400 block">
-                                                تعداد: {item.quantity} عدد
+                                              <span className="font-bold text-foreground block truncate">{title}</span>
+                                              <span className="text-[11px] text-muted-foreground block tabular-nums">
+                                                تعداد: {Number(item.quantity ?? 0).toLocaleString("fa-IR")} عدد
                                               </span>
                                             </div>
                                           </div>
-                                          <div className="text-left font-mono font-bold text-gray-200">
-                                            {item.price ? formatPrice(item.price) : "—"}
+                                          <div className="text-start font-mono font-bold text-foreground tabular-nums">
+                                            {item.price ? formatPrice(item.price) : "ثبت نشده"}
                                           </div>
                                         </div>
                                       );
@@ -911,7 +953,7 @@ export default function AdminUsersPage() {
                                   </div>
                                 </div>
                               ) : (
-                                <div className="text-xs text-gray-500 py-2">
+                                <div className="text-xs text-muted-foreground py-2">
                                   جزئیات کامل ریزاقلام در بخش مدیریت سفارشات قابل بررسی است.
                                 </div>
                               )}
@@ -929,56 +971,70 @@ export default function AdminUsersPage() {
       </Dialog>
       {/* Quick Create Customer Modal */}
       <Dialog open={isQuickCreateOpen} onOpenChange={setIsQuickCreateOpen}>
-        <DialogContent className="bg-[#111111] border border-white/10 text-white w-[95vw] sm:max-w-lg md:max-w-xl p-6 rounded-3xl shadow-2xl" dir="rtl">
+        <DialogContent className="w-[95vw] sm:max-w-lg md:max-w-xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-black flex items-center gap-2.5 text-white">
-              <UserPlus className="w-5 h-5 text-emerald-400" />
+            <DialogTitle className="text-xl font-bold flex items-center gap-2.5 text-foreground">
+              <UserPlus className="w-5 h-5 text-primary" aria-hidden="true" />
               افزودن سریع مشتری جدید
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleQuickCreateUser} className="space-y-4 mt-3">
-            <div className="p-3 bg-white/5 border border-white/10 rounded-xl text-xs text-gray-400 leading-relaxed">
-              این فرم برای ثبت سریع مشتریان حضوری طراحی شده است. مشتری با رمز عبور اولیه <strong className="text-white font-mono" dir="ltr">12345</strong> ایجاد می‌شود و در آینده می‌تواند از طریق فراموشی رمز عبور آن را تغییر دهد.
+          <form onSubmit={handleQuickCreateUser} noValidate className="space-y-4 mt-3">
+            <div className="p-3 bg-muted border border-border rounded-xl text-xs text-muted-foreground leading-relaxed">
+              این فرم برای ثبت سریع مشتریان حضوری طراحی شده است. مشتری با رمز عبور اولیه <strong className="text-foreground font-mono" dir="ltr">12345</strong> ایجاد می‌شود و در آینده می‌تواند از طریق فراموشی رمز عبور آن را تغییر دهد.
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-300">شماره موبایل مشتری</label>
+              <label htmlFor="quick-user-phone" className="text-xs font-bold text-foreground">شماره موبایل مشتری</label>
               <input
-                required
+                id="quick-user-phone"
                 type="tel"
+                inputMode="numeric"
                 value={quickPhone}
-                onChange={(e) => setQuickPhone(e.target.value)}
+                onChange={(e) => {
+                  setQuickPhone(e.target.value);
+                  if (quickErrors.phone) setQuickErrors((prev) => ({ ...prev, phone: undefined }));
+                }}
                 placeholder="09123456789"
                 maxLength={11}
                 dir="ltr"
-                className="w-full bg-[#181818] border border-white/15 rounded-xl h-11 px-3 text-white font-mono text-sm focus:border-emerald-500 focus:outline-none"
+                aria-invalid={!!quickErrors.phone}
+                aria-describedby={quickErrors.phone ? "quick-user-phone-error" : undefined}
+                className={`w-full bg-card border rounded-xl h-11 px-3 text-foreground font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring ${quickErrors.phone ? "border-destructive" : "border-input"}`}
               />
+              {quickErrors.phone && (
+                <p id="quick-user-phone-error" className="text-[11px] text-destructive font-medium">{quickErrors.phone}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-300">تاریخ تولد</label>
+              <span className="block text-xs font-bold text-foreground">تاریخ تولد</span>
               <ShamsiDatePicker
                 value={quickBirthDate}
-                onChange={setQuickBirthDate}
-                theme="dark"
+                onChange={(value) => {
+                  setQuickBirthDate(value);
+                  if (quickErrors.birthDate) setQuickErrors((prev) => ({ ...prev, birthDate: undefined }));
+                }}
                 outputFormat="jalali"
                 minYear={1320}
                 maxYear={1405}
                 placeholder="انتخاب تاریخ تولد..."
               />
+              {quickErrors.birthDate && (
+                <p className="text-[11px] text-destructive font-medium">{quickErrors.birthDate}</p>
+              )}
             </div>
 
             <div className="flex items-center gap-3 pt-2">
               <Button
                 type="submit"
                 disabled={isSubmittingQuickCreate}
-                className="flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+                className="flex-1 h-11 rounded-xl font-bold text-xs gap-2"
               >
                 {isSubmittingQuickCreate ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <UserPlus className="w-4 h-4" />
+                  <UserPlus className="w-4 h-4" aria-hidden="true" />
                 )}
                 <span>ثبت مشتری</span>
               </Button>
@@ -986,7 +1042,7 @@ export default function AdminUsersPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setIsQuickCreateOpen(false)}
-                className="h-11 px-4 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white text-xs font-bold transition-all"
+                className="h-11 px-4 rounded-xl text-xs font-bold"
               >
                 انصراف
               </Button>

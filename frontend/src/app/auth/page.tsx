@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence, type Variants } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion, type Variants } from "framer-motion";
 import {
   Eye,
   EyeOff,
@@ -14,7 +14,6 @@ import {
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
-  Sparkles,
   KeyRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,13 +31,17 @@ import { useCart } from "@/store/cart";
 import { useWishlist } from "@/store/wishlist";
 import { getApiErrorMessage } from "@/lib/error-utils";
 import { setAuthSession, parseJwtPayload } from "@/lib/auth";
+import { toPersianDigits } from "@/lib/price-utils";
+
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 const OTP_COOLDOWN_SECONDS = 120; // 2 minutes cooldown
 
 function formatCooldown(seconds: number): string {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  return toPersianDigits(`${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`);
 }
 
 // Persian to English digit normalizer
@@ -160,6 +163,19 @@ export default function AuthPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const { mergeCart } = useCart();
+  const reduceMotion = useReducedMotion();
+
+  const formVariants: Variants = {
+    hidden: reduceMotion ? { opacity: 1 } : { opacity: 0, x: -12 },
+    visible: {
+      opacity: 1,
+      x: 0,
+      transition: { duration: reduceMotion ? 0 : 0.25, ease: [0.23, 1, 0.32, 1] },
+    },
+    exit: reduceMotion
+      ? { opacity: 1 }
+      : { opacity: 0, x: 12, transition: { duration: 0.18, ease: "easeIn" } },
+  };
 
   // Form Hooks
   const loginForm = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
@@ -379,26 +395,16 @@ export default function AuthPage() {
     }
   };
 
-  const formVariants: Variants = {
-    hidden: { opacity: 0, x: -16 },
-    visible: { opacity: 1, x: 0, transition: { duration: 0.35, ease: "easeOut" } },
-    exit: { opacity: 0, x: 16, transition: { duration: 0.2, ease: "easeIn" } },
-  };
-
   return (
     <div
-      className="w-full min-h-screen flex items-center justify-center bg-[#F8FAFC] p-4 sm:p-6 md:p-8"
+      className="w-full min-h-screen flex items-center justify-center bg-background p-4 sm:p-6 md:p-8"
       dir="rtl"
     >
-      {/* Background Subtle Gradient Blobs */}
-      <div className="fixed top-12 right-12 w-96 h-96 bg-[#0082CA]/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="fixed bottom-12 left-12 w-96 h-96 bg-[#0091DF]/5 rounded-full blur-3xl pointer-events-none" />
-
       <motion.div
-        className="w-full max-w-5xl min-h-[660px] grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden shadow-2xl shadow-sky-950/10 border border-sky-100 bg-white relative z-10"
-        initial={{ opacity: 0, scale: 0.98 }}
+        className="w-full max-w-5xl min-h-[660px] grid grid-cols-1 lg:grid-cols-2 rounded-2xl overflow-hidden border border-sky-100 bg-white relative"
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
+        transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.23, 1, 0.32, 1] }}
       >
         {/* Right side (Column 1 in RTL): Luxury Image Slider */}
         <div className="hidden lg:block relative h-full min-h-[660px] bg-slate-950 overflow-hidden">
@@ -408,11 +414,10 @@ export default function AuthPage() {
 
             {/* Editorial Brand Overlay */}
             <div className="absolute inset-x-0 bottom-0 p-8 sm:p-10 text-white z-10 space-y-3 pointer-events-none">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-medium tracking-wide">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>کالکشن تخصصی مد و پوشاک فاخر ماوی</span>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 border border-white/20 text-xs font-medium">
+                <span>کالکشن تخصصی مد و پوشاک ماوی</span>
               </div>
-              <h2 className="text-2xl xl:text-3xl font-black leading-tight tracking-tight text-white drop-shadow-sm">
+              <h2 className="text-2xl xl:text-3xl font-black leading-tight text-white">
                 اصالت مدیترانه‌ای، کیفیت ماندگار
               </h2>
               <p className="text-sm text-white/80 leading-relaxed font-light">
@@ -430,13 +435,15 @@ export default function AuthPage() {
               <img
                 src="/images/mavi-logo-circle.png"
                 alt="لوگوی ماوی MAVI"
-                className="w-11 h-11 rounded-full object-contain shadow-md shadow-[#0082CA]/25 hover:scale-105 transition-transform shrink-0"
+                width={44}
+                height={44}
+                className="w-11 h-11 rounded-full object-contain shrink-0"
               />
               <div>
-                <span className="text-base font-black text-[#0B192C] tracking-wide block">
+                <span className="text-base font-black text-[#0B192C] block">
                   ماوی • MAVI
                 </span>
-                <span className="text-[11px] text-slate-400 block">فروشگاه پوشاک و مد فاخر</span>
+                <span className="text-[11px] text-slate-600 block">فروشگاه پوشاک و مد</span>
               </div>
             </div>
 
@@ -445,10 +452,10 @@ export default function AuthPage() {
               <button
                 type="button"
                 onClick={() => setView("login")}
-                className="text-xs font-bold text-[#0082CA] hover:text-[#006CA8] transition-colors flex items-center gap-1 cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-xs font-bold text-primary hover:text-primary-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <span>بازگشت به ورود</span>
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -464,7 +471,7 @@ export default function AuthPage() {
           )}
 
           {/* Dynamic Form Area with Framer Motion AnimatePresence */}
-          <div className="flex-1 flex flex-col justify-center my-auto">
+          <div className="flex-1 flex flex-col justify-center my-auto min-h-[520px]">
             <AnimatePresence mode="wait">
               {/* ------------------------------------------------------------- */}
               {/* VIEW: LOGIN (Phone + Password for Returning Users)             */}
@@ -480,7 +487,7 @@ export default function AuthPage() {
                 >
                   <div className="space-y-1.5">
                     <h1 className="text-2xl font-black text-[#0B192C]">ورود به حساب کاربری</h1>
-                    <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                       شماره موبایل و رمز عبور خود را برای ورود به حساب ماوی وارد نمایید.
                     </p>
                   </div>
@@ -500,12 +507,12 @@ export default function AuthPage() {
                           {...loginForm.register("phone")}
                           placeholder="09123456789"
                           dir="ltr"
-                          className="font-sans pl-10 h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                          className="font-sans ps-12 h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                         />
-                        <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Phone aria-hidden="true" className="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                       {loginForm.formState.errors.phone && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {loginForm.formState.errors.phone.message}
                         </p>
                       )}
@@ -526,7 +533,7 @@ export default function AuthPage() {
                             if (curPhone) resetStep1Form.setValue("phone", curPhone);
                             setView("reset-step1");
                           }}
-                          className="text-xs font-bold text-[#0082CA] hover:underline cursor-pointer"
+                          className="inline-flex min-h-11 items-center text-xs font-bold text-primary hover:underline cursor-pointer"
                         >
                           فراموشی رمز عبور؟
                         </button>
@@ -538,19 +545,19 @@ export default function AuthPage() {
                           type={showPassword ? "text" : "password"}
                           placeholder="••••••••"
                           dir="ltr"
-                          className="font-sans pl-10 h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                          className="font-sans ps-12 h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          className={`absolute left-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer transition-colors ${FOCUS_RING}`}
                           aria-label={showPassword ? "مخفی کردن رمز عبور" : "نمایش رمز عبور"}
                         >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {showPassword ? <EyeOff aria-hidden="true" className="w-4 h-4" /> : <Eye aria-hidden="true" className="w-4 h-4" />}
                         </button>
                       </div>
                       {loginForm.formState.errors.password && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {loginForm.formState.errors.password.message}
                         </p>
                       )}
@@ -559,18 +566,18 @@ export default function AuthPage() {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full h-12 rounded-xl bg-[#0082CA] hover:bg-[#0091DF] text-white font-bold text-sm shadow-md shadow-[#0082CA]/20 transition-all cursor-pointer"
+                      className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isLoading ? "در حال بررسی..." : "ورود به حساب کاربری"}
                     </Button>
                   </form>
 
-                  <div className="pt-2 text-center text-xs text-slate-500">
+                  <div className="pt-2 text-center text-xs text-slate-600">
                     <span>حساب کاربری ندارید؟ </span>
                     <button
                       type="button"
                       onClick={() => handleTabChange("signup")}
-                      className="font-bold text-[#0082CA] hover:underline cursor-pointer mr-1"
+                      className="font-bold text-primary hover:underline cursor-pointer ms-1"
                     >
                       ثبت‌نام جدید در ماوی
                     </button>
@@ -591,11 +598,11 @@ export default function AuthPage() {
                   className="space-y-6"
                 >
                   <div className="space-y-1.5">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0082CA] text-[11px] font-bold border border-sky-100 mb-1">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-primary text-[11px] font-bold border border-sky-100 mb-1">
                       <span>مرحله ۱ از ۳: تایید شماره موبایل</span>
                     </div>
                     <h1 className="text-2xl font-black text-[#0B192C]">ثبت‌نام در ماوی</h1>
-                    <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                       شماره موبایل خود را وارد کنید تا کد تایید یک‌بار مصرف برایتان پیامک شود.
                     </p>
                   </div>
@@ -615,12 +622,12 @@ export default function AuthPage() {
                           {...signupStep1Form.register("phone")}
                           placeholder="09123456789"
                           dir="ltr"
-                          className="font-sans pl-10 h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                          className="font-sans ps-12 h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                         />
-                        <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Phone aria-hidden="true" className="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                       {signupStep1Form.formState.errors.phone && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {signupStep1Form.formState.errors.phone.message}
                         </p>
                       )}
@@ -629,18 +636,18 @@ export default function AuthPage() {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full h-12 rounded-xl bg-[#0082CA] hover:bg-[#0091DF] text-white font-bold text-sm shadow-md shadow-[#0082CA]/20 transition-all cursor-pointer"
+                      className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isLoading ? "در حال ارسال کد..." : "دریافت کد تایید"}
                     </Button>
                   </form>
 
-                  <div className="pt-2 text-center text-xs text-slate-500">
+                  <div className="pt-2 text-center text-xs text-slate-600">
                     <span>قبلاً حساب کاربری داشته‌اید؟ </span>
                     <button
                       type="button"
                       onClick={() => handleTabChange("login")}
-                      className="font-bold text-[#0082CA] hover:underline cursor-pointer mr-1"
+                      className="font-bold text-primary hover:underline cursor-pointer ms-1"
                     >
                       ورود به حساب
                     </button>
@@ -661,24 +668,24 @@ export default function AuthPage() {
                   className="space-y-6"
                 >
                   <div className="space-y-1.5">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0082CA] text-[11px] font-bold border border-sky-100 mb-1">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-primary text-[11px] font-bold border border-sky-100 mb-1">
                       <span>مرحله ۲ از ۳: تایید کد پیامکی</span>
                     </div>
                     <h1 className="text-2xl font-black text-[#0B192C]">کد تایید را وارد نمایید</h1>
-                    <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                       کد ۵ رقمی ارسال‌شده به شماره <strong className="font-sans text-[#0B192C]">{signupPhone}</strong> را وارد فرمایید.
                     </p>
                   </div>
 
                   <div className="p-3 rounded-xl bg-sky-50/60 border border-sky-100 text-xs text-slate-700 flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-slate-600">
-                      <Phone className="w-3.5 h-3.5 text-[#0082CA]" />
+                      <Phone aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
                       شماره: <strong className="font-sans text-[#0B192C]">{signupPhone}</strong>
                     </span>
                     <button
                       type="button"
                       onClick={() => setView("signup-step1")}
-                      className="text-xs font-bold text-[#0082CA] hover:underline cursor-pointer"
+                      className="inline-flex min-h-11 items-center text-xs font-bold text-primary hover:underline cursor-pointer"
                     >
                       ویرایش شماره
                     </button>
@@ -700,10 +707,10 @@ export default function AuthPage() {
                         dir="ltr"
                         autoFocus
                         maxLength={8}
-                        className="font-sans text-center tracking-widest text-xl font-black h-14 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA]"
+                        className="font-sans text-center tracking-widest text-xl font-black h-14 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring"
                       />
                       {signupStep2Form.formState.errors.code && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {signupStep2Form.formState.errors.code.message}
                         </p>
                       )}
@@ -711,7 +718,7 @@ export default function AuthPage() {
 
                     <div className="flex items-center justify-between text-xs pt-1">
                       {cooldown > 0 ? (
-                        <span className="text-slate-400 font-sans text-xs">
+                        <span className="text-slate-600 font-sans text-xs">
                           ارسال مجدد کد تا {formatCooldown(cooldown)} دیگر
                         </span>
                       ) : (
@@ -719,9 +726,9 @@ export default function AuthPage() {
                           type="button"
                           disabled={isLoading}
                           onClick={() => onResendOtp("signup")}
-                          className="text-[#0082CA] font-bold hover:underline cursor-pointer text-xs flex items-center gap-1 transition-colors"
+                          className="text-primary font-bold hover:underline cursor-pointer text-xs flex items-center gap-1 transition-colors"
                         >
-                          <RotateCw className="w-3.5 h-3.5" />
+                          <RotateCw aria-hidden="true" className="w-3.5 h-3.5" />
                           <span>ارسال مجدد کد تایید</span>
                         </button>
                       )}
@@ -730,7 +737,7 @@ export default function AuthPage() {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full h-12 rounded-xl bg-[#0082CA] hover:bg-[#0091DF] text-white font-bold text-sm shadow-md shadow-[#0082CA]/20 transition-all cursor-pointer"
+                      className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isLoading ? "در حال بررسی..." : "تایید و مرحله بعد"}
                     </Button>
@@ -752,11 +759,11 @@ export default function AuthPage() {
                 >
                   <div className="space-y-1.5">
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100 mb-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5 text-emerald-600" />
                       <span>شماره موبایل تایید شد • مرحله پایانی</span>
                     </div>
                     <h1 className="text-2xl font-black text-[#0B192C]">تکمیل مشخصات حساب</h1>
-                    <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                       نام، نام خانوادگی و رمز عبور دلخواه خود را برای ورود به سیستم ثبت فرمایید.
                     </p>
                   </div>
@@ -777,11 +784,11 @@ export default function AuthPage() {
                             id="signup-first-name"
                             {...signupStep3Form.register("firstName")}
                             placeholder="مثال: سارا"
-                            className="h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                            className="h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                           />
                         </div>
                         {signupStep3Form.formState.errors.firstName && (
-                          <p className="text-[11px] text-rose-500">
+                          <p className="text-[11px] text-rose-600">
                             {signupStep3Form.formState.errors.firstName.message}
                           </p>
                         )}
@@ -796,11 +803,11 @@ export default function AuthPage() {
                             id="signup-last-name"
                             {...signupStep3Form.register("lastName")}
                             placeholder="مثال: محمدی"
-                            className="h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                            className="h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                           />
                         </div>
                         {signupStep3Form.formState.errors.lastName && (
-                          <p className="text-[11px] text-rose-500">
+                          <p className="text-[11px] text-rose-600">
                             {signupStep3Form.formState.errors.lastName.message}
                           </p>
                         )}
@@ -819,20 +826,20 @@ export default function AuthPage() {
                           type={showPassword ? "text" : "password"}
                           placeholder="••••••••"
                           dir="ltr"
-                          className="font-sans pl-10 h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                          className="font-sans ps-12 h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          className={`absolute left-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer transition-colors ${FOCUS_RING}`}
                           aria-label={showPassword ? "مخفی کردن رمز عبور" : "نمایش رمز عبور"}
                         >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {showPassword ? <EyeOff aria-hidden="true" className="w-4 h-4" /> : <Eye aria-hidden="true" className="w-4 h-4" />}
                         </button>
                       </div>
                       <PasswordStrengthIndicator password={signupStep3Form.watch("password") || ""} />
                       {signupStep3Form.formState.errors.password && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {signupStep3Form.formState.errors.password.message}
                         </p>
                       )}
@@ -853,23 +860,23 @@ export default function AuthPage() {
                           type={showConfirmPassword ? "text" : "password"}
                           placeholder="••••••••"
                           dir="ltr"
-                          className="font-sans pl-10 h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                          className="font-sans ps-12 h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                         />
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          className={`absolute left-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer transition-colors ${FOCUS_RING}`}
                           aria-label={showConfirmPassword ? "مخفی کردن تکرار رمز عبور" : "نمایش تکرار رمز عبور"}
                         >
                           {showConfirmPassword ? (
-                            <EyeOff className="w-4 h-4" />
+                            <EyeOff aria-hidden="true" className="w-4 h-4" />
                           ) : (
-                            <Eye className="w-4 h-4" />
+                            <Eye aria-hidden="true" className="w-4 h-4" />
                           )}
                         </button>
                       </div>
                       {signupStep3Form.formState.errors.confirmPassword && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {signupStep3Form.formState.errors.confirmPassword.message}
                         </p>
                       )}
@@ -878,7 +885,7 @@ export default function AuthPage() {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full h-12 rounded-xl bg-[#0082CA] hover:bg-[#0091DF] text-white font-bold text-sm shadow-md shadow-[#0082CA]/20 transition-all cursor-pointer mt-2"
+                      className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
                     >
                       {isLoading ? "در حال ایجاد حساب..." : "تکمیل ثبت‌نام و ورود به ماوی"}
                     </Button>
@@ -900,11 +907,11 @@ export default function AuthPage() {
                 >
                   <div className="space-y-1.5">
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-200 mb-1">
-                      <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                      <KeyRound aria-hidden="true" className="w-3.5 h-3.5 text-amber-600" />
                       <span>بازیابی رمز عبور</span>
                     </div>
                     <h1 className="text-2xl font-black text-[#0B192C]">فراموشی رمز عبور</h1>
-                    <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                       شماره موبایل حسابتان را وارد فرمایید تا کد تایید بازیابی برایتان پیامک شود.
                     </p>
                   </div>
@@ -924,12 +931,12 @@ export default function AuthPage() {
                           {...resetStep1Form.register("phone")}
                           placeholder="09123456789"
                           dir="ltr"
-                          className="font-sans pl-10 h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                          className="font-sans ps-12 h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                         />
-                        <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Phone aria-hidden="true" className="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                       {resetStep1Form.formState.errors.phone && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {resetStep1Form.formState.errors.phone.message}
                         </p>
                       )}
@@ -938,17 +945,17 @@ export default function AuthPage() {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full h-12 rounded-xl bg-[#0082CA] hover:bg-[#0091DF] text-white font-bold text-sm shadow-md shadow-[#0082CA]/20 transition-all cursor-pointer"
+                      className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isLoading ? "در حال ارسال..." : "ارسال کد بازیابی"}
                     </Button>
                   </form>
 
-                  <div className="pt-2 text-center text-xs text-slate-500">
+                  <div className="pt-2 text-center text-xs text-slate-600">
                     <button
                       type="button"
                       onClick={() => setView("login")}
-                      className="font-bold text-[#0082CA] hover:underline cursor-pointer"
+                      className="font-bold text-primary hover:underline cursor-pointer"
                     >
                       بازگشت به صفحه ورود
                     </button>
@@ -970,11 +977,11 @@ export default function AuthPage() {
                 >
                   <div className="space-y-1.5">
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-200 mb-1">
-                      <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                      <KeyRound aria-hidden="true" className="w-3.5 h-3.5 text-amber-600" />
                       <span>تغییر رمز عبور</span>
                     </div>
                     <h1 className="text-2xl font-black text-[#0B192C]">تعیین رمز عبور جدید</h1>
-                    <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                       کد تایید ارسال‌شده به شماره <strong className="font-sans text-[#0B192C]">{resetPhone}</strong> و رمز جدید خود را وارد کنید.
                     </p>
                   </div>
@@ -991,7 +998,7 @@ export default function AuthPage() {
                           کد تایید ۵ رقمی
                         </Label>
                         {cooldown > 0 ? (
-                          <span className="text-[11px] text-slate-400 font-sans">
+                          <span className="text-[11px] text-slate-600 font-sans">
                             ارسال مجدد کد تا {formatCooldown(cooldown)} دیگر
                           </span>
                         ) : (
@@ -999,9 +1006,9 @@ export default function AuthPage() {
                             type="button"
                             disabled={isLoading}
                             onClick={() => onResendOtp("reset")}
-                            className="text-[11px] font-bold text-[#0082CA] hover:underline cursor-pointer flex items-center gap-1 transition-colors"
+                            className="text-[11px] font-bold text-primary hover:underline cursor-pointer flex items-center gap-1 transition-colors"
                           >
-                            <RotateCw className="w-3 h-3" />
+                            <RotateCw aria-hidden="true" className="w-3 h-3" />
                             <span>ارسال مجدد کد</span>
                           </button>
                         )}
@@ -1013,10 +1020,10 @@ export default function AuthPage() {
                         dir="ltr"
                         autoFocus
                         maxLength={8}
-                        className="font-sans text-center tracking-widest text-lg font-black h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA]"
+                        className="font-sans text-center tracking-widest text-lg font-black h-12 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring"
                       />
                       {resetStep2Form.formState.errors.code && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {resetStep2Form.formState.errors.code.message}
                         </p>
                       )}
@@ -1034,19 +1041,19 @@ export default function AuthPage() {
                           type={showPassword ? "text" : "password"}
                           placeholder="••••••••"
                           dir="ltr"
-                          className="font-sans pl-10 h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                          className="font-sans ps-12 h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          className={`absolute left-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer transition-colors ${FOCUS_RING}`}
                           aria-label={showPassword ? "مخفی کردن رمز عبور" : "نمایش رمز عبور"}
                         >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {showPassword ? <EyeOff aria-hidden="true" className="w-4 h-4" /> : <Eye aria-hidden="true" className="w-4 h-4" />}
                         </button>
                       </div>
                       {resetStep2Form.formState.errors.newPassword && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {resetStep2Form.formState.errors.newPassword.message}
                         </p>
                       )}
@@ -1067,23 +1074,23 @@ export default function AuthPage() {
                           type={showConfirmPassword ? "text" : "password"}
                           placeholder="••••••••"
                           dir="ltr"
-                          className="font-sans pl-10 h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-[#0082CA] text-sm"
+                          className="font-sans ps-12 h-11 rounded-xl border-sky-100 bg-sky-50/20 focus-visible:ring-ring text-sm"
                         />
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          className={`absolute left-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer transition-colors ${FOCUS_RING}`}
                           aria-label={showConfirmPassword ? "مخفی کردن تکرار رمز عبور" : "نمایش تکرار رمز عبور"}
                         >
                           {showConfirmPassword ? (
-                            <EyeOff className="w-4 h-4" />
+                            <EyeOff aria-hidden="true" className="w-4 h-4" />
                           ) : (
-                            <Eye className="w-4 h-4" />
+                            <Eye aria-hidden="true" className="w-4 h-4" />
                           )}
                         </button>
                       </div>
                       {resetStep2Form.formState.errors.confirmNewPassword && (
-                        <p className="text-[11px] text-rose-500">
+                        <p className="text-[11px] text-rose-600">
                           {resetStep2Form.formState.errors.confirmNewPassword.message}
                         </p>
                       )}
@@ -1092,17 +1099,17 @@ export default function AuthPage() {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full h-12 rounded-xl bg-[#0082CA] hover:bg-[#0091DF] text-white font-bold text-sm shadow-md shadow-[#0082CA]/20 transition-all cursor-pointer mt-2"
+                      className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
                     >
                       {isLoading ? "در حال تغییر رمز..." : "ذخیره رمز عبور و بازگشت به ورود"}
                     </Button>
                   </form>
 
-                  <div className="pt-2 text-center text-xs text-slate-500">
+                  <div className="pt-2 text-center text-xs text-slate-600">
                     <button
                       type="button"
                       onClick={() => setView("login")}
-                      className="font-bold text-[#0082CA] hover:underline cursor-pointer"
+                      className="font-bold text-primary hover:underline cursor-pointer"
                     >
                       انصراف و بازگشت به ورود
                     </button>
@@ -1114,9 +1121,9 @@ export default function AuthPage() {
 
           {/* Footer Terms */}
           <div className="pt-6 border-t border-slate-100 text-center">
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <p className="text-[11px] text-slate-600 leading-relaxed">
               ورود یا ثبت‌نام شما به منزله پذیرش{" "}
-              <a href="/pages/terms" className="text-[#0082CA] font-semibold hover:underline">
+              <a href="/pages/terms" className="text-primary font-semibold hover:underline">
                 قوانین و حریم خصوصی
               </a>{" "}
               فروشگاه ماوی است.

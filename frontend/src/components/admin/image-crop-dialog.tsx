@@ -133,15 +133,15 @@ export default function ImageCropDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !isSaving && onCancel()}>
       <DialogContent
-        className="bg-[#0f0f0f] border border-white/10 text-white w-[95vw] sm:max-w-2xl p-6 max-h-[92vh] overflow-y-auto z-[80]"
+        className="w-[95vw] sm:max-w-2xl max-h-[92vh] overflow-y-auto z-[80]"
         dir="rtl"
       >
-        <DialogHeader className="border-b border-white/10 pb-4">
-          <DialogTitle className="text-base font-black flex items-center gap-2">{title}</DialogTitle>
+        <DialogHeader aria-hidden="true" className="border-b border-border pb-4">
+          <DialogTitle aria-hidden="true" className="text-base font-bold flex items-center gap-2">{title}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 mt-2">
-          <div className="relative h-[300px] sm:h-[380px] bg-black rounded-2xl overflow-hidden border border-white/10 [touch-action:none]">
+          <div className="relative h-[300px] sm:h-[380px] bg-black rounded-2xl overflow-hidden border border-border [touch-action:none]">
             {src && canMountCropper && (
               <Cropper
                 image={src}
@@ -162,13 +162,13 @@ export default function ImageCropDialog({
           </div>
 
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex gap-1 bg-[#181818] p-0.5 rounded-lg border border-white/10 text-[11px]" role="group" aria-label="نوع قاب کراپ">
+            <div className="flex gap-1 bg-card p-0.5 rounded-lg border border-border text-[11px]" role="group" aria-label="نوع قاب کراپ">
               <button
                 type="button"
                 onClick={() => switchFrameMode("full")}
                 aria-pressed={frameMode === "full"}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  frameMode === "full" ? "bg-white text-black font-bold" : "text-gray-400 hover:text-white"
+                className={`min-h-10 px-3 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  frameMode === "full" ? "bg-primary text-primary-foreground font-bold" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 تمام تصویر
@@ -177,20 +177,20 @@ export default function ImageCropDialog({
                 type="button"
                 onClick={() => switchFrameMode("target")}
                 aria-pressed={frameMode === "target"}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  frameMode === "target" ? "bg-white text-black font-bold" : "text-gray-400 hover:text-white"
+                className={`min-h-10 px-3 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  frameMode === "target" ? "bg-primary text-primary-foreground font-bold" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 قاب نسبت هدف
               </button>
             </div>
-            <p className="text-[11px] text-gray-400 leading-relaxed">
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
               در «تمام تصویر» کل تصویر داخل قاب است؛ برای بریدن بخشی، بزرگ‌نمایی کنید.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="text-[11px] font-bold text-gray-300 shrink-0" htmlFor="crop-zoom">
+            <label className="text-[11px] font-bold text-foreground shrink-0" htmlFor="crop-zoom">
               بزرگ‌نمایی
             </label>
             <input
@@ -201,16 +201,16 @@ export default function ImageCropDialog({
               step={0.01}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
-              className="flex-1 min-w-[140px] accent-[#0082CA] cursor-pointer"
+              className="flex-1 min-w-[140px] accent-primary cursor-pointer"
             />
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setRotation((r) => (r + 90) % 360)}
                 aria-label="چرخش ۹۰ درجه"
-                className="h-9 px-3 rounded-xl border border-white/10 bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-10 px-3 rounded-xl border border-border bg-muted text-foreground hover:text-foreground hover:bg-accent text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <RotateCw className="w-3.5 h-3.5" />
+                <RotateCw aria-hidden="true" className="w-3.5 h-3.5" />
                 چرخش ۹۰°
               </button>
               <button
@@ -221,27 +221,27 @@ export default function ImageCropDialog({
                   setRotation(0);
                 }}
                 aria-label="بازنشانی کراپ"
-                className="h-9 px-3 rounded-xl border border-white/10 bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-10 px-3 rounded-xl border border-border bg-muted text-foreground hover:text-foreground hover:bg-accent text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
                 بازنشانی
               </button>
             </div>
           </div>
 
           {croppedAreaPixels && (
-            <p className="text-[10px] text-gray-400 font-mono" dir="ltr">
+            <p className="text-[11px] text-muted-foreground font-mono" dir="ltr">
               {toPersianDigits(outputWidth)} × {toPersianDigits(outputHeight)}
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
             <Button
               type="button"
               onClick={onCancel}
               disabled={isSaving}
               variant="ghost"
-              className="h-10 px-4 rounded-xl text-xs text-gray-300 hover:text-white hover:bg-white/10"
+              className="h-10 px-4 rounded-xl text-xs text-foreground hover:text-foreground hover:bg-accent"
             >
               انصراف
             </Button>
@@ -249,9 +249,9 @@ export default function ImageCropDialog({
               type="button"
               onClick={handleConfirm}
               disabled={isSaving || !croppedAreaPixels}
-              className="h-10 px-5 rounded-xl bg-[#0082CA] hover:bg-[#006CA8] text-white text-xs font-bold flex items-center gap-2"
+              className="h-10 px-5 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold flex items-center gap-2"
             >
-              {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {isSaving && <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin" />}
               ذخیره تصویر
             </Button>
           </div>

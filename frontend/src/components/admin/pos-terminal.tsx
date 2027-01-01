@@ -19,6 +19,7 @@ import {
   Loader2,
   ArrowRight,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -388,19 +389,19 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
       onClick={keepFocus}
     >
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-white/10">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-border">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
-            <Barcode className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+            <Barcode aria-hidden="true" className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base md:text-lg font-black text-white flex items-center gap-2">
+            <h2 className="text-base md:text-lg font-bold text-foreground flex items-center gap-2">
               صندوق فروش حضوری و بارکدخوان
-              <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 سیستم انبار آنلاین
               </span>
             </h2>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-muted-foreground">
               لباس را مقابل بارکدخوان بگیرید تا مستقیماً به فاکتور افزوده شود.
             </p>
           </div>
@@ -413,9 +414,9 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
               variant="outline"
               size="sm"
               onClick={handleClearBasket}
-              className="h-9 px-3 rounded-xl border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs flex items-center gap-1.5"
+              className="h-9 px-3 rounded-xl border-destructive/30 bg-destructive/10 hover:bg-destructive/10 text-destructive font-bold text-xs flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
               <span>فاکتور جدید</span>
             </Button>
           )}
@@ -426,7 +427,7 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
               variant="ghost"
               size="sm"
               onClick={onClose}
-              className="h-9 px-3 rounded-xl text-gray-400 hover:text-white text-xs font-bold"
+              className="h-9 px-3 rounded-xl text-muted-foreground hover:text-foreground text-xs font-bold"
             >
               بستن
             </Button>
@@ -443,8 +444,8 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
           }}
           className="relative flex items-center"
         >
-          <div className="relative flex-1 flex items-center bg-[#141414] border-2 border-cyan-500/50 focus-within:border-cyan-400 rounded-2xl px-4 py-2 transition-all shadow-lg shadow-cyan-500/5">
-            <Barcode className="w-6 h-6 text-cyan-400 shrink-0 ml-3 animate-pulse" />
+          <div className="relative flex-1 flex items-center bg-card border-2 border-primary/20 focus-within:border-ring rounded-2xl px-4 py-2 transition-colors ">
+            <Barcode aria-hidden="true" className="w-6 h-6 text-primary shrink-0 ms-3" />
             <input
               ref={inputRef}
               type="text"
@@ -453,7 +454,7 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
               onKeyDown={handleInputKeyDown}
               disabled={isScanning || isCheckingOut}
               placeholder="آماده اسکن بارکد (با دستگاه بارکدخوان یا تایپ دستی)..."
-              className="flex-1 bg-transparent border-none outline-none text-white font-mono text-sm md:text-base placeholder:text-gray-500 placeholder:font-sans placeholder:text-xs"
+              className="flex-1 bg-transparent border-none outline-none text-foreground font-mono text-sm md:text-base placeholder:text-muted-foreground placeholder:font-sans placeholder:text-xs focus-visible:ring-2 focus-visible:ring-ring"
               autoFocus
               dir="ltr"
             />
@@ -461,9 +462,10 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
               <button
                 type="button"
                 onClick={() => setBarcodeInput("")}
-                className="text-gray-400 hover:text-white px-2 text-sm"
+                aria-label="پاک کردن بارکد"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                ✕
+                <X aria-hidden="true" className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -471,12 +473,12 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
           <Button
             type="submit"
             disabled={isScanning || !barcodeInput.trim()}
-            className="mr-3 h-12 px-5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs md:text-sm flex items-center gap-2 shrink-0 shadow-md shadow-cyan-500/20"
+            className="me-3 h-12 px-5 rounded-2xl bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs md:text-sm flex items-center gap-2 shrink-0"
           >
             {isScanning ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
             ) : (
-              <Search className="w-4 h-4" />
+              <Search aria-hidden="true" className="w-4 h-4" />
             )}
             <span>جستجو / ثبت</span>
           </Button>
@@ -484,16 +486,16 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
       </div>
 
       {/* Main Cart Items Workspace */}
-      <div className="flex-1 overflow-y-auto min-h-[220px] max-h-[50vh] bg-[#111111] border border-white/10 rounded-2xl p-3 md:p-4 mb-4">
+      <div className="flex-1 overflow-y-auto min-h-[220px] max-h-[50vh] bg-card border border-border rounded-2xl p-3 md:p-4 mb-4">
         {cartItems.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center p-6 text-gray-500">
-            <div className="w-16 h-16 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 mb-3">
-              <Barcode className="w-8 h-8 opacity-40" />
+          <div className="h-full flex flex-col items-center justify-center text-center p-6 text-muted-foreground">
+            <div className="w-16 h-16 rounded-2xl bg-muted border border-border flex items-center justify-center text-muted-foreground mb-3">
+              <Barcode aria-hidden="true" className="w-8 h-8 opacity-40" />
             </div>
-            <h3 className="text-sm font-bold text-gray-300 mb-1">
+            <h3 className="text-sm font-bold text-foreground mb-1">
               هنوز کالایی به فاکتور اضافه نشده است
             </h3>
-            <p className="text-xs text-gray-500 max-w-sm">
+            <p className="text-xs text-muted-foreground max-w-sm">
               دستگاه بارکدخوان را روی اتیکت لباس بگیرید. اقلام به صورت خودکار با تعداد و قیمت واحد در این جدول درج می‌شوند.
             </p>
           </div>
@@ -512,28 +514,28 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
               return (
                 <div
                   key={item.variant.id}
-                  className="bg-[#161616] hover:bg-[#1a1a1a] border border-white/5 hover:border-white/10 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-colors"
+                  className="bg-card hover:bg-muted border border-border hover:border-primary/30 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-colors"
                 >
                   {/* Title & Options */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-white text-xs md:text-sm truncate">
+                      <span className="font-bold text-foreground text-xs md:text-sm truncate">
                         {item.variant.product_title}
                       </span>
-                      <span className="text-[10px] text-cyan-400 font-mono bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md" dir="ltr">
+                      <span className="text-[11px] text-primary font-mono bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md" dir="ltr">
                         {item.variant.barcode || item.variant.sku}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs text-gray-400 mt-1 flex-wrap">
-                      <span className="text-gray-300 font-medium">{optionsSummary}</span>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1 flex-wrap">
+                      <span className="text-foreground font-medium">{optionsSummary}</span>
                       <span>•</span>
                       <span>
                         موجودی قفسه:{" "}
-                        <strong className="text-white font-mono">{item.variant.stock}</strong> عدد
+                        <strong className="text-foreground font-mono">{item.variant.stock}</strong> عدد
                       </span>
                       {item.variant.reserved > 0 && (
-                        <span className="text-amber-400/90 text-[11px]">
+                        <span className="text-amber-700 text-[11px]">
                           ({item.variant.reserved} عدد رزرو آنلاین)
                         </span>
                       )}
@@ -541,39 +543,41 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
                   </div>
 
                   {/* Price & Stepper Controls */}
-                  <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/5">
+                  <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                     {/* Unit Price */}
-                    <div className="text-left sm:text-right">
-                      <div className="text-xs font-bold text-emerald-400">
+                    <div className="text-start sm:text-end">
+                      <div className="text-xs font-bold text-emerald-700">
                         {formatPriceNumber(lineTotal)} تومان
                       </div>
-                      <div className="text-[10px] text-gray-500">
+                      <div className="text-[11px] text-muted-foreground">
                         واحد: {formatPriceNumber(item.variant.price)} تومان
                       </div>
                     </div>
 
                     {/* Quantity Stepper */}
-                    <div className="flex items-center gap-1.5 bg-[#202020] border border-white/10 rounded-xl p-1">
+                    <div className="flex items-center gap-1.5 bg-muted border border-border rounded-xl p-1">
                       <button
                         type="button"
                         onClick={() => handleUpdateQuantity(item.variant.id, -1)}
-                        className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-white flex items-center justify-center transition-colors cursor-pointer"
+                        aria-label="کاهش تعداد"
+                        className="h-10 w-10 rounded-lg bg-muted hover:bg-accent text-foreground flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         title="کاهش تعداد"
                       >
-                        <Minus className="w-3.5 h-3.5" />
+                        <Minus aria-hidden="true" className="w-3.5 h-3.5" />
                       </button>
 
-                      <span className="w-8 text-center text-xs font-black text-white font-mono">
+                      <span className="w-8 text-center text-xs font-bold text-foreground font-mono">
                         {item.quantity}
                       </span>
 
                       <button
                         type="button"
                         onClick={() => handleUpdateQuantity(item.variant.id, 1)}
-                        className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-white flex items-center justify-center transition-colors cursor-pointer"
+                        aria-label="افزایش تعداد"
+                        className="h-10 w-10 rounded-lg bg-muted hover:bg-accent text-foreground flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         title="افزایش تعداد"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus aria-hidden="true" className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
@@ -581,10 +585,11 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
                     <button
                       type="button"
                       onClick={() => handleRemoveLine(item.variant.id)}
-                      className="text-gray-500 hover:text-rose-400 p-1.5 transition-colors cursor-pointer"
+                      aria-label="حذف از فاکتور"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:text-destructive transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       title="حذف از فاکتور"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 aria-hidden="true" className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -595,22 +600,22 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
       </div>
 
       {/* Footer / Checkout Controls */}
-      <div className="bg-[#141414] border border-white/10 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 shadow-xl">
+ <div className="bg-card border border-border rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         <div className="flex items-center justify-between md:justify-start gap-6">
           <div>
-            <div className="text-xs text-gray-400">تعداد کل اقلام:</div>
-            <div className="text-sm font-black text-white font-mono mt-0.5">
+            <div className="text-xs text-muted-foreground">تعداد کل اقلام:</div>
+            <div className="text-sm font-bold text-foreground font-mono mt-0.5">
               {totalItemsCount} عدد لباس
             </div>
           </div>
 
-          <div className="h-8 w-px bg-white/10" />
+          <div className="h-8 w-px bg-muted" />
 
           <div>
-            <div className="text-xs text-gray-400">مبلغ نهایی فاکتور:</div>
-            <div className="text-lg md:text-xl font-black text-emerald-400 font-mono mt-0.5">
+            <div className="text-xs text-muted-foreground">مبلغ نهایی فاکتور:</div>
+            <div className="text-lg md:text-xl font-bold text-emerald-700 font-mono mt-0.5">
               {formatPriceNumber(totalAmount)}{" "}
-              <span className="text-xs font-sans text-gray-400">تومان</span>
+              <span className="text-xs font-sans text-muted-foreground">تومان</span>
             </div>
           </div>
         </div>
@@ -620,15 +625,15 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
             type="button"
             disabled={cartItems.length === 0 || isCheckingOut}
             onClick={() => handleCheckout(false)}
-            className="flex-1 md:flex-none h-12 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs md:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition-all cursor-pointer disabled:opacity-50"
+            className="flex-1 md:flex-none h-12 px-6 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs md:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 "
           >
             {isCheckingOut ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
             ) : (
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 aria-hidden="true" className="w-4 h-4" />
             )}
             <span>ثبت فروش و کسر از انبار</span>
-            <kbd className="hidden lg:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-black/30 rounded border border-white/20 mr-1 text-emerald-200">
+            <kbd className="hidden lg:inline-block px-1.5 py-0.5 text-[11px] font-mono bg-muted rounded border border-border me-1 text-emerald-700">
               Space / F2
             </kbd>
           </Button>
@@ -637,15 +642,15 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
 
       {/* Post-Sale Completed Receipt Dialog */}
       <Dialog open={isSuccessModalOpen} onOpenChange={setIsSuccessModalOpen}>
-        <DialogContent className="max-w-lg bg-[#141414] border-white/15 text-white rounded-3xl p-6" dir="rtl">
+        <DialogContent aria-hidden="true" className="max-w-lg">
           <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-2">
-              <CheckCircle2 className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto mb-2">
+              <CheckCircle2 aria-hidden="true" className="w-6 h-6" />
             </div>
-            <DialogTitle className="text-center text-lg font-black text-white">
+            <DialogTitle aria-hidden="true" className="text-center text-lg font-bold text-foreground">
               فروش حضوری با موفقیت ثبت شد
             </DialogTitle>
-            <DialogDescription className="text-center text-xs text-gray-400">
+            <DialogDescription aria-hidden="true" className="text-center text-xs text-muted-foreground">
               موجودی فیزیکی اقلام فوراً از دیتابیس کسر شد و فاکتور فروش صادر گردید.
             </DialogDescription>
           </DialogHeader>
@@ -653,16 +658,16 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
           {completedSale && (
             <div className="space-y-4 my-2">
               {/* Summary Card */}
-              <div className="bg-[#1b1b1b] border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+              <div className="bg-muted border border-border rounded-2xl p-4 flex items-center justify-between">
                 <div>
-                  <div className="text-xs text-gray-400">شماره فاکتور:</div>
-                  <div className="text-sm font-black text-cyan-400 font-mono mt-0.5" dir="ltr">
+                  <div className="text-xs text-muted-foreground">شماره فاکتور:</div>
+                  <div className="text-sm font-bold text-primary font-mono mt-0.5" dir="ltr">
                     {completedSale.order_number}
                   </div>
                 </div>
-                <div className="text-left">
-                  <div className="text-xs text-gray-400">مبلغ دریافتی:</div>
-                  <div className="text-base font-black text-emerald-400 font-mono mt-0.5">
+                <div className="text-start">
+                  <div className="text-xs text-muted-foreground">مبلغ دریافتی:</div>
+                  <div className="text-base font-bold text-emerald-700 font-mono mt-0.5">
                     {formatPriceNumber(completedSale.total)} تومان
                   </div>
                 </div>
@@ -673,30 +678,30 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
                 type="button"
                 onClick={() => handleDownloadInvoice(completedSale.order_number || completedSale.id)}
                 disabled={isDownloadingPdf}
-                className="w-full h-11 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/20"
+                className="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs flex items-center justify-center gap-2 "
               >
                 {isDownloadingPdf ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Printer className="w-4 h-4" />
+                  <Printer aria-hidden="true" className="w-4 h-4" />
                 )}
                 <span>چاپ فاکتور رسمی A5 (PDF)</span>
               </Button>
 
               {/* Optional Post-Sale Enrichment Form */}
-              <form onSubmit={handleSaveInvoiceDetails} className="space-y-3 pt-3 border-t border-white/10">
-                <div className="text-xs font-bold text-gray-300 flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-amber-400" />
+              <form onSubmit={handleSaveInvoiceDetails} className="space-y-3 pt-3 border-t border-border">
+                <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <FileText aria-hidden="true" className="w-3.5 h-3.5 text-amber-700" />
                   <span>اطلاعات تکمیلی فاکتور (اختیاری):</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] text-gray-400">تخفیف اعمال شده:</label>
+                  <label className="text-[11px] text-muted-foreground">تخفیف اعمال شده:</label>
                   <div className="flex gap-1.5">
                     <select
                       value={discountType}
                       onChange={(e) => setDiscountType(e.target.value as any)}
-                      className="bg-[#181818] border border-white/10 rounded-xl px-2.5 text-xs text-white h-9 outline-none cursor-pointer"
+                      className="bg-card border border-border rounded-xl px-2.5 text-xs text-foreground h-9 outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <option value="percent">درصد %</option>
                       <option value="flat">مبلغ (تومان)</option>
@@ -706,19 +711,19 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
                       value={discountValue}
                       onChange={(e) => setDiscountValue(e.target.value)}
                       placeholder={discountType === "percent" ? "مثلاً 10" : "مثلاً 50000"}
-                      className="bg-[#181818] border-white/10 h-9 text-xs text-white rounded-xl font-mono flex-1"
+                      className="bg-card border-border h-9 text-xs text-foreground rounded-xl font-mono flex-1"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] text-gray-400">یادداشت فاکتور:</label>
+                  <label className="text-[11px] text-muted-foreground">یادداشت فاکتور:</label>
                   <Input
                     type="text"
                     value={saleNotes}
                     onChange={(e) => setSaleNotes(e.target.value)}
                     placeholder="مثلاً: امکان تعویض سایز تا ۴۸ ساعت..."
-                    className="bg-[#181818] border-white/10 h-9 text-xs text-white rounded-xl"
+                    className="bg-card border-border h-9 text-xs text-foreground rounded-xl"
                   />
                 </div>
 
@@ -727,7 +732,7 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
                     type="submit"
                     disabled={isUpdatingInvoice}
                     variant="outline"
-                    className="w-full h-9 rounded-xl border-white/15 bg-white/5 hover:bg-white/10 text-white font-bold text-xs cursor-pointer"
+                    className="w-full h-9 rounded-xl border-border bg-muted hover:bg-accent text-foreground font-bold text-xs cursor-pointer"
                   >
                     {isUpdatingInvoice ? "در حال ثبت..." : "بروزرسانی مشخصات فاکتور"}
                   </Button>
@@ -739,10 +744,10 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
                 <Button
                   type="button"
                   onClick={handleNextSale}
-                  className="w-full h-11 rounded-xl bg-white text-black hover:bg-gray-200 font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                  className="w-full h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>ثبت فاکتور بعدی (مشتری جدید)</span>
-                  <ArrowRight className="w-4 h-4 rotate-180" />
+                  <ArrowRight aria-hidden="true" className="w-4 h-4 rotate-180" />
                 </Button>
               </div>
             </div>
@@ -755,15 +760,15 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
         open={reservedConflictModal.open}
         onOpenChange={(open) => setReservedConflictModal((prev) => ({ ...prev, open }))}
       >
-        <DialogContent className="max-w-md bg-[#161616] border-amber-500/30 text-white rounded-3xl p-6" dir="rtl">
+        <DialogContent aria-hidden="true" className="max-w-md">
           <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto mb-2">
-              <ShieldAlert className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto mb-2">
+              <ShieldAlert aria-hidden="true" className="w-6 h-6" />
             </div>
-            <DialogTitle className="text-center text-base font-black text-white">
+            <DialogTitle aria-hidden="true" className="text-center text-base font-bold text-foreground">
               هشدار: کالای رزرو شده برای سفارش آنلاین
             </DialogTitle>
-            <DialogDescription className="text-center text-xs text-gray-300 mt-2 leading-relaxed">
+            <DialogDescription aria-hidden="true" className="text-center text-xs text-foreground mt-2 leading-relaxed">
               {reservedConflictModal.detail}
             </DialogDescription>
           </DialogHeader>
@@ -775,7 +780,7 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
                 setReservedConflictModal({ open: false, detail: "" });
                 handleCheckout(true);
               }}
-              className="flex-1 h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs"
+              className="flex-1 h-11 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs"
             >
               فروش با تخصیص (Override)
             </Button>
@@ -783,7 +788,7 @@ export function PosTerminal({ isModal = false, onClose }: PosTerminalProps) {
               type="button"
               variant="outline"
               onClick={() => setReservedConflictModal({ open: false, detail: "" })}
-              className="h-11 rounded-xl border-white/10 text-gray-400 hover:text-white text-xs"
+              className="h-11 rounded-xl border-border text-muted-foreground hover:text-foreground text-xs"
             >
               انصراف
             </Button>

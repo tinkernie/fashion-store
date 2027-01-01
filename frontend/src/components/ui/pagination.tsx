@@ -8,7 +8,7 @@ const Pagination = ({ className, ...props }: React.ComponentProps<'nav'>) => (
   <nav
     data-slot="pagination"
     role="navigation"
-    aria-label="pagination"
+    aria-label="صفحه‌بندی"
     className={cn('mx-auto flex w-full justify-center', className)}
     {...props}
   />
@@ -25,12 +25,11 @@ function PaginationItem({ className, ...props }: React.ComponentProps<'li'>) {
 const PaginationEllipsis = ({ className, ...props }: React.ComponentProps<'span'>) => (
   <span
     data-slot="pagination-ellipsis"
-    aria-hidden
     className={cn('flex h-9 w-9 items-center justify-center text-muted-foreground', className)}
     {...props}
   >
-    <MoreHorizontal className="h-4 w-4" />
-    <span className="sr-only">More pages</span>
+    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+    <span className="sr-only">صفحات بیشتر</span>
   </span>
 );
 

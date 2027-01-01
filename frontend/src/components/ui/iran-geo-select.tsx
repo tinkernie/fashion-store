@@ -86,6 +86,10 @@ export function IranGeoSelect({
     };
   }, [provinceId]);
 
+  const uid = React.useId();
+  const provinceSelectId = `${uid}-province`;
+  const citySelectId = `${uid}-city`;
+
   const handleProvinceSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
     if (!val) {
@@ -114,25 +118,28 @@ export function IranGeoSelect({
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* Province Select */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+        <label htmlFor={provinceSelectId} className="text-xs font-bold text-foreground flex items-center justify-between">
           <span className="flex items-center gap-1.5">
-            <Building className="w-3.5 h-3.5 text-slate-400" />
+            <Building className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
             استان
           </span>
           {isLoadingProvinces && (
-            <span className="text-[10px] text-slate-400 flex items-center gap-1 font-normal">
-              <Loader2 className="w-3 h-3 animate-spin text-[#0082CA]" />
+            <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-normal">
+              <Loader2 className="w-3 h-3 animate-spin text-primary" aria-hidden="true" />
               در حال دریافت...
             </span>
           )}
         </label>
         <div className="relative">
           <select
+            id={provinceSelectId}
             value={provinceId ? String(provinceId) : ""}
             onChange={handleProvinceSelect}
             disabled={disabled || isLoadingProvinces}
-            className={`w-full h-12 px-3 text-sm rounded-xl bg-sky-50/60 border transition-all appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0082CA] text-slate-800 ${
-              provinceError ? "border-rose-400 bg-rose-50/30" : "border-sky-200"
+            aria-invalid={provinceError ? true : undefined}
+            aria-describedby={provinceError ? `${provinceSelectId}-error` : undefined}
+            className={`w-full h-12 px-3 text-sm rounded-xl bg-card border text-foreground transition-colors duration-150 appearance-none cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 ${
+              provinceError ? "border-destructive" : "border-input"
             }`}
           >
             <option value="">انتخاب استان...</option>
@@ -144,31 +151,34 @@ export function IranGeoSelect({
           </select>
         </div>
         {provinceError && (
-          <p className="text-rose-500 text-xs mt-1">{provinceError}</p>
+          <p id={`${provinceSelectId}-error`} className="text-destructive text-xs mt-1">{provinceError}</p>
         )}
       </div>
 
       {/* City Select */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+        <label htmlFor={citySelectId} className="text-xs font-bold text-foreground flex items-center justify-between">
           <span className="flex items-center gap-1.5">
-            <Building className="w-3.5 h-3.5 text-slate-400" />
+            <Building className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
             شهر
           </span>
           {isLoadingCities && (
-            <span className="text-[10px] text-slate-400 flex items-center gap-1 font-normal">
-              <Loader2 className="w-3 h-3 animate-spin text-[#0082CA]" />
+            <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-normal">
+              <Loader2 className="w-3 h-3 animate-spin text-primary" aria-hidden="true" />
               در حال بارگذاری...
             </span>
           )}
         </label>
         <div className="relative">
           <select
+            id={citySelectId}
             value={cityId ? String(cityId) : ""}
             onChange={handleCitySelect}
             disabled={disabled || !provinceId || isLoadingCities}
-            className={`w-full h-12 px-3 text-sm rounded-xl bg-sky-50/60 border transition-all appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0082CA] text-slate-800 disabled:opacity-60 disabled:cursor-not-allowed ${
-              cityError ? "border-rose-400 bg-rose-50/30" : "border-sky-200"
+            aria-invalid={cityError ? true : undefined}
+            aria-describedby={cityError ? `${citySelectId}-error` : undefined}
+            className={`w-full h-12 px-3 text-sm rounded-xl bg-card border text-foreground transition-colors duration-150 appearance-none cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 disabled:cursor-not-allowed ${
+              cityError ? "border-destructive" : "border-input"
             }`}
           >
             <option value="">
@@ -181,7 +191,7 @@ export function IranGeoSelect({
             ))}
           </select>
         </div>
-        {cityError && <p className="text-rose-500 text-xs mt-1">{cityError}</p>}
+        {cityError && <p id={`${citySelectId}-error`} className="text-destructive text-xs mt-1">{cityError}</p>}
       </div>
     </div>
   );

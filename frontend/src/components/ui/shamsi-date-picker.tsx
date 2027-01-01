@@ -32,7 +32,6 @@ export interface ShamsiDatePickerProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
-  theme?: "dark" | "light"; // default: "dark"
   minYear?: number;
   maxYear?: number;
   yearOrder?: "asc" | "desc";
@@ -45,7 +44,6 @@ export function ShamsiDatePicker({
   placeholder = "انتخاب تاریخ...",
   className = "",
   disabled = false,
-  theme = "dark",
   minYear,
   maxYear,
   yearOrder,
@@ -90,7 +88,7 @@ export function ShamsiDatePicker({
           selectedJd = jd;
         }
       } catch {
-        // ignore
+        // ignore invalid input
       }
     }
   }
@@ -180,7 +178,7 @@ export function ShamsiDatePicker({
     return formatShamsiDate(value, { mode: "full" });
   }, [value, selectedJy, selectedJm, selectedJd]);
 
-  const isLight = theme === "light";
+  const showClear = Boolean(value) && !disabled;
 
   return (
     <div className={cn("relative w-full text-right", className)} dir="rtl">
@@ -190,44 +188,30 @@ export function ShamsiDatePicker({
             type="button"
             disabled={disabled}
             className={cn(
-              "w-full text-right flex items-center justify-between transition-colors focus:outline-none shadow-sm cursor-pointer",
-              isLight
-                ? "h-12 px-3.5 bg-sky-50/50 border border-sky-200 hover:border-sky-300 rounded-xl text-sm text-slate-900 focus:border-[#0082CA] focus:ring-2 focus:ring-[#0082CA]/20"
-                : "h-11 px-3 bg-[#141414] border border-white/10 hover:border-white/20 rounded-xl text-xs text-white focus:border-[#0082CA]/70 focus:ring-2 focus:ring-[#0082CA]/30"
+              "w-full h-11 flex items-center justify-between gap-2 rounded-xl border border-input bg-card px-3 text-right text-sm text-foreground transition-[border-color,box-shadow] duration-150 ease-out outline-none cursor-pointer focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+              showClear && "pe-10"
             )}
           >
-            <div className="flex items-center gap-2 truncate">
-              <Calendar className="w-4 h-4 text-[#0082CA] shrink-0" />
+            <span className="flex min-w-0 items-center gap-2">
+              <Calendar className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
               {displayText ? (
-                <span className={cn("font-bold", isLight ? "text-slate-900" : "text-white")}>
-                  {displayText}
-                </span>
+                <span className="truncate font-medium">{displayText}</span>
               ) : (
-                <span className={isLight ? "text-slate-400 font-normal" : "text-gray-400 font-normal"}>
-                  {placeholder}
-                </span>
+                <span className="truncate text-muted-foreground">{placeholder}</span>
               )}
-            </div>
-            {value && !disabled && (
-              <span
-                role="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleClear();
-                }}
-                className={cn(
-                  "p-1 rounded-md transition-colors",
-                  isLight
-                    ? "hover:text-rose-600 text-slate-400 hover:bg-slate-100"
-                    : "hover:text-rose-400 text-gray-400 hover:bg-white/5"
-                )}
-                title="پاک کردن تاریخ"
-              >
-                <X className="w-3.5 h-3.5" />
-              </span>
-            )}
+            </span>
           </button>
         </PopoverTrigger>
+        {showClear && (
+          <button
+            type="button"
+            aria-label="پاک کردن تاریخ"
+            onClick={handleClear}
+            className="absolute end-1.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
 
         <PopoverContent
           side="top"
@@ -235,34 +219,19 @@ export function ShamsiDatePicker({
           sideOffset={8}
           collisionPadding={12}
           avoidCollisions={true}
-          className={cn(
-            "w-[min(calc(100vw-32px),320px)] p-4 z-50 rounded-2xl shadow-2xl backdrop-blur-xl",
-            isLight
-              ? "bg-white border border-slate-200 text-slate-800"
-              : "bg-[#121212] border border-white/15 text-white"
-          )}
+          className="w-[min(calc(100vw-32px),320px)] p-4 z-50 rounded-2xl"
           dir="rtl"
         >
           <div className="space-y-4">
             {/* Header Navigation with Selects */}
-            <div
-              className={cn(
-                "flex items-center justify-between gap-1 pb-3 border-b",
-                isLight ? "border-slate-100" : "border-white/10"
-              )}
-            >
+            <div className="flex items-center justify-between gap-1 border-b border-border pb-3">
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className={cn(
-                  "p-1.5 rounded-lg transition-colors cursor-pointer",
-                  isLight
-                    ? "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                    : "bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white"
-                )}
-                title="ماه قبل"
+                aria-label="ماه قبل"
+                className="rounded-lg bg-muted p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
 
               <div className="flex items-center gap-2">
@@ -272,29 +241,14 @@ export function ShamsiDatePicker({
                   onValueChange={(val) => setViewMonth(Number(val))}
                 >
                   <SelectTrigger
-                    className={cn(
-                      "h-8 w-[105px] text-xs font-bold rounded-lg cursor-pointer",
-                      isLight
-                        ? "bg-slate-100 border-slate-200 text-slate-800"
-                        : "bg-[#1a1a1a] border-white/10 text-white"
-                    )}
+                    aria-label="ماه"
+                    className="h-9 w-[105px] text-xs font-bold rounded-lg"
                   >
                     <SelectValue placeholder="ماه" />
                   </SelectTrigger>
-                  <SelectContent
-                    className={cn(
-                      "rounded-xl max-h-60",
-                      isLight
-                        ? "bg-white border-slate-200 text-slate-800 shadow-xl"
-                        : "bg-[#1a1a1a] border-white/10 text-white"
-                    )}
-                  >
+                  <SelectContent className="rounded-xl max-h-60">
                     {JALALI_MONTH_NAMES.map((name, idx) => (
-                      <SelectItem
-                        key={name}
-                        value={(idx + 1).toString()}
-                        className="text-xs focus:bg-[#0082CA]/20 cursor-pointer"
-                      >
+                      <SelectItem key={name} value={(idx + 1).toString()} className="text-xs">
                         {name}
                       </SelectItem>
                     ))}
@@ -307,29 +261,14 @@ export function ShamsiDatePicker({
                   onValueChange={(val) => setViewYear(Number(val))}
                 >
                   <SelectTrigger
-                    className={cn(
-                      "h-8 w-[95px] text-xs font-bold rounded-lg font-mono cursor-pointer",
-                      isLight
-                        ? "bg-slate-100 border-slate-200 text-slate-800"
-                        : "bg-[#1a1a1a] border-white/10 text-white"
-                    )}
+                    aria-label="سال"
+                    className="h-9 w-[95px] text-xs font-bold rounded-lg tabular-nums"
                   >
                     <SelectValue placeholder="سال" />
                   </SelectTrigger>
-                  <SelectContent
-                    className={cn(
-                      "rounded-xl max-h-60",
-                      isLight
-                        ? "bg-white border-slate-200 text-slate-800 shadow-xl"
-                        : "bg-[#1a1a1a] border-white/10 text-white"
-                    )}
-                  >
+                  <SelectContent className="rounded-xl max-h-60">
                     {yearOptions.map((y) => (
-                      <SelectItem
-                        key={y}
-                        value={y.toString()}
-                        className="text-xs font-mono focus:bg-[#0082CA]/20 cursor-pointer"
-                      >
+                      <SelectItem key={y} value={y.toString()} className="text-xs tabular-nums">
                         {y.toLocaleString("fa-IR").replace(/٬|,/g, "")}
                       </SelectItem>
                     ))}
@@ -340,30 +279,17 @@ export function ShamsiDatePicker({
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className={cn(
-                  "p-1.5 rounded-lg transition-colors cursor-pointer",
-                  isLight
-                    ? "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                    : "bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white"
-                )}
-                title="ماه بعد"
+                aria-label="ماه بعد"
+                className="rounded-lg bg-muted p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             {/* Weekday Labels (ش، ی، د...) */}
-            <div
-              className={cn(
-                "grid grid-cols-7 gap-1 text-center text-[11px] font-bold",
-                isLight ? "text-slate-400" : "text-gray-400"
-              )}
-            >
+            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-muted-foreground">
               {JALALI_WEEK_DAYS_SHORT.map((day, idx) => (
-                <span
-                  key={day}
-                  className={idx === 6 ? "text-rose-500" : undefined}
-                >
+                <span key={day} className={idx === 6 ? "text-rose-600" : undefined}>
                   {day}
                 </span>
               ))}
@@ -373,7 +299,7 @@ export function ShamsiDatePicker({
             <div className="grid grid-cols-7 gap-1 text-center">
               {/* Empty filler slots for previous month offset */}
               {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-                <div key={`empty-${i}`} className="h-8" />
+                <div key={`empty-${i}`} className="h-10" />
               ))}
 
               {/* Days of current month */}
@@ -394,26 +320,22 @@ export function ShamsiDatePicker({
                     key={dayNum}
                     type="button"
                     onClick={() => handleSelectDay(dayNum)}
+                    aria-pressed={isSelected}
+                    aria-current={isToday ? "date" : undefined}
                     className={cn(
-                      "h-8 rounded-lg text-xs font-bold transition-all flex items-center justify-center relative cursor-pointer",
+                      "relative flex h-10 items-center justify-center rounded-lg text-xs font-bold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isSelected
-                        ? "bg-[#0082CA] text-white shadow-md shadow-[#0082CA]/30 font-black scale-105 z-10"
+ ?"bg-primary text-primary-foreground"
                         : isToday
-                        ? isLight
-                          ? "bg-sky-50 text-[#0082CA] border border-sky-300"
-                          : "bg-white/15 text-white border border-[#0082CA]/60 text-[#0082CA]"
+                        ? "border border-primary/40 bg-primary/5 text-primary"
                         : isFriday
-                        ? isLight
-                          ? "hover:bg-rose-50 text-rose-500"
-                          : "hover:bg-rose-500/20 text-rose-300"
-                        : isLight
-                        ? "hover:bg-slate-100 text-slate-700"
-                        : "hover:bg-white/10 text-gray-200"
+                        ? "text-rose-600 hover:bg-rose-50"
+                        : "text-foreground hover:bg-muted"
                     )}
                   >
                     {dayNum.toLocaleString("fa-IR")}
                     {isToday && !isSelected && (
-                      <span className="w-1 h-1 rounded-full bg-[#0082CA] absolute bottom-1" />
+                      <span className="absolute bottom-1 h-1 w-1 rounded-full bg-primary" aria-hidden="true" />
                     )}
                   </button>
                 );
@@ -421,21 +343,11 @@ export function ShamsiDatePicker({
             </div>
 
             {/* Footer Shortcuts */}
-            <div
-              className={cn(
-                "flex items-center justify-between pt-3 border-t text-xs",
-                isLight ? "border-slate-100" : "border-white/10"
-              )}
-            >
+            <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
               <button
                 type="button"
                 onClick={handleSelectToday}
-                className={cn(
-                  "px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer",
-                  isLight
-                    ? "bg-slate-100 hover:bg-slate-200 text-slate-800"
-                    : "bg-white/10 hover:bg-white/20 text-white"
-                )}
+                className="rounded-lg bg-muted px-2.5 py-2 font-bold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
               >
                 امروز ({todayJd.toLocaleString("fa-IR")}{" "}
                 {JALALI_MONTH_NAMES[todayJm - 1]})
@@ -445,7 +357,7 @@ export function ShamsiDatePicker({
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="px-2.5 py-1 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                  className="rounded-lg px-2.5 py-2 text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                 >
                   پاک کردن
                 </button>

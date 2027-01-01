@@ -48,6 +48,7 @@ export default function AdminBlogPage() {
   const [tags, setTags] = useState<BlogTag[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -104,6 +105,7 @@ export default function AdminBlogPage() {
   // Load posts and tags
   const loadData = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [postsRes, tagsRes] = await Promise.all([
         adminBlogApi.getPosts({
@@ -117,8 +119,9 @@ export default function AdminBlogPage() {
       setPosts(postsRes.results || []);
       setTotalCount(postsRes.count || 0);
       setTags(tagsRes);
+      setLoadError(null);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "خطا در دریافت لیست مقالات وبلاگ"));
+      setLoadError(getApiErrorMessage(err, "دریافت فهرست مقالات ناموفق بود."));
     } finally {
       setIsLoading(false);
     }
@@ -139,11 +142,12 @@ export default function AdminBlogPage() {
           setPosts(postsRes.results || []);
           setTotalCount(postsRes.count || 0);
           setTags(tagsRes);
+          setLoadError(null);
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          toast.error(getApiErrorMessage(err, "خطا در دریافت لیست مقالات وبلاگ"));
+          setLoadError(getApiErrorMessage(err, "دریافت فهرست مقالات ناموفق بود."));
         }
       })
       .finally(() => {
@@ -189,7 +193,6 @@ export default function AdminBlogPage() {
   // Open modal for editing an existing post
   const handleOpenEditModal = async (slug: string) => {
     try {
-      setIsLoading(true);
       const post = await adminBlogApi.getPost(slug);
       setEditingPost(post);
       setActiveLangTab("fa");
@@ -244,8 +247,6 @@ export default function AdminBlogPage() {
       setIsPostModalOpen(true);
     } catch (err) {
       toast.error(getApiErrorMessage(err, "خطا در دریافت جزئیات مقاله"));
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -450,19 +451,19 @@ export default function AdminBlogPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8 font-sans" dir="rtl">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400">
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
               مدیریت مجله و مقالات
             </span>
-            <span className="text-xs text-gray-400">چندزبانه (FA, EN, AR)</span>
+            <span className="text-xs text-muted-foreground">چندزبانه (FA, EN, AR)</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight flex items-center gap-2">
             <span>وبلاگ و مقالات آموزشی</span>
-            <BookOpen className="w-6 h-6 text-[#0082CA]" />
+            <BookOpen aria-hidden="true" className="w-6 h-6 text-primary" />
           </h1>
-          <p className="text-xs sm:text-sm text-gray-400 mt-1">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             تولید محتوا، بهینه‌سازی سئو، مدیریت ترجمه‌ها و انتشار در صفحه اصلی فروشگاه
           </p>
         </div>
@@ -471,17 +472,17 @@ export default function AdminBlogPage() {
           <Button
             onClick={handleOpenTagModal}
             variant="outline"
-            className="rounded-xl border border-white/15 bg-white/5 text-gray-200 hover:bg-white/10 hover:text-white flex items-center gap-1.5"
+            className="rounded-xl border border-border bg-muted text-foreground hover:bg-accent hover:text-foreground flex items-center gap-1.5"
           >
-            <TagIcon className="w-4 h-4 text-sky-400" />
+            <TagIcon aria-hidden="true" className="w-4 h-4 text-primary" />
             <span>مدیریت برچسب‌ها ({tags.length})</span>
           </Button>
 
           <Button
             onClick={handleOpenCreateModal}
-            className="rounded-xl bg-[#0082CA] hover:bg-[#006CA8] text-white shadow-lg shadow-[#0082CA]/25 flex items-center gap-1.5 font-bold text-xs"
+            className="rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground flex items-center gap-1.5 font-bold text-xs "
           >
-            <Plus className="w-4 h-4" />
+            <Plus aria-hidden="true" className="w-4 h-4" />
             <span>نگارش مقاله جدید</span>
           </Button>
         </div>
@@ -489,82 +490,94 @@ export default function AdminBlogPage() {
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-[#111111] border border-white/10 shadow-xl flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-card border border-border flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-400 font-medium">کل مقالات</p>
-            <p className="text-2xl font-black text-white mt-1">{totalCount}</p>
+            <p className="text-xs text-muted-foreground font-medium">کل مقالات</p>
+            <p className="text-2xl font-bold text-foreground mt-1">{totalCount.toLocaleString("fa-IR")}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center">
-            <FileText className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+            <FileText aria-hidden="true" className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#111111] border border-white/10 shadow-xl flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-card border border-border flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-400 font-medium">منتشر شده</p>
-            <p className="text-2xl font-black text-emerald-400 mt-1">{publishedCount}</p>
+            <p className="text-xs text-muted-foreground font-medium">منتشر شده</p>
+            <p className="text-2xl font-bold text-emerald-700 mt-1">{publishedCount.toLocaleString("fa-IR")}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
-            <CheckCircle2 className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+            <CheckCircle2 aria-hidden="true" className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#111111] border border-white/10 shadow-xl flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-card border border-border flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-400 font-medium">پیش‌نویس</p>
-            <p className="text-2xl font-black text-amber-400 mt-1">{draftCount}</p>
+            <p className="text-xs text-muted-foreground font-medium">پیش‌نویس</p>
+            <p className="text-2xl font-bold text-amber-700 mt-1">{draftCount.toLocaleString("fa-IR")}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
-            <Clock className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center">
+            <Clock aria-hidden="true" className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#111111] border border-white/10 shadow-xl flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-card border border-border flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-400 font-medium">برچسب‌های موضوعی</p>
-            <p className="text-2xl font-black text-white mt-1">{tags.length}</p>
+            <p className="text-xs text-muted-foreground font-medium">برچسب‌های موضوعی</p>
+            <p className="text-2xl font-bold text-foreground mt-1">{tags.length.toLocaleString("fa-IR")}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center">
-            <TagIcon className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+            <TagIcon aria-hidden="true" className="w-5 h-5" />
           </div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="p-4 bg-[#111111] border border-white/10 rounded-2xl shadow-xl flex flex-col md:flex-row items-center gap-3 justify-between">
+      <div className="p-4 bg-card border border-border rounded-2xl flex flex-col md:flex-row items-center gap-3 justify-between">
         <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2" />
+          <Search aria-hidden="true" className="w-4 h-4 text-muted-foreground absolute end-3 top-1/2 -translate-y-1/2" />
           <Input
+            type="search"
+            aria-label="جستجو در مقالات"
             placeholder="جستجو در عنوان یا متن مقالات..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pr-9 rounded-xl bg-[#0a0a0a] border-white/10 text-white focus-visible:ring-[#0082CA] text-xs h-10"
+            className="pe-9 rounded-xl bg-background border-border text-foreground focus-visible:ring-ring text-xs h-11 focus-visible:ring-2"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {/* Status selector */}
-          <div className="flex items-center bg-[#1a1a1a] border border-white/10 rounded-xl p-0.5 text-xs font-semibold">
+          <div
+            role="group"
+            aria-label="فیلتر وضعیت انتشار"
+            className="flex items-center bg-muted border border-border rounded-xl p-0.5 text-xs font-semibold"
+          >
             <button
+              type="button"
+              aria-pressed={statusFilter === "all"}
               onClick={() => setStatusFilter("all")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                statusFilter === "all" ? "bg-white text-black shadow-sm" : "text-gray-400 hover:text-white"
+              className={`min-h-11 px-3 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                statusFilter === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              همه ({totalCount})
+              همه ({totalCount.toLocaleString("fa-IR")})
             </button>
             <button
+              type="button"
+              aria-pressed={statusFilter === "published"}
               onClick={() => setStatusFilter("published")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                statusFilter === "published" ? "bg-emerald-500 text-white shadow-sm" : "text-gray-400 hover:text-white"
+              className={`min-h-11 px-3 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                statusFilter === "published" ? "bg-emerald-700 text-white" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               منتشر شده
             </button>
             <button
+              type="button"
+              aria-pressed={statusFilter === "draft"}
               onClick={() => setStatusFilter("draft")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                statusFilter === "draft" ? "bg-amber-500 text-white shadow-sm" : "text-gray-400 hover:text-white"
+              className={`min-h-11 px-3 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                statusFilter === "draft" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               پیش‌نویس
@@ -573,9 +586,10 @@ export default function AdminBlogPage() {
 
           {/* Tag filter dropdown */}
           <select
+            aria-label="فیلتر برچسب"
             value={selectedTagSlug}
             onChange={(e) => setSelectedTagSlug(e.target.value)}
-            className="text-xs bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2 text-gray-200 outline-none focus:ring-1 focus:ring-[#0082CA]"
+            className="h-11 text-xs bg-background border border-border rounded-xl px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">همه برچسب‌ها</option>
             {tags.map((t) => (
@@ -586,70 +600,81 @@ export default function AdminBlogPage() {
           </select>
 
           <Button
+            type="button"
+            aria-label="بروزرسانی فهرست مقالات"
             onClick={() => loadData()}
             variant="ghost"
             size="sm"
-            className="rounded-xl text-gray-400 hover:text-white hover:bg-white/10"
+            disabled={isLoading}
+            className="h-11 w-11 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw aria-hidden="true" className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
           </Button>
         </div>
       </div>
 
       {/* Posts Table / List */}
-      <div className="bg-[#111111] border border-white/10 rounded-3xl shadow-xl overflow-hidden">
+      <div className="bg-card border border-border rounded-2xl overflow-hidden">
         {isLoading ? (
-          <div className="p-12 text-center space-y-3">
-            <RefreshCw className="w-6 h-6 animate-spin text-[#0082CA] mx-auto" />
-            <p className="text-xs text-slate-500">در حال دریافت مقالات وبلاگ...</p>
+          <div role="status" aria-live="polite" className="p-12 text-center space-y-3">
+            <RefreshCw aria-hidden="true" className="w-6 h-6 animate-spin text-primary mx-auto" />
+            <p className="text-xs text-muted-foreground">در حال دریافت مقالات وبلاگ...</p>
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="p-12 text-center space-y-3">
+            <p className="text-sm font-bold text-foreground">دریافت فهرست مقالات ناموفق بود</p>
+            <p className="text-xs text-muted-foreground">{loadError}</p>
+            <Button type="button" variant="outline" onClick={() => loadData()} className="h-11 rounded-xl">
+              تلاش دوباره
+            </Button>
           </div>
         ) : posts.length === 0 ? (
           <div className="p-12 text-center space-y-3">
-            <FileText className="w-10 h-10 text-gray-500 mx-auto" />
-            <p className="text-sm font-bold text-white">مقاله‌ای یافت نشد</p>
-            <p className="text-xs text-gray-400">
+            <FileText aria-hidden="true" className="w-10 h-10 text-muted-foreground mx-auto" />
+            <p className="text-sm font-bold text-foreground">مقاله‌ای یافت نشد</p>
+            <p className="text-xs text-muted-foreground">
               هنوز مقاله‌ای با این فیلترها ثبت نشده است. می‌توانید با زدن دکمه «نگارش مقاله جدید» شروع کنید.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
-              <thead className="bg-[#161616] border-b border-white/10 text-gray-300 font-bold">
+            <table className="w-full text-end text-xs">
+              <thead className="bg-card border-b border-border text-foreground font-bold">
                 <tr>
-                  <th className="p-3.5">تصویر</th>
-                  <th className="p-3.5">عنوان و نامک</th>
-                  <th className="p-3.5">وضعیت</th>
-                  <th className="p-3.5">زبان‌ها</th>
-                  <th className="p-3.5">برچسب‌ها</th>
-                  <th className="p-3.5">زمان مطالعه</th>
-                  <th className="p-3.5">تاریخ انتشار</th>
-                  <th className="p-3.5 text-center">عملیات</th>
+                  <th scope="col" className="p-3.5">تصویر</th>
+                  <th scope="col" className="p-3.5">عنوان و نامک</th>
+                  <th scope="col" className="p-3.5">وضعیت</th>
+                  <th scope="col" className="p-3.5">زبان‌ها</th>
+                  <th scope="col" className="p-3.5">برچسب‌ها</th>
+                  <th scope="col" className="p-3.5">زمان مطالعه</th>
+                  <th scope="col" className="p-3.5">تاریخ انتشار</th>
+                  <th scope="col" className="p-3.5 text-center">عملیات</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-border">
                 {posts.map((post) => {
                   const hasEn = post.translations?.some((t) => t.language === "en");
                   const hasAr = post.translations?.some((t) => t.language === "ar");
 
                   return (
-                    <tr key={post.id} className="hover:bg-white/5 transition-colors">
+                    <tr key={post.id} className="hover:bg-accent transition-colors">
                       <td className="p-3.5 w-16">
                         {post.cover_image ? (
                           <img
                             src={post.cover_image}
                             alt={post.title}
-                            className="w-14 h-10 object-cover rounded-lg border border-white/10"
+                            className="w-14 h-10 object-cover rounded-lg border border-border"
                           />
                         ) : (
-                          <div className="w-14 h-10 rounded-lg bg-white/5 text-sky-400 flex items-center justify-center border border-white/10 text-[10px] font-bold">
+                          <div className="w-14 h-10 rounded-lg bg-muted text-primary flex items-center justify-center border border-border text-[11px] font-bold">
                             MAVI
                           </div>
                         )}
                       </td>
 
                       <td className="p-3.5 max-w-xs">
-                        <p className="font-bold text-white line-clamp-1">{post.title}</p>
-                        <p className="text-[11px] text-gray-400 font-mono mt-0.5 line-clamp-1" dir="ltr">
+                        <p className="font-bold text-foreground line-clamp-1">{post.title}</p>
+                        <p className="text-[11px] text-muted-foreground font-mono mt-0.5 line-clamp-1" dir="ltr">
                           /blog/{post.slug}
                         </p>
                       </td>
@@ -657,12 +682,12 @@ export default function AdminBlogPage() {
                       <td className="p-3.5 whitespace-nowrap">
                         {post.status === "published" ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[11px]">
-                            <CheckCircle2 className="w-3 h-3" />
+                            <CheckCircle2 aria-hidden="true" className="w-3 h-3" />
                             <span>منتشر شده</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-semibold text-[11px]">
-                            <Clock className="w-3 h-3" />
+                            <Clock aria-hidden="true" className="w-3 h-3" />
                             <span>پیش‌نویس</span>
                           </span>
                         )}
@@ -670,19 +695,19 @@ export default function AdminBlogPage() {
 
                       <td className="p-3.5 whitespace-nowrap">
                         <div className="flex items-center gap-1">
-                          <span className="px-1.5 py-0.5 rounded bg-sky-100 text-[#0082CA] font-bold text-[10px]">
+                          <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold text-[11px]">
                             FA
                           </span>
                           <span
-                            className={`px-1.5 py-0.5 rounded font-bold text-[10px] ${
-                              hasEn ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"
+                            className={`px-1.5 py-0.5 rounded font-bold text-[11px] ${
+                              hasEn ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"
                             }`}
                           >
                             EN
                           </span>
                           <span
-                            className={`px-1.5 py-0.5 rounded font-bold text-[10px] ${
-                              hasAr ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"
+                            className={`px-1.5 py-0.5 rounded font-bold text-[11px] ${
+                              hasAr ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"
                             }`}
                           >
                             AR
@@ -696,25 +721,25 @@ export default function AdminBlogPage() {
                             post.tags.slice(0, 2).map((t) => (
                               <span
                                 key={t.id}
-                                className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px]"
+                                className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px]"
                               >
                                 {t.name}
                               </span>
                             ))
                           ) : (
-                            <span className="text-slate-400 text-[11px]">—</span>
+                            <span className="text-muted-foreground text-[11px]">ثبت نشده</span>
                           )}
                           {post.tags && post.tags.length > 2 && (
-                            <span className="text-[10px] text-slate-400">+{post.tags.length - 2}</span>
+                            <span className="text-[11px] text-muted-foreground">+{(post.tags.length - 2).toLocaleString("fa-IR")}</span>
                           )}
                         </div>
                       </td>
 
-                      <td className="p-3.5 whitespace-nowrap text-gray-300">
-                        {post.reading_minutes} دقیقه
+                      <td className="p-3.5 whitespace-nowrap text-foreground">
+                        {Number(post.reading_minutes || 0).toLocaleString("fa-IR")} دقیقه
                       </td>
 
-                      <td className="p-3.5 whitespace-nowrap text-gray-400">
+                      <td className="p-3.5 whitespace-nowrap text-muted-foreground">
                         {post.published_at ? formatShamsiDate(post.published_at) : "هنوز منتشر نشده"}
                       </td>
 
@@ -722,10 +747,12 @@ export default function AdminBlogPage() {
                         <div className="flex items-center justify-center gap-1">
                           {/* Toggle publish button */}
                           <Button
+                            type="button"
                             onClick={() => handleTogglePublish(post)}
                             variant="ghost"
                             size="sm"
-                            className="h-8 px-2 text-xs rounded-lg hover:bg-white/10 text-gray-300 hover:text-white"
+                            className="h-10 px-3 text-xs rounded-xl hover:bg-accent text-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={post.status === "published" ? `عدم انتشار ${post.title}` : `انتشار ${post.title}`}
                             title={post.status === "published" ? "تبدیل به پیش‌نویس" : "انتشار فوری"}
                           >
                             {post.status === "published" ? "عدم انتشار" : "انتشار"}
@@ -733,13 +760,15 @@ export default function AdminBlogPage() {
 
                           {/* Edit button */}
                           <Button
+                            type="button"
                             onClick={() => handleOpenEditModal(post.slug)}
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0 rounded-lg text-gray-300 hover:bg-white/10 hover:text-sky-400"
+                            className="h-10 w-10 p-0 rounded-xl text-foreground hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={`ویرایش مقاله ${post.title}`}
                             title="ویرایش مقاله"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil aria-hidden="true" className="w-3.5 h-3.5" />
                           </Button>
 
                           {/* View in Storefront */}
@@ -747,23 +776,30 @@ export default function AdminBlogPage() {
                             asChild
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white"
+                            className="h-10 w-10 p-0 rounded-xl text-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             title="مشاهده در سایت"
                           >
-                            <Link href={`/blog/${post.slug}`} target="_blank">
-                              <ExternalLink className="w-3.5 h-3.5" />
+                            <Link
+                              href={`/blog/${post.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`مشاهده مقاله ${post.title} در سایت`}
+                            >
+                              <ExternalLink aria-hidden="true" className="w-3.5 h-3.5" />
                             </Link>
                           </Button>
 
                           {/* Delete button */}
                           <Button
+                            type="button"
                             onClick={() => setDeleteConfirmSlug(post.slug)}
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0 rounded-lg text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
+                            className="h-10 w-10 p-0 rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={`حذف مقاله ${post.title}`}
                             title="حذف مقاله"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
                           </Button>
                         </div>
                       </td>
@@ -790,27 +826,28 @@ export default function AdminBlogPage() {
 
       {/* Post Authoring Modal (Full screen / large) */}
       <Dialog open={isPostModalOpen} onOpenChange={setIsPostModalOpen}>
-        <DialogContent className="w-[96vw] max-w-7xl sm:max-w-7xl max-h-[94vh] overflow-y-auto p-6 md:p-8 font-sans" dir="rtl">
-          <DialogHeader className="border-b border-sky-100 pb-4">
+        <DialogContent aria-hidden="true" className="w-[96vw] max-w-7xl sm:max-w-7xl max-h-[94vh] overflow-y-auto p-6 md:p-8 font-sans" dir="rtl">
+          <DialogHeader aria-hidden="true" className="border-b border-border pb-4">
             <div className="flex items-center justify-between">
               <div>
-                <DialogTitle className="text-xl font-bold text-slate-900">
+                <DialogTitle aria-hidden="true" className="text-xl font-bold text-foreground">
                   {editingPost ? "ویرایش مقاله وبلاگ" : "نگارش مقاله جدید"}
                 </DialogTitle>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   پشتیبانی کامل از سئو، چندزبانگی (فارسی، انگلیسی، عربی) و ویرایشگر امن HTML
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-600">وضعیت:</span>
+                <span className="text-xs font-semibold text-muted-foreground">وضعیت:</span>
                 <select
+                  aria-label="وضعیت مقاله"
                   value={postStatus}
                   onChange={(e) => setPostStatus(e.target.value as "draft" | "published")}
-                  className="text-xs bg-slate-50 border border-sky-200 rounded-lg px-2.5 py-1.5 font-bold outline-none"
+                  className="h-11 text-xs bg-muted border border-border rounded-xl px-3 font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <option value="published">منتشر شده (Published)</option>
-                  <option value="draft">پیش‌نویس (Draft)</option>
+                  <option value="published">منتشر شده</option>
+                  <option value="draft">پیش‌نویس</option>
                 </select>
               </div>
             </div>
@@ -821,7 +858,7 @@ export default function AdminBlogPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Cover Image */}
               <div className="md:col-span-1 space-y-2">
-                <label className="text-xs font-bold text-slate-700 block">تصویر شاخص مقاله</label>
+                <label className="text-xs font-bold text-foreground block">تصویر شاخص مقاله</label>
                 <MediaUploader
                   value={postCoverImage}
                   onChange={setPostCoverImage}
@@ -837,22 +874,22 @@ export default function AdminBlogPage() {
                 {/* Tags selection */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-bold text-slate-700">برچسب‌های موضوعی</label>
+                    <label className="text-xs font-bold text-foreground">برچسب‌های موضوعی</label>
                     <button
                       type="button"
                       onClick={() => {
                         setIsPostModalOpen(false);
                         handleOpenTagModal();
                       }}
-                      className="text-[11px] text-[#0082CA] hover:underline flex items-center gap-1"
+                      className="text-[11px] text-primary hover:underline flex items-center gap-1"
                     >
-                      <Plus className="w-3 h-3" />
+                      <Plus aria-hidden="true" className="w-3 h-3" />
                       <span>افزودن برچسب جدید</span>
                     </button>
                   </div>
-                  <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-sky-100 rounded-xl min-h-[50px]">
+                  <div className="flex flex-wrap gap-2 p-3 bg-muted border border-border rounded-xl min-h-[50px]">
                     {tags.length === 0 ? (
-                      <span className="text-xs text-slate-400">هنوز برچسبی تعریف نشده است.</span>
+                      <span className="text-xs text-muted-foreground">هنوز برچسبی تعریف نشده است.</span>
                     ) : (
                       tags.map((tag) => {
                         const isSelected = selectedTagIds.includes(tag.id);
@@ -865,14 +902,14 @@ export default function AdminBlogPage() {
                                 isSelected ? prev.filter((id) => id !== tag.id) : [...prev, tag.id]
                               );
                             }}
-                            className={`px-3 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 ${
+                            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
                               isSelected
-                                ? "bg-[#0082CA] text-white shadow-sm"
-                                : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-100"
+ ?"bg-primary text-primary-foreground"
+                                : "bg-card text-foreground border border-border hover:bg-accent"
                             }`}
                           >
                             <span>{tag.name}</span>
-                            {isSelected && <Check className="w-3 h-3" />}
+                            {isSelected && <Check aria-hidden="true" className="w-3 h-3" />}
                           </button>
                         );
                       })
@@ -882,7 +919,7 @@ export default function AdminBlogPage() {
 
                 {/* Persian Slug */}
                 <div>
-                  <label className="text-xs font-bold text-slate-700 mb-1 block">
+                  <label className="text-xs font-bold text-foreground mb-1 block">
                     نامک یکتا (Slug) به زبان فارسی
                   </label>
                   <Input
@@ -892,7 +929,7 @@ export default function AdminBlogPage() {
                     dir="ltr"
                     className="font-mono text-xs rounded-xl"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-muted-foreground mt-1">
                     در آدرس URL صفحه قرار می‌گیرد. در صورت تغییر، سیستم به‌طور خودکار هدایت ۳۰۱ ایجاد می‌کند.
                   </p>
                 </div>
@@ -900,26 +937,26 @@ export default function AdminBlogPage() {
             </div>
 
             {/* Language Tabs (FA / EN / AR) */}
-            <div className="border border-sky-100 rounded-2xl p-4 bg-slate-50/50">
+            <div className="border border-border rounded-2xl p-4 bg-muted">
               <Tabs value={activeLangTab} onValueChange={(val) => setActiveLangTab(val as BlogLanguage)} dir="rtl">
-                <div className="flex items-center justify-between mb-4 border-b border-sky-100 pb-3">
+                <div className="flex items-center justify-between mb-4 border-b border-border pb-3">
                   <div className="flex items-center gap-2">
-                    <Languages className="w-4 h-4 text-[#0082CA]" />
-                    <span className="text-xs font-bold text-slate-800">محتوای مقاله به تفکیک زبان:</span>
+                    <Languages aria-hidden="true" className="w-4 h-4 text-primary" />
+                    <span className="text-xs font-bold text-foreground">محتوای مقاله به تفکیک زبان:</span>
                   </div>
 
-                  <TabsList className="bg-white border border-slate-200">
-                    <TabsTrigger value="fa" className="text-xs gap-1.5 data-[state=active]:bg-[#0082CA] data-[state=active]:text-white">
+                  <TabsList aria-hidden="true" className="bg-card border border-border">
+                    <TabsTrigger value="fa" className="text-xs gap-1.5 data-[state=active]:bg-primary text-primary-foreground">
                       <span>🇮🇷 فارسی</span>
-                      <span className="text-[10px] opacity-75">(پایه)</span>
+                      <span className="text-[11px] opacity-75">(پایه)</span>
                     </TabsTrigger>
-                    <TabsTrigger value="en" className="text-xs gap-1.5 data-[state=active]:bg-[#0082CA] data-[state=active]:text-white">
+                    <TabsTrigger value="en" className="text-xs gap-1.5 data-[state=active]:bg-primary text-primary-foreground">
                       <span>🇬🇧 English</span>
-                      {enTitle && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+                      {enTitle && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                     </TabsTrigger>
-                    <TabsTrigger value="ar" className="text-xs gap-1.5 data-[state=active]:bg-[#0082CA] data-[state=active]:text-white">
+                    <TabsTrigger value="ar" className="text-xs gap-1.5 data-[state=active]:bg-primary text-primary-foreground">
                       <span>🇦🇪 العربية</span>
-                      {arTitle && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+                      {arTitle && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                     </TabsTrigger>
                   </TabsList>
                 </div>
@@ -927,7 +964,7 @@ export default function AdminBlogPage() {
                 {/* Tab: Persian (FA) */}
                 <TabsContent value="fa" className="space-y-4 m-0">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 mb-1 block">عنوان مقاله (فارسی)</label>
+                    <label className="text-xs font-bold text-foreground mb-1 block">عنوان مقاله (فارسی)</label>
                     <Input
                       placeholder="عنوان جذاب مقاله مد و پوشاک..."
                       value={postTitle}
@@ -938,20 +975,20 @@ export default function AdminBlogPage() {
 
                   <div>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-bold text-slate-700">چکیده مقاله (Excerpt)</label>
-                      <span className="text-[11px] text-slate-400">{postExcerpt.length} / 500 کاراکتر</span>
+                      <label className="text-xs font-bold text-foreground">چکیده مقاله (Excerpt)</label>
+                      <span className="text-[11px] text-muted-foreground">{postExcerpt.length} / 500 کاراکتر</span>
                     </div>
                     <textarea
                       placeholder="خلاصه کوتاه مقاله برای نمایش در کارت‌ها و پیش‌نمایش شبکه‌های اجتماعی..."
                       value={postExcerpt}
                       onChange={(e) => setPostExcerpt(e.target.value.slice(0, 500))}
                       rows={2}
-                      className="w-full text-xs rounded-xl p-3 border border-sky-100 bg-white outline-none focus:ring-1 focus:ring-[#0082CA]"
+                      className="w-full text-xs rounded-xl p-3 border border-border bg-card outline-none focus:ring-2 focus:ring-ring"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 mb-1.5 block">متن کامل مقاله (فارسی)</label>
+                    <label className="text-xs font-bold text-foreground mb-1.5 block">متن کامل مقاله (فارسی)</label>
                     <BlogRichEditor
                       value={postBodyHtml}
                       onChange={setPostBodyHtml}
@@ -961,14 +998,14 @@ export default function AdminBlogPage() {
                   </div>
 
                   {/* SEO Accordion/Card */}
-                  <div className="p-4 bg-white rounded-xl border border-sky-100 space-y-3">
-                    <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#0082CA]" />
+                  <div className="p-4 bg-card rounded-xl border border-border space-y-3">
+                    <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Sparkles aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
                       <span>تنظیمات متای سئو (فارسی - اختیاری)</span>
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Meta Title</label>
+                        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Meta Title</label>
                         <Input
                           placeholder="عنوان متای سئو..."
                           value={postMetaTitle}
@@ -977,7 +1014,7 @@ export default function AdminBlogPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Meta Description</label>
+                        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Meta Description</label>
                         <Input
                           placeholder="توضیحات متای سئو..."
                           value={postMetaDesc}
@@ -991,8 +1028,8 @@ export default function AdminBlogPage() {
 
                 {/* Tab: English (EN) */}
                 <TabsContent value="en" className="space-y-4 m-0" dir="ltr">
-                  <div className="text-left">
-                    <label className="text-xs font-bold text-slate-700 mb-1 block">Article Title (English)</label>
+                  <div className="text-start">
+                    <label className="text-xs font-bold text-foreground mb-1 block">Article Title (English)</label>
                     <Input
                       placeholder="e.g. 2026 Spring Fashion Trends and Styles..."
                       value={enTitle}
@@ -1001,8 +1038,8 @@ export default function AdminBlogPage() {
                     />
                   </div>
 
-                  <div className="text-left">
-                    <label className="text-xs font-bold text-slate-700 mb-1 block">English Slug (Optional)</label>
+                  <div className="text-start">
+                    <label className="text-xs font-bold text-foreground mb-1 block">English Slug (Optional)</label>
                     <Input
                       placeholder="spring-fashion-trends-2026"
                       value={enSlug}
@@ -1011,22 +1048,22 @@ export default function AdminBlogPage() {
                     />
                   </div>
 
-                  <div className="text-left">
+                  <div className="text-start">
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-bold text-slate-700">Excerpt (English)</label>
-                      <span className="text-[11px] text-slate-400">{enExcerpt.length} / 500 chars</span>
+                      <label className="text-xs font-bold text-foreground">Excerpt (English)</label>
+                      <span className="text-[11px] text-muted-foreground">{enExcerpt.length} / 500 chars</span>
                     </div>
                     <textarea
                       placeholder="Short summary for English readers..."
                       value={enExcerpt}
                       onChange={(e) => setEnExcerpt(e.target.value.slice(0, 500))}
                       rows={2}
-                      className="w-full text-xs rounded-xl p-3 border border-sky-100 bg-white outline-none focus:ring-1 focus:ring-[#0082CA]"
+                      className="w-full text-xs rounded-xl p-3 border border-border bg-card outline-none focus:ring-2 focus:ring-ring"
                     />
                   </div>
 
-                  <div className="text-left">
-                    <label className="text-xs font-bold text-slate-700 mb-1.5 block">Full Body Content (English)</label>
+                  <div className="text-start">
+                    <label className="text-xs font-bold text-foreground mb-1.5 block">Full Body Content (English)</label>
                     <BlogRichEditor
                       value={enBodyHtml}
                       onChange={setEnBodyHtml}
@@ -1035,14 +1072,14 @@ export default function AdminBlogPage() {
                     />
                   </div>
 
-                  <div className="p-4 bg-white rounded-xl border border-sky-100 space-y-3 text-left">
-                    <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#0082CA]" />
+                  <div className="p-4 bg-card rounded-xl border border-border space-y-3 text-start">
+                    <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Sparkles aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
                       <span>English SEO Metadata (Optional)</span>
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Meta Title</label>
+                        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Meta Title</label>
                         <Input
                           placeholder="SEO title in English..."
                           value={enMetaTitle}
@@ -1051,7 +1088,7 @@ export default function AdminBlogPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Meta Description</label>
+                        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Meta Description</label>
                         <Input
                           placeholder="SEO description in English..."
                           value={enMetaDesc}
@@ -1066,7 +1103,7 @@ export default function AdminBlogPage() {
                 {/* Tab: Arabic (AR) */}
                 <TabsContent value="ar" className="space-y-4 m-0" dir="rtl">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 mb-1 block">عنوان المقال (العربية)</label>
+                    <label className="text-xs font-bold text-foreground mb-1 block">عنوان المقال (العربية)</label>
                     <Input
                       placeholder="مثال: أحدث صيحات الموضة والأزياء الفاخرة..."
                       value={arTitle}
@@ -1076,7 +1113,7 @@ export default function AdminBlogPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 mb-1 block">الاسم اللطيف (Slug بالعربية یا الإنجليزية)</label>
+                    <label className="text-xs font-bold text-foreground mb-1 block">الاسم اللطيف (Slug بالعربية یا الإنجليزية)</label>
                     <Input
                       placeholder="arabic-slug-or-transliteration"
                       value={arSlug}
@@ -1088,20 +1125,20 @@ export default function AdminBlogPage() {
 
                   <div>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-bold text-slate-700">موجز المقال (Excerpt)</label>
-                      <span className="text-[11px] text-slate-400">{arExcerpt.length} / 500 حرف</span>
+                      <label className="text-xs font-bold text-foreground">موجز المقال (Excerpt)</label>
+                      <span className="text-[11px] text-muted-foreground">{arExcerpt.length} / 500 حرف</span>
                     </div>
                     <textarea
                       placeholder="ملخص قصير للمقال باللغة العربية..."
                       value={arExcerpt}
                       onChange={(e) => setArExcerpt(e.target.value.slice(0, 500))}
                       rows={2}
-                      className="w-full text-xs rounded-xl p-3 border border-sky-100 bg-white outline-none focus:ring-1 focus:ring-[#0082CA]"
+                      className="w-full text-xs rounded-xl p-3 border border-border bg-card outline-none focus:ring-2 focus:ring-ring"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 mb-1.5 block">محتوى المقال (العربية)</label>
+                    <label className="text-xs font-bold text-foreground mb-1.5 block">محتوى المقال (العربية)</label>
                     <BlogRichEditor
                       value={arBodyHtml}
                       onChange={setArBodyHtml}
@@ -1110,14 +1147,14 @@ export default function AdminBlogPage() {
                     />
                   </div>
 
-                  <div className="p-4 bg-white rounded-xl border border-sky-100 space-y-3">
-                    <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#0082CA]" />
+                  <div className="p-4 bg-card rounded-xl border border-border space-y-3">
+                    <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Sparkles aria-hidden="true" className="w-3.5 h-3.5 text-primary" />
                       <span>بيانات السيو باللغة العربية (اختياري)</span>
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Meta Title</label>
+                        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Meta Title</label>
                         <Input
                           placeholder="عنوان السيو بالعربية..."
                           value={arMetaTitle}
@@ -1126,7 +1163,7 @@ export default function AdminBlogPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Meta Description</label>
+                        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Meta Description</label>
                         <Input
                           placeholder="وصف السيو بالعربية..."
                           value={arMetaDesc}
@@ -1141,7 +1178,7 @@ export default function AdminBlogPage() {
             </div>
           </div>
 
-          <DialogFooter className="border-t border-sky-100 pt-4 gap-2 sm:gap-0">
+          <DialogFooter aria-hidden="true" className="border-t border-border pt-4 gap-2 sm:gap-0">
             <Button
               type="button"
               variant="ghost"
@@ -1154,9 +1191,9 @@ export default function AdminBlogPage() {
               type="button"
               onClick={handleSavePost}
               disabled={isSavingPost}
-              className="bg-[#0082CA] hover:bg-[#006CA8] text-white shadow-md shadow-[#0082CA]/20 gap-2 font-bold"
+              className="bg-primary hover:bg-primary-hover text-primary-foreground gap-2 font-bold "
             >
-              <Save className="w-4 h-4" />
+              <Save aria-hidden="true" className="w-4 h-4" />
               <span>{isSavingPost ? "در حال ذخیره‌سازی..." : editingPost ? "به‌روزرسانی مقاله" : "ثبت و انتشار مقاله"}</span>
             </Button>
           </DialogFooter>
@@ -1165,23 +1202,23 @@ export default function AdminBlogPage() {
 
       {/* Tag Manager Dialog */}
       <Dialog open={isTagModalOpen} onOpenChange={setIsTagModalOpen}>
-        <DialogContent className="w-[95vw] sm:max-w-3xl md:max-w-4xl p-6 font-sans" dir="rtl">
-          <DialogHeader className="border-b border-sky-100 pb-3">
-            <DialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <TagIcon className="w-5 h-5 text-[#0082CA]" />
+        <DialogContent aria-hidden="true" className="w-[95vw] sm:max-w-3xl md:max-w-4xl p-6 font-sans" dir="rtl">
+          <DialogHeader aria-hidden="true" className="border-b border-border pb-3">
+            <DialogTitle aria-hidden="true" className="text-lg font-bold text-foreground flex items-center gap-2">
+              <TagIcon aria-hidden="true" className="w-5 h-5 text-primary" />
               <span>مدیریت برچسب‌های وبلاگ</span>
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-6 py-4">
             {/* Create / Edit Tag Form */}
-            <div className="p-4 bg-slate-50 border border-sky-100 rounded-2xl space-y-3">
-              <p className="text-xs font-bold text-slate-800">
+            <div className="p-4 bg-muted border border-border rounded-2xl space-y-3">
+              <p className="text-xs font-bold text-foreground">
                 {editingTag ? "ویرایش برچسب انتخابی" : "افزودن برچسب جدید"}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 mb-1 block">
+                  <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
                     نام فارسی برچسب *
                   </label>
                   <Input
@@ -1197,7 +1234,7 @@ export default function AdminBlogPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 mb-1 block">
+                  <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
                     نامک (Slug) *
                   </label>
                   <Input
@@ -1209,7 +1246,7 @@ export default function AdminBlogPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 mb-1 block">
+                  <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
                     ترجمه انگلیسی (اختیاری)
                   </label>
                   <Input
@@ -1221,7 +1258,7 @@ export default function AdminBlogPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 mb-1 block">
+                  <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
                     ترجمه عربی (اختیاری)
                   </label>
                   <Input
@@ -1256,7 +1293,7 @@ export default function AdminBlogPage() {
                   size="sm"
                   onClick={handleSaveTag}
                   disabled={isSavingTag}
-                  className="bg-[#0082CA] hover:bg-[#006CA8] text-white text-xs font-bold"
+                  className="bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold"
                 >
                   {isSavingTag ? "در حال ذخیره..." : editingTag ? "به‌روزرسانی برچسب" : "افزودن برچسب"}
                 </Button>
@@ -1265,21 +1302,21 @@ export default function AdminBlogPage() {
 
             {/* Tags List */}
             <div className="space-y-2">
-              <p className="text-xs font-bold text-slate-700">برچسب‌های موجود ({tags.length})</p>
-              <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-sky-100 rounded-xl bg-white">
+              <p className="text-xs font-bold text-foreground">برچسب‌های موجود ({tags.length})</p>
+              <div className="max-h-60 overflow-y-auto divide-y divide-border border border-border rounded-xl bg-card">
                 {tags.length === 0 ? (
-                  <p className="p-4 text-xs text-slate-400 text-center">برچسبی ثبت نشده است.</p>
+                  <p className="p-4 text-xs text-muted-foreground text-center">برچسبی ثبت نشده است.</p>
                 ) : (
                   tags.map((tag) => (
                     <div
                       key={tag.id}
-                      className="p-3 flex items-center justify-between hover:bg-slate-50 transition-colors"
+                      className="p-3 flex items-center justify-between hover:bg-accent transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <TagIcon className="w-4 h-4 text-[#0082CA]" />
+                        <TagIcon aria-hidden="true" className="w-4 h-4 text-primary" />
                         <div>
-                          <p className="text-xs font-bold text-slate-800">{tag.name}</p>
-                          <div className="flex items-center gap-2 text-[10px] text-slate-400 font-mono mt-0.5">
+                          <p className="text-xs font-bold text-foreground">{tag.name}</p>
+                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-mono mt-0.5">
                             <span dir="ltr">slug: {tag.slug}</span>
                             {tag.name_en && <span>• EN: {tag.name_en}</span>}
                             {tag.name_ar && <span>• AR: {tag.name_ar}</span>}
@@ -1292,17 +1329,17 @@ export default function AdminBlogPage() {
                           onClick={() => handleEditTagClick(tag)}
                           variant="ghost"
                           size="sm"
-                          className="h-7 w-7 p-0 text-slate-600 hover:text-[#0082CA]"
+                          className="h-7 w-7 p-0 text-muted-foreground hover:text-primary"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <Pencil aria-hidden="true" className="w-3.5 h-3.5" />
                         </Button>
                         <Button
                           onClick={() => setDeleteTagId(tag.id)}
                           variant="ghost"
                           size="sm"
-                          className="h-7 w-7 p-0 text-rose-500 hover:text-rose-600"
+                          className="h-7 w-7 p-0 text-destructive hover:text-rose-700"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
                         </Button>
                       </div>
                     </div>
@@ -1316,7 +1353,7 @@ export default function AdminBlogPage() {
             <Button
               type="button"
               onClick={() => setIsTagModalOpen(false)}
-              className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs"
+              className="bg-muted hover:bg-accent text-foreground text-xs"
             >
               بستن
             </Button>

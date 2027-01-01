@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface FlowButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -19,7 +19,7 @@ export const FlowButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement
     {
       children,
       href,
-      arrowDirection = "right",
+      arrowDirection = "left",
       icon,
       className,
       size = "default",
@@ -29,49 +29,47 @@ export const FlowButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement
     ref,
   ) => {
     const sizeClasses = {
-      sm: "h-9 px-4 text-xs gap-0 rounded-full",
-      default: "h-12 px-6 text-sm md:text-base gap-0 rounded-full",
-      lg: "h-14 px-8 text-base md:text-lg gap-0 rounded-full",
+      sm: "min-h-11 px-4 text-xs",
+      default: "h-12 px-6 text-sm md:text-base",
+      lg: "h-14 px-8 text-base md:text-lg",
     };
 
     const variantClasses = {
       primary:
-        "border-[#0082CA] bg-[#0082CA] text-white shadow-md shadow-[#0082CA]/25 hover:bg-[#006CA8] hover:border-[#006CA8] hover:shadow-lg hover:shadow-[#0082CA]/35",
+        "border-primary bg-primary text-white hover:bg-primary-hover hover:border-primary-hover",
       secondary:
-        "border-2 border-[#0082CA]/40 bg-sky-50 text-[#0072B3] font-bold shadow-sm hover:border-[#0082CA] hover:bg-[#0082CA] hover:text-white hover:shadow-md hover:shadow-[#0082CA]/25",
+        "border-2 border-primary/40 bg-sky-50 text-primary font-bold hover:border-primary hover:bg-primary hover:text-white",
       outline:
-        "border-2 border-[#0082CA] bg-transparent text-[#0082CA] font-bold hover:bg-[#0082CA] hover:text-white hover:shadow-md hover:shadow-[#0082CA]/25",
+        "border-2 border-primary bg-transparent text-primary font-bold hover:bg-primary hover:text-white",
     };
 
     const ArrowIcon =
       icon ||
-      (arrowDirection === "left" ? (
-        <ArrowLeft className="w-4 h-4 shrink-0" />
+      (arrowDirection === "right" ? (
+        <ArrowLeft className="w-4 h-4 shrink-0 rotate-180" />
       ) : (
-        <ArrowRight className="w-4 h-4 shrink-0" />
+        <ArrowLeft className="w-4 h-4 shrink-0" />
       ));
 
     const content = (
       <>
-        {/* Left Arrow: hidden initially, slides in and pushes text to the right on hover */}
-        <span className="inline-flex items-center justify-center overflow-hidden w-0 opacity-0 -translate-x-3 transition-all duration-300 ease-out group-hover:w-4 group-hover:opacity-100 group-hover:translate-x-0 group-hover:mr-2">
-          {ArrowIcon}
-        </span>
-
-        {/* Text */}
-        <span className="whitespace-nowrap transition-transform duration-300 ease-out font-bold">
+        <span aria-hidden="true" className="whitespace-nowrap font-bold">
           {children}
         </span>
-
-        {/* Right Arrow: visible initially, flies to the right and fades out on hover */}
-        <span className="inline-flex items-center justify-center overflow-hidden w-4 opacity-100 translate-x-0 ml-2 transition-all duration-300 ease-out group-hover:w-0 group-hover:opacity-0 group-hover:translate-x-3 group-hover:ml-0">
-          {ArrowIcon}
+        {/* Fixed-width slot: incoming and outgoing arrows crossfade in place, no width animation */}
+        <span aria-hidden="true" className="relative inline-flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden">
+          <span className="absolute inset-0 inline-flex items-center justify-center opacity-0 translate-x-2 transition-[opacity,transform] duration-200 ease-out group-hover:opacity-100 group-hover:translate-x-0">
+            {ArrowIcon}
+          </span>
+          <span className="absolute inset-0 inline-flex items-center justify-center opacity-100 translate-x-0 transition-[opacity,transform] duration-200 ease-out group-hover:opacity-0 group-hover:-translate-x-2">
+            {ArrowIcon}
+          </span>
         </span>
       </>
     );
 
     const baseClasses = cn(
-      "group relative inline-flex items-center justify-center select-none overflow-hidden border transition-all duration-300 ease-out active:scale-[0.98] cursor-pointer",
+      "group relative inline-flex items-center justify-center gap-2 select-none overflow-hidden border rounded-full transition-[background-color,border-color,color,transform] duration-200 ease-out active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none",
       sizeClasses[size],
       variantClasses[variant],
       className,
@@ -92,6 +90,7 @@ export const FlowButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement
     return (
       <button
         ref={ref as React.Ref<HTMLButtonElement>}
+        type="button"
         className={baseClasses}
         {...props}
       >
