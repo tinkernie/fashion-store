@@ -48,13 +48,16 @@ export function getStoredCategories(): CategoryItem[] {
 }
 
 /**
- * Saves categories array to localStorage and broadcasts update event
+ * Saves categories array to localStorage and optionally broadcasts update event.
+ * Read-only cache refreshes must pass broadcast=false to avoid listener refetch loops.
  */
-export function saveCategoriesToStore(categories: CategoryItem[]) {
+export function saveCategoriesToStore(categories: CategoryItem[], broadcast = true) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(categories));
-    window.dispatchEvent(new CustomEvent("fashion_categories_updated", { detail: categories }));
+    if (broadcast) {
+      window.dispatchEvent(new CustomEvent("fashion_categories_updated", { detail: categories }));
+    }
   } catch (e) {
     console.error("Error saving categories to localStorage:", e);
   }
@@ -95,7 +98,7 @@ export async function getCategories(): Promise<CategoryItem[]> {
           hreflang: remote.hreflang,
         }));
 
-      saveCategoriesToStore(cleanCategories);
+      saveCategoriesToStore(cleanCategories, false);
       return cleanCategories;
     }
   } catch (err) {

@@ -203,10 +203,8 @@ function SearchContent() {
     const loadCategories = async () => {
       try {
         const { getCategories } = await import("@/lib/categories");
-        const [list, chipList] = await Promise.all([
-          getCategories(),
-          getSearchChips().catch(() => [] as SearchChip[]),
-        ]);
+        const list = await getCategories();
+        const chipList = await getSearchChips(list).catch(() => [] as SearchChip[]);
         setChips(chipList);
         if (list.length > 0) {
           setFacets((prev) => ({
@@ -225,17 +223,18 @@ function SearchContent() {
     loadCategories();
 
     const handleCatsUpdated = (e: any) => {
-      if (e.detail && Array.isArray(e.detail)) {
+      const updatedList = Array.isArray(e.detail) ? e.detail : undefined;
+      if (updatedList) {
         setFacets((prev) => ({
           ...prev,
-          categories: e.detail.map((c: any) => ({
+          categories: updatedList.map((c: any) => ({
             id: c.id,
             name: c.name || c.title,
             slug: c.slug || c.id,
           })),
         }));
       }
-      void getSearchChips()
+      void getSearchChips(updatedList)
         .then(setChips)
         .catch(() => {});
     };

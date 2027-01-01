@@ -49,10 +49,12 @@ export async function fetchChipConfig(): Promise<{ items: ChipConfigItem[] } | n
  * Resolves the curated chips to real categories, dropping ids that no longer exist.
  * Falls back to the first six top-level categories when nothing is curated.
  */
-export async function getSearchChips(): Promise<SearchChip[]> {
+export async function getSearchChips(preloadedCategories?: CategoryItem[]): Promise<SearchChip[]> {
   const [cfg, categories] = await Promise.all([
     fetchChipConfig(),
-    getCategories().catch(() => [] as CategoryItem[]),
+    preloadedCategories
+      ? Promise.resolve(preloadedCategories)
+      : getCategories().catch(() => [] as CategoryItem[]),
   ]);
 
   const byId = new Map(categories.map((c) => [String(c.id), c]));
