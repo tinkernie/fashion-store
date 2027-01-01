@@ -2552,30 +2552,30 @@
       "source_location": "L63"
     },
     {
-      "id": "backend_users_models_address",
-      "label": "Address",
+      "id": "backend_product_options_repositories_optionvaluerepository",
+      "label": "OptionValueRepository",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 20,
       "community_name": "BusinessException",
       "file_type": "code",
-      "norm_label": "address",
-      "source_file": "backend/users/models.py",
-      "source_location": "L22"
+      "norm_label": "optionvaluerepository",
+      "source_file": "backend/product_options/repositories.py",
+      "source_location": "L66"
     },
     {
-      "id": "backend_users_models_meta",
-      "label": "Meta",
+      "id": "backend_product_options_repositories_productoptionrepository",
+      "label": "ProductOptionRepository",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 20,
       "community_name": "BusinessException",
       "file_type": "code",
-      "norm_label": "meta",
-      "source_file": "backend/users/models.py",
-      "source_location": "L18"
+      "norm_label": "productoptionrepository",
+      "source_file": "backend/product_options/repositories.py",
+      "source_location": "L6"
     },
     {
       "id": "backend_users_repositories_userrepository",
@@ -5880,6 +5880,19 @@
       "source_location": "L46"
     },
     {
+      "id": "frontend_src_components_home_home_background_homebackgroundprops",
+      "label": "HomeBackgroundProps",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "cn",
+      "file_type": "code",
+      "norm_label": "homebackgroundprops",
+      "source_file": "frontend/src/components/home/home-background.tsx",
+      "source_location": "L6"
+    },
+    {
       "id": "frontend_src_components_ui_animated_search_bar_animatedsearchbarprops",
       "label": "AnimatedSearchBarProps",
       "_callable": true,
@@ -6491,39 +6504,13 @@
       "source_location": "L6"
     },
     {
-      "id": "backend_product_options_repositories_optionvaluerepository",
-      "label": "OptionValueRepository",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "optionvaluerepository",
-      "source_file": "backend/product_options/repositories.py",
-      "source_location": "L66"
-    },
-    {
-      "id": "backend_product_options_repositories_productoptionrepository",
-      "label": "ProductOptionRepository",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "productoptionrepository",
-      "source_file": "backend/product_options/repositories.py",
-      "source_location": "L6"
-    },
-    {
       "id": "backend_product_options_selectors_productoptionselector",
       "label": "ProductOptionSelector",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "productoptionselector",
       "source_file": "backend/product_options/selectors.py",
@@ -6536,7 +6523,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "optionvalueserializer",
       "source_file": "backend/product_options/serializers.py",
@@ -6549,7 +6536,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "productoptiondetailserializer",
       "source_file": "backend/product_options/serializers.py",
@@ -6562,7 +6549,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "productoptionserializer",
       "source_file": "backend/product_options/serializers.py",
@@ -6575,7 +6562,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "optionvalueservice",
       "source_file": "backend/product_options/services.py",
@@ -6588,7 +6575,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "productoptionservice",
       "source_file": "backend/product_options/services.py",
@@ -6601,7 +6588,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "adminproductoptionviewset",
       "source_file": "backend/product_options/views.py",
@@ -6614,7 +6601,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "publicproductoptionviewset",
       "source_file": "backend/product_options/views.py",
@@ -8049,6 +8036,32 @@
       "norm_label": "phonechangerequestadmin",
       "source_file": "backend/users/admin.py",
       "source_location": "L6"
+    },
+    {
+      "id": "backend_users_models_address",
+      "label": "Address",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "BaseModel",
+      "file_type": "code",
+      "norm_label": "address",
+      "source_file": "backend/users/models.py",
+      "source_location": "L22"
+    },
+    {
+      "id": "backend_users_models_meta",
+      "label": "Meta",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "BaseModel",
+      "file_type": "code",
+      "norm_label": "meta",
+      "source_file": "backend/users/models.py",
+      "source_location": "L18"
     },
     {
       "id": "backend_users_models_phonechangerequest",
@@ -9959,7 +9972,7 @@
       "file_type": "code",
       "norm_label": "heroslide",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L57"
+      "source_location": "L56"
     },
     {
       "id": "frontend_src_components_home_client_homeclientprops",
@@ -9972,20 +9985,7 @@
       "file_type": "code",
       "norm_label": "homeclientprops",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L77"
-    },
-    {
-      "id": "frontend_src_components_home_home_background_homebackgroundprops",
-      "label": "HomeBackgroundProps",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 81,
-      "community_name": "toPersianDigits",
-      "file_type": "code",
-      "norm_label": "homebackgroundprops",
-      "source_file": "frontend/src/components/home/home-background.tsx",
-      "source_location": "L6"
+      "source_location": "L76"
     },
     {
       "id": "frontend_src_components_home_product_rail_productrailprops",
@@ -10063,7 +10063,7 @@
       "file_type": "code",
       "norm_label": "categorynode",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L112"
+      "source_location": "L115"
     },
     {
       "id": "frontend_src_lib_search_chips_chipconfigitem",
@@ -17664,16 +17664,64 @@
       "source_location": "L111"
     },
     {
-      "id": "backend_users_models_address_str",
-      "label": ".__str__()",
+      "id": "backend_product_options_repositories_optionvaluerepository_create_value",
+      "label": ".create_value()",
       "_callable": true,
       "_origin": "ast",
       "community": 20,
       "community_name": "BusinessException",
       "file_type": "code",
-      "norm_label": ".__str__()",
-      "source_file": "backend/users/models.py",
-      "source_location": "L52"
+      "norm_label": ".create_value()",
+      "source_file": "backend/product_options/repositories.py",
+      "source_location": "L68"
+    },
+    {
+      "id": "backend_product_options_repositories_productoptionrepository_create_option",
+      "label": ".create_option()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": ".create_option()",
+      "source_file": "backend/product_options/repositories.py",
+      "source_location": "L8"
+    },
+    {
+      "id": "backend_product_options_repositories_productoptionrepository_delete_option",
+      "label": ".delete_option()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": ".delete_option()",
+      "source_file": "backend/product_options/repositories.py",
+      "source_location": "L62"
+    },
+    {
+      "id": "backend_product_options_repositories_productoptionrepository_update_option",
+      "label": ".update_option()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": ".update_option()",
+      "source_file": "backend/product_options/repositories.py",
+      "source_location": "L37"
+    },
+    {
+      "id": "backend_products_tests_test_price_and_metadata_sync_locmem_cache",
+      "label": "_locmem_cache()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "_locmem_cache()",
+      "source_file": "backend/products/tests/test_price_and_metadata_sync.py",
+      "source_location": "L21"
     },
     {
       "id": "backend_users_repositories_userrepository_activate_user",
@@ -31473,7 +31521,7 @@
       "file_type": "code",
       "norm_label": "searchpage()",
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L1070"
+      "source_location": "L1069"
     },
     {
       "id": "frontend_src_components_collections_collection_products_client_collectionproductsclient",
@@ -31486,6 +31534,18 @@
       "norm_label": "collectionproductsclient()",
       "source_file": "frontend/src/components/collections/collection-products-client.tsx",
       "source_location": "L62"
+    },
+    {
+      "id": "frontend_src_components_home_home_background_homebackground",
+      "label": "HomeBackground()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "cn",
+      "file_type": "code",
+      "norm_label": "homebackground()",
+      "source_file": "frontend/src/components/home/home-background.tsx",
+      "source_location": "L12"
     },
     {
       "id": "frontend_src_components_ui_alert_dialog_alertdialogfooter",
@@ -34380,24 +34440,12 @@
       "source_location": "L14"
     },
     {
-      "id": "backend_product_options_repositories_optionvaluerepository_create_value",
-      "label": ".create_value()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": ".create_value()",
-      "source_file": "backend/product_options/repositories.py",
-      "source_location": "L68"
-    },
-    {
       "id": "backend_product_options_repositories_optionvaluerepository_delete_value",
       "label": ".delete_value()",
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".delete_value()",
       "source_file": "backend/product_options/repositories.py",
@@ -34409,47 +34457,11 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".update_value()",
       "source_file": "backend/product_options/repositories.py",
       "source_location": "L93"
-    },
-    {
-      "id": "backend_product_options_repositories_productoptionrepository_create_option",
-      "label": ".create_option()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": ".create_option()",
-      "source_file": "backend/product_options/repositories.py",
-      "source_location": "L8"
-    },
-    {
-      "id": "backend_product_options_repositories_productoptionrepository_delete_option",
-      "label": ".delete_option()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": ".delete_option()",
-      "source_file": "backend/product_options/repositories.py",
-      "source_location": "L62"
-    },
-    {
-      "id": "backend_product_options_repositories_productoptionrepository_update_option",
-      "label": ".update_option()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": ".update_option()",
-      "source_file": "backend/product_options/repositories.py",
-      "source_location": "L37"
     },
     {
       "id": "backend_product_options_selectors_productoptionselector_get_option_by_id",
@@ -34457,7 +34469,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".get_option_by_id()",
       "source_file": "backend/product_options/selectors.py",
@@ -34469,7 +34481,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".get_options_for_product()",
       "source_file": "backend/product_options/selectors.py",
@@ -34481,7 +34493,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".get_value_by_id()",
       "source_file": "backend/product_options/selectors.py",
@@ -34493,7 +34505,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".get_values_for_option()",
       "source_file": "backend/product_options/selectors.py",
@@ -34505,7 +34517,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".create_value()",
       "source_file": "backend/product_options/services.py",
@@ -34517,7 +34529,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".delete_value()",
       "source_file": "backend/product_options/services.py",
@@ -34529,7 +34541,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "._serialize_value()",
       "source_file": "backend/product_options/services.py",
@@ -34541,7 +34553,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".update_value()",
       "source_file": "backend/product_options/services.py",
@@ -34553,7 +34565,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".create_option()",
       "source_file": "backend/product_options/services.py",
@@ -34565,7 +34577,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".delete_option()",
       "source_file": "backend/product_options/services.py",
@@ -34577,7 +34589,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "._serialize_option()",
       "source_file": "backend/product_options/services.py",
@@ -34589,7 +34601,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".update_option()",
       "source_file": "backend/product_options/services.py",
@@ -34601,7 +34613,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "_schedule_catalog_cache_purge()",
       "source_file": "backend/product_options/services.py",
@@ -34613,7 +34625,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "_sync_product_option_metadata()",
       "source_file": "backend/product_options/services.py",
@@ -34625,7 +34637,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".create()",
       "source_file": "backend/product_options/views.py",
@@ -34637,7 +34649,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".create_value()",
       "source_file": "backend/product_options/views.py",
@@ -34649,7 +34661,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".delete_value()",
       "source_file": "backend/product_options/views.py",
@@ -34661,7 +34673,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".destroy()",
       "source_file": "backend/product_options/views.py",
@@ -34673,7 +34685,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".get_product_id()",
       "source_file": "backend/product_options/views.py",
@@ -34685,7 +34697,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".list()",
       "source_file": "backend/product_options/views.py",
@@ -34697,7 +34709,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".partial_update()",
       "source_file": "backend/product_options/views.py",
@@ -34709,7 +34721,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".retrieve()",
       "source_file": "backend/product_options/views.py",
@@ -34721,7 +34733,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".update_value()",
       "source_file": "backend/product_options/views.py",
@@ -34733,23 +34745,11 @@
       "_callable": true,
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": ".list()",
       "source_file": "backend/product_options/views.py",
       "source_location": "L19"
-    },
-    {
-      "id": "backend_products_tests_test_price_and_metadata_sync_locmem_cache",
-      "label": "_locmem_cache()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "_locmem_cache()",
-      "source_file": "backend/products/tests/test_price_and_metadata_sync.py",
-      "source_location": "L21"
     },
     {
       "id": "frontend_src_app_auth_verify_email_page_verifyemailpage",
@@ -35878,6 +35878,18 @@
       "norm_label": "customer_b()",
       "source_file": "backend/tests/test_e2e_journeys.py",
       "source_location": "L58"
+    },
+    {
+      "id": "backend_users_models_address_str",
+      "label": ".__str__()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "BaseModel",
+      "file_type": "code",
+      "norm_label": ".__str__()",
+      "source_file": "backend/users/models.py",
+      "source_location": "L52"
     },
     {
       "id": "backend_products_services_cleanup_expired_discounts",
@@ -43389,19 +43401,7 @@
       "file_type": "code",
       "norm_label": "homeclient()",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L89"
-    },
-    {
-      "id": "frontend_src_components_home_home_background_homebackground",
-      "label": "HomeBackground()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 81,
-      "community_name": "toPersianDigits",
-      "file_type": "code",
-      "norm_label": "homebackground()",
-      "source_file": "frontend/src/components/home/home-background.tsx",
-      "source_location": "L12"
+      "source_location": "L88"
     },
     {
       "id": "frontend_src_components_home_product_rail_productrail",
@@ -43473,7 +43473,7 @@
       "file_type": "code",
       "norm_label": "categoryformdata()",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L154"
+      "source_location": "L157"
     },
     {
       "id": "frontend_src_lib_categories_createcategory",
@@ -43485,7 +43485,7 @@
       "file_type": "code",
       "norm_label": "createcategory()",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L173"
+      "source_location": "L176"
     },
     {
       "id": "frontend_src_lib_categories_deletecategory",
@@ -43497,7 +43497,7 @@
       "file_type": "code",
       "norm_label": "deletecategory()",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L290"
+      "source_location": "L293"
     },
     {
       "id": "frontend_src_lib_categories_getcategories",
@@ -43509,7 +43509,7 @@
       "file_type": "code",
       "norm_label": "getcategories()",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L66"
+      "source_location": "L69"
     },
     {
       "id": "frontend_src_lib_categories_getcategorieswithimages",
@@ -43521,7 +43521,7 @@
       "file_type": "code",
       "norm_label": "getcategorieswithimages()",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L125"
+      "source_location": "L128"
     },
     {
       "id": "frontend_src_lib_categories_getstoredcategories",
@@ -43545,7 +43545,7 @@
       "file_type": "code",
       "norm_label": "savecategoriestostore()",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L53"
+      "source_location": "L54"
     },
     {
       "id": "frontend_src_lib_categories_updatecategory",
@@ -43557,7 +43557,7 @@
       "file_type": "code",
       "norm_label": "updatecategory()",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L243"
+      "source_location": "L246"
     },
     {
       "id": "frontend_src_lib_price_utils_topersiandigits",
@@ -43929,7 +43929,7 @@
       "file_type": "code",
       "norm_label": "rootlayout()",
       "source_file": "frontend/src/app/layout.tsx",
-      "source_location": "L40"
+      "source_location": "L41"
     },
     {
       "id": "frontend_src_app_providers_providers",
@@ -50582,17 +50582,6 @@
       "source_location": ""
     },
     {
-      "id": "backend_store_collections_tests_factories",
-      "label": "store_collections/tests/factories.py",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "ProductFactory",
-      "file_type": "code",
-      "norm_label": "store_collections/tests/factories.py",
-      "source_file": "backend/store_collections/tests/factories.py",
-      "source_location": "L1"
-    },
-    {
       "id": "backend_store_collections_tests_test_phase4_queries",
       "label": "store_collections/tests/test_phase4_queries.py",
       "_origin": "ast",
@@ -50613,17 +50602,6 @@
       "norm_label": "django_db",
       "source_file": "",
       "source_location": ""
-    },
-    {
-      "id": "backend_store_collections_tests_test_services",
-      "label": "store_collections/tests/test_services.py",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "ProductFactory",
-      "file_type": "code",
-      "norm_label": "store_collections/tests/test_services.py",
-      "source_file": "backend/store_collections/tests/test_services.py",
-      "source_location": "L1"
     },
     {
       "id": "backend_variants_tests_factories",
@@ -51836,6 +51814,94 @@
       "source_location": "L1"
     },
     {
+      "id": "backend_categories_tests_factories",
+      "label": "categories/tests/factories.py",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "categories/tests/factories.py",
+      "source_file": "backend/categories/tests/factories.py",
+      "source_location": "L1"
+    },
+    {
+      "id": "backend_categories_tests_test_services",
+      "label": "categories/tests/test_services.py",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "categories/tests/test_services.py",
+      "source_file": "backend/categories/tests/test_services.py",
+      "source_location": "L1"
+    },
+    {
+      "id": "backend_common_exceptions",
+      "label": "common/exceptions.py",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "common/exceptions.py",
+      "source_file": "backend/common/exceptions.py",
+      "source_location": "L1"
+    },
+    {
+      "id": "backend_product_options_repositories",
+      "label": "product_options/repositories.py",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "product_options/repositories.py",
+      "source_file": "backend/product_options/repositories.py",
+      "source_location": "L1"
+    },
+    {
+      "id": "backend_product_options_repositories_py_productoption",
+      "label": "ProductOption",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "productoption",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "backend_product_options_services",
+      "label": "product_options/services.py",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "product_options/services.py",
+      "source_file": "backend/product_options/services.py",
+      "source_location": "L1"
+    },
+    {
+      "id": "backend_products_tests_test_price_and_metadata_sync",
+      "label": "test_price_and_metadata_sync.py",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "test_price_and_metadata_sync.py",
+      "source_file": "backend/products/tests/test_price_and_metadata_sync.py",
+      "source_location": "L1"
+    },
+    {
+      "id": "backend_products_tests_test_price_and_metadata_sync_py_fixture",
+      "label": "fixture",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "fixture",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
       "id": "backend_shipping_views",
       "label": "shipping/views.py",
       "_origin": "ast",
@@ -51844,6 +51910,28 @@
       "file_type": "code",
       "norm_label": "shipping/views.py",
       "source_file": "backend/shipping/views.py",
+      "source_location": "L1"
+    },
+    {
+      "id": "backend_store_collections_tests_factories",
+      "label": "store_collections/tests/factories.py",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "store_collections/tests/factories.py",
+      "source_file": "backend/store_collections/tests/factories.py",
+      "source_location": "L1"
+    },
+    {
+      "id": "backend_store_collections_tests_test_services",
+      "label": "store_collections/tests/test_services.py",
+      "_origin": "ast",
+      "community": 20,
+      "community_name": "BusinessException",
+      "file_type": "code",
+      "norm_label": "store_collections/tests/test_services.py",
+      "source_file": "backend/store_collections/tests/test_services.py",
       "source_location": "L1"
     },
     {
@@ -52010,17 +52098,6 @@
       "norm_label": "return the phone bound to a signup ticket, or none if forged/expired.",
       "source_file": "backend/authentication/services.py",
       "source_location": "L71"
-    },
-    {
-      "id": "backend_users_models_rationale_23",
-      "label": "User address book entry (max 3 per user, one default). Province/city are stored\u2026",
-      "_origin": "ast",
-      "community": 20,
-      "community_name": "BusinessException",
-      "file_type": "rationale",
-      "norm_label": "user address book entry (max 3 per user, one default). province/city are stored...",
-      "source_file": "backend/users/models.py",
-      "source_location": "L23"
     },
     {
       "id": "backend_users_services_rationale_48",
@@ -57024,7 +57101,7 @@
       "node_kind": "heading",
       "norm_label": "2.10 frontend",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L203"
+      "source_location": "L209"
     },
     {
       "id": "docs_deployment_guide_2_11_cron_daily_backups",
@@ -57036,7 +57113,7 @@
       "node_kind": "heading",
       "norm_label": "2.11 cron (daily backups)",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L212"
+      "source_location": "L218"
     },
     {
       "id": "docs_deployment_guide_2_1_dns_tls_prerequisites_owner_does_10_min",
@@ -57072,7 +57149,7 @@
       "node_kind": "heading",
       "norm_label": "2.3 swap (frontend builds on 8 gb vps)",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L84"
+      "source_location": "L85"
     },
     {
       "id": "docs_deployment_guide_2_4_postgresql_fresh_cluster",
@@ -57084,7 +57161,7 @@
       "node_kind": "heading",
       "norm_label": "2.4 postgresql fresh cluster",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L90"
+      "source_location": "L91"
     },
     {
       "id": "docs_deployment_guide_2_5_redis_harden_bind_only_password",
@@ -57096,7 +57173,7 @@
       "node_kind": "heading",
       "norm_label": "2.5 redis harden (bind-only + password)",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L102"
+      "source_location": "L103"
     },
     {
       "id": "docs_deployment_guide_2_6_code_service_user",
@@ -57108,7 +57185,7 @@
       "node_kind": "heading",
       "norm_label": "2.6 code + service user",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L111"
+      "source_location": "L112"
     },
     {
       "id": "docs_deployment_guide_2_7_server_side_env_create_with_editor_on_the_server_never_upload",
@@ -57120,7 +57197,7 @@
       "node_kind": "heading",
       "norm_label": "2.7 server-side `.env` (create with editor on the server; never upload)",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L121"
+      "source_location": "L122"
     },
     {
       "id": "docs_deployment_guide_2_8_django_migration_superuser_production_cluster",
@@ -57132,7 +57209,7 @@
       "node_kind": "heading",
       "norm_label": "2.8 django migration + superuser (production cluster)",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L174"
+      "source_location": "L180"
     },
     {
       "id": "docs_deployment_guide_2_9_nginx_units_certbot",
@@ -57144,7 +57221,7 @@
       "node_kind": "heading",
       "norm_label": "2.9 nginx + units + certbot",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L184"
+      "source_location": "L190"
     },
     {
       "id": "docs_deployment_guide_2_one_time_server_bootstrap_the_only_heavy_session",
@@ -57168,7 +57245,7 @@
       "node_kind": "heading",
       "norm_label": "3. trigger day (the flip)",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L217"
+      "source_location": "L223"
     },
     {
       "id": "docs_deployment_guide_4_routine_updates_afterwards_same_as_trigger_minus_bootstrap",
@@ -57180,7 +57257,7 @@
       "node_kind": "heading",
       "norm_label": "4. routine updates afterwards (same as trigger, minus bootstrap)",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L227"
+      "source_location": "L233"
     },
     {
       "id": "docs_deployment_guide_5_rollback_restore",
@@ -57192,7 +57269,7 @@
       "node_kind": "heading",
       "norm_label": "5. rollback / restore",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L232"
+      "source_location": "L238"
     },
     {
       "id": "docs_deployment_guide_appendix_a_engine_room_facts_debugging_value_only",
@@ -57204,7 +57281,7 @@
       "node_kind": "heading",
       "norm_label": "appendix a. engine-room facts (debugging value only)",
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L238"
+      "source_location": "L244"
     },
     {
       "id": "docs_deployment_guide_production_deployment_guide_fashion_store",
@@ -69564,100 +69641,100 @@
       "source_location": "L271"
     },
     {
-      "id": "claude_skills_impeccable_reference_android_android_platform",
-      "label": "Android platform",
+      "id": "claude_skills_impeccable_reference_extract",
+      "label": "extract.md",
       "_origin": "ast",
       "community": 354,
-      "community_name": "Android platform",
+      "community_name": "Extract Flow",
       "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "android platform",
-      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "node_kind": "page",
+      "norm_label": "extract.md",
+      "source_file": ".claude/skills/impeccable/reference/extract.md",
       "source_location": "L1"
     },
     {
-      "id": "claude_skills_impeccable_reference_android_color_theming",
-      "label": "Color & theming",
+      "id": "claude_skills_impeccable_reference_extract_extract_flow",
+      "label": "Extract Flow",
       "_origin": "ast",
       "community": 354,
-      "community_name": "Android platform",
+      "community_name": "Extract Flow",
       "file_type": "document",
       "node_kind": "heading",
-      "norm_label": "color & theming",
-      "source_file": ".claude/skills/impeccable/reference/android.md",
-      "source_location": "L28"
+      "norm_label": "extract flow",
+      "source_file": ".claude/skills/impeccable/reference/extract.md",
+      "source_location": "L1"
     },
     {
-      "id": "claude_skills_impeccable_reference_android_components_motion",
-      "label": "Components & motion",
+      "id": "claude_skills_impeccable_reference_extract_step_1_discover_the_design_system",
+      "label": "Step 1: Discover the Design System",
       "_origin": "ast",
       "community": 354,
-      "community_name": "Android platform",
+      "community_name": "Extract Flow",
       "file_type": "document",
       "node_kind": "heading",
-      "norm_label": "components & motion",
-      "source_file": ".claude/skills/impeccable/reference/android.md",
-      "source_location": "L35"
+      "norm_label": "step 1: discover the design system",
+      "source_file": ".claude/skills/impeccable/reference/extract.md",
+      "source_location": "L5"
     },
     {
-      "id": "claude_skills_impeccable_reference_android_layout_structure",
-      "label": "Layout & structure",
+      "id": "claude_skills_impeccable_reference_extract_step_2_identify_patterns",
+      "label": "Step 2: Identify Patterns",
       "_origin": "ast",
       "community": 354,
-      "community_name": "Android platform",
+      "community_name": "Extract Flow",
       "file_type": "document",
       "node_kind": "heading",
-      "norm_label": "layout & structure",
-      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "norm_label": "step 2: identify patterns",
+      "source_file": ".claude/skills/impeccable/reference/extract.md",
       "source_location": "L11"
     },
     {
-      "id": "claude_skills_impeccable_reference_android_the_android_slop_test",
-      "label": "The Android slop test",
+      "id": "claude_skills_impeccable_reference_extract_step_3_plan_extraction",
+      "label": "Step 3: Plan Extraction",
       "_origin": "ast",
       "community": 354,
-      "community_name": "Android platform",
+      "community_name": "Extract Flow",
       "file_type": "document",
       "node_kind": "heading",
-      "norm_label": "the android slop test",
-      "source_file": ".claude/skills/impeccable/reference/android.md",
-      "source_location": "L7"
+      "norm_label": "step 3: plan extraction",
+      "source_file": ".claude/skills/impeccable/reference/extract.md",
+      "source_location": "L24"
     },
     {
-      "id": "claude_skills_impeccable_reference_android_touch_targets",
-      "label": "Touch targets",
+      "id": "claude_skills_impeccable_reference_extract_step_4_extract_enrich",
+      "label": "Step 4: Extract & Enrich",
       "_origin": "ast",
       "community": 354,
-      "community_name": "Android platform",
+      "community_name": "Extract Flow",
       "file_type": "document",
       "node_kind": "heading",
-      "norm_label": "touch targets",
-      "source_file": ".claude/skills/impeccable/reference/android.md",
-      "source_location": "L18"
+      "norm_label": "step 4: extract & enrich",
+      "source_file": ".claude/skills/impeccable/reference/extract.md",
+      "source_location": "L36"
     },
     {
-      "id": "claude_skills_impeccable_reference_android_typography",
-      "label": "Typography",
+      "id": "claude_skills_impeccable_reference_extract_step_5_migrate",
+      "label": "Step 5: Migrate",
       "_origin": "ast",
       "community": 354,
-      "community_name": "Android platform",
+      "community_name": "Extract Flow",
       "file_type": "document",
       "node_kind": "heading",
-      "norm_label": "typography",
-      "source_file": ".claude/skills/impeccable/reference/android.md",
-      "source_location": "L22"
+      "norm_label": "step 5: migrate",
+      "source_file": ".claude/skills/impeccable/reference/extract.md",
+      "source_location": "L44"
     },
     {
-      "id": "claude_skills_impeccable_reference_android_verifying_the_build",
-      "label": "Verifying the build",
+      "id": "claude_skills_impeccable_reference_extract_step_6_document",
+      "label": "Step 6: Document",
       "_origin": "ast",
       "community": 354,
-      "community_name": "Android platform",
+      "community_name": "Extract Flow",
       "file_type": "document",
       "node_kind": "heading",
-      "norm_label": "verifying the build",
-      "source_file": ".claude/skills/impeccable/reference/android.md",
-      "source_location": "L42"
+      "norm_label": "step 6: document",
+      "source_file": ".claude/skills/impeccable/reference/extract.md",
+      "source_location": "L53"
     },
     {
       "id": "claude_skills_impeccable_reference_colorize",
@@ -73037,6 +73114,17 @@
       "source_location": "L48"
     },
     {
+      "id": "frontend_src_components_home_home_background",
+      "label": "home-background.tsx",
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "cn",
+      "file_type": "code",
+      "norm_label": "home-background.tsx",
+      "source_file": "frontend/src/components/home/home-background.tsx",
+      "source_location": "L1"
+    },
+    {
       "id": "frontend_src_components_ui_alert_dialog",
       "label": "alert-dialog.tsx",
       "_origin": "ast",
@@ -75473,66 +75561,11 @@
       "source_location": "L1"
     },
     {
-      "id": "backend_categories_tests_factories",
-      "label": "categories/tests/factories.py",
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "categories/tests/factories.py",
-      "source_file": "backend/categories/tests/factories.py",
-      "source_location": "L1"
-    },
-    {
-      "id": "backend_categories_tests_test_services",
-      "label": "categories/tests/test_services.py",
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "categories/tests/test_services.py",
-      "source_file": "backend/categories/tests/test_services.py",
-      "source_location": "L1"
-    },
-    {
-      "id": "backend_common_exceptions",
-      "label": "common/exceptions.py",
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "common/exceptions.py",
-      "source_file": "backend/common/exceptions.py",
-      "source_location": "L1"
-    },
-    {
-      "id": "backend_product_options_repositories",
-      "label": "product_options/repositories.py",
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "product_options/repositories.py",
-      "source_file": "backend/product_options/repositories.py",
-      "source_location": "L1"
-    },
-    {
-      "id": "backend_product_options_repositories_py_productoption",
-      "label": "ProductOption",
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "productoption",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
       "id": "backend_product_options_selectors_py_productoption",
       "label": "ProductOption",
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "productoption",
       "source_file": "",
@@ -75543,21 +75576,10 @@
       "label": "product_options/serializers.py",
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "product_options/serializers.py",
       "source_file": "backend/product_options/serializers.py",
-      "source_location": "L1"
-    },
-    {
-      "id": "backend_product_options_services",
-      "label": "product_options/services.py",
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "product_options/services.py",
-      "source_file": "backend/product_options/services.py",
       "source_location": "L1"
     },
     {
@@ -75565,7 +75587,7 @@
       "label": "product_options/urls.py",
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "product_options/urls.py",
       "source_file": "backend/product_options/urls.py",
@@ -75576,7 +75598,7 @@
       "label": "product_options/views.py",
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "product_options/views.py",
       "source_file": "backend/product_options/views.py",
@@ -75587,31 +75609,9 @@
       "label": "action",
       "_origin": "ast",
       "community": 45,
-      "community_name": "common/exceptions.py",
+      "community_name": "OptionValueService",
       "file_type": "code",
       "norm_label": "action",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "backend_products_tests_test_price_and_metadata_sync",
-      "label": "test_price_and_metadata_sync.py",
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "test_price_and_metadata_sync.py",
-      "source_file": "backend/products/tests/test_price_and_metadata_sync.py",
-      "source_location": "L1"
-    },
-    {
-      "id": "backend_products_tests_test_price_and_metadata_sync_py_fixture",
-      "label": "fixture",
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "common/exceptions.py",
-      "file_type": "code",
-      "norm_label": "fixture",
       "source_file": "",
       "source_location": ""
     },
@@ -77361,6 +77361,17 @@
       "source_location": "L77"
     },
     {
+      "id": "backend_users_models_rationale_23",
+      "label": "User address book entry (max 3 per user, one default). Province/city are stored\u2026",
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "BaseModel",
+      "file_type": "rationale",
+      "norm_label": "user address book entry (max 3 per user, one default). province/city are stored...",
+      "source_file": "backend/users/models.py",
+      "source_location": "L23"
+    },
+    {
       "id": "backend_users_models_rationale_8",
       "label": "OTP-verified phone change: old phone -> new phone via sms.ir.",
       "_origin": "ast",
@@ -78296,6 +78307,150 @@
       "norm_label": "readme.md",
       "source_file": "README.md",
       "source_location": "L1"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer",
+      "label": "finish-reviewer.md",
+      "_origin": "ast",
+      "community": 537,
+      "community_name": "Impeccable Finish Reviewer",
+      "file_type": "document",
+      "node_kind": "page",
+      "norm_label": "finish-reviewer.md",
+      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
+      "source_location": "L1"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_checks_in_order",
+      "label": "Checks, in order",
+      "_origin": "ast",
+      "community": 537,
+      "community_name": "Impeccable Finish Reviewer",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "checks, in order",
+      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
+      "source_location": "L16"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_disposition",
+      "label": "Disposition",
+      "_origin": "ast",
+      "community": 537,
+      "community_name": "Impeccable Finish Reviewer",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "disposition",
+      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
+      "source_location": "L28"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_impeccable_finish_reviewer",
+      "label": "Impeccable Finish Reviewer",
+      "_origin": "ast",
+      "community": 537,
+      "community_name": "Impeccable Finish Reviewer",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "impeccable finish reviewer",
+      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
+      "source_location": "L4"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_input_contract",
+      "label": "Input Contract",
+      "_origin": "ast",
+      "community": 537,
+      "community_name": "Impeccable Finish Reviewer",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "input contract",
+      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
+      "source_location": "L12"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_output_contract",
+      "label": "Output Contract",
+      "_origin": "ast",
+      "community": 537,
+      "community_name": "Impeccable Finish Reviewer",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "output contract",
+      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
+      "source_location": "L32"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_verdict_pass",
+      "label": "Verdict Pass",
+      "_origin": "ast",
+      "community": 537,
+      "community_name": "Impeccable Finish Reviewer",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "verdict pass",
+      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
+      "source_location": "L36"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_adapt_native_adaptation_strategies",
+      "label": "Adaptation Strategies",
+      "_origin": "ast",
+      "community": 538,
+      "community_name": "Adaptation Strategies",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "adaptation strategies",
+      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
+      "source_location": "L11"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_adapt_native_orientation_foldables",
+      "label": "Orientation & foldables",
+      "_origin": "ast",
+      "community": 538,
+      "community_name": "Adaptation Strategies",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "orientation & foldables",
+      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
+      "source_location": "L20"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_adapt_native_phone_tablet_ipad_large_screens",
+      "label": "Phone \u2192 Tablet (iPad / large screens)",
+      "_origin": "ast",
+      "community": 538,
+      "community_name": "Adaptation Strategies",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "phone \u2192 tablet (ipad / large screens)",
+      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
+      "source_location": "L13"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_adapt_native_platform_platform_ios_android",
+      "label": "Platform \u2192 platform (iOS \u2194 Android)",
+      "_origin": "ast",
+      "community": 538,
+      "community_name": "Adaptation Strategies",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "platform \u2192 platform (ios \u2194 android)",
+      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
+      "source_location": "L25"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_adapt_native_web_native_porting_a_website_or_web_app",
+      "label": "Web \u2192 native (porting a website or web app)",
+      "_origin": "ast",
+      "community": 538,
+      "community_name": "Adaptation Strategies",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "web \u2192 native (porting a website or web app)",
+      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
+      "source_location": "L41"
     },
     {
       "id": "backend_analytics_tests_test_signals_py_django_db",
@@ -79854,90 +80009,6 @@
       "source_location": "L14"
     },
     {
-      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer",
-      "label": "finish-reviewer.md",
-      "_origin": "ast",
-      "community": 66,
-      "community_name": "new-work.md",
-      "file_type": "document",
-      "node_kind": "page",
-      "norm_label": "finish-reviewer.md",
-      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
-      "source_location": "L1"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_checks_in_order",
-      "label": "Checks, in order",
-      "_origin": "ast",
-      "community": 66,
-      "community_name": "new-work.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "checks, in order",
-      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
-      "source_location": "L16"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_disposition",
-      "label": "Disposition",
-      "_origin": "ast",
-      "community": 66,
-      "community_name": "new-work.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "disposition",
-      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
-      "source_location": "L28"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_impeccable_finish_reviewer",
-      "label": "Impeccable Finish Reviewer",
-      "_origin": "ast",
-      "community": 66,
-      "community_name": "new-work.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "impeccable finish reviewer",
-      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
-      "source_location": "L4"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_input_contract",
-      "label": "Input Contract",
-      "_origin": "ast",
-      "community": 66,
-      "community_name": "new-work.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "input contract",
-      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
-      "source_location": "L12"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_output_contract",
-      "label": "Output Contract",
-      "_origin": "ast",
-      "community": 66,
-      "community_name": "new-work.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "output contract",
-      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
-      "source_location": "L32"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_degraded_finish_reviewer_verdict_pass",
-      "label": "Verdict Pass",
-      "_origin": "ast",
-      "community": 66,
-      "community_name": "new-work.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "verdict pass",
-      "source_file": ".claude/skills/impeccable/reference/degraded/finish-reviewer.md",
-      "source_location": "L36"
-    },
-    {
       "id": "claude_skills_impeccable_reference_mode_operate",
       "label": "mode-operate.md",
       "_origin": "ast",
@@ -81234,18 +81305,6 @@
       "source_location": "L1"
     },
     {
-      "id": "claude_skills_impeccable_reference_adapt_native_adaptation_strategies",
-      "label": "Adaptation Strategies",
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "animate.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "adaptation strategies",
-      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
-      "source_location": "L11"
-    },
-    {
       "id": "claude_skills_impeccable_reference_adapt_native_assess_adaptation_challenge",
       "label": "Assess Adaptation Challenge",
       "_origin": "ast",
@@ -81270,54 +81329,6 @@
       "source_location": "L45"
     },
     {
-      "id": "claude_skills_impeccable_reference_adapt_native_orientation_foldables",
-      "label": "Orientation & foldables",
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "animate.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "orientation & foldables",
-      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
-      "source_location": "L20"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_adapt_native_phone_tablet_ipad_large_screens",
-      "label": "Phone \u2192 Tablet (iPad / large screens)",
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "animate.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "phone \u2192 tablet (ipad / large screens)",
-      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
-      "source_location": "L13"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_adapt_native_platform_platform_ios_android",
-      "label": "Platform \u2192 platform (iOS \u2194 Android)",
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "animate.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "platform \u2192 platform (ios \u2194 android)",
-      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
-      "source_location": "L25"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_adapt_native_web_native_porting_a_website_or_web_app",
-      "label": "Web \u2192 native (porting a website or web app)",
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "animate.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "web \u2192 native (porting a website or web app)",
-      "source_file": ".claude/skills/impeccable/reference/adapt.native.md",
-      "source_location": "L41"
-    },
-    {
       "id": "claude_skills_impeccable_reference_android",
       "label": "android.md",
       "_origin": "ast",
@@ -81328,6 +81339,102 @@
       "norm_label": "android.md",
       "source_file": ".claude/skills/impeccable/reference/android.md",
       "source_location": "L1"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_android_android_platform",
+      "label": "Android platform",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "animate.md",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "android platform",
+      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "source_location": "L1"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_android_color_theming",
+      "label": "Color & theming",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "animate.md",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "color & theming",
+      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "source_location": "L28"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_android_components_motion",
+      "label": "Components & motion",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "animate.md",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "components & motion",
+      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "source_location": "L35"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_android_layout_structure",
+      "label": "Layout & structure",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "animate.md",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "layout & structure",
+      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "source_location": "L11"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_android_the_android_slop_test",
+      "label": "The Android slop test",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "animate.md",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "the android slop test",
+      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "source_location": "L7"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_android_touch_targets",
+      "label": "Touch targets",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "animate.md",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "touch targets",
+      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "source_location": "L18"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_android_typography",
+      "label": "Typography",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "animate.md",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "typography",
+      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "source_location": "L22"
+    },
+    {
+      "id": "claude_skills_impeccable_reference_android_verifying_the_build",
+      "label": "Verifying the build",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "animate.md",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "verifying the build",
+      "source_file": ".claude/skills/impeccable/reference/android.md",
+      "source_location": "L42"
     },
     {
       "id": "claude_skills_impeccable_reference_animate",
@@ -81750,7 +81857,7 @@
       "file_type": "code",
       "norm_label": "collectionssection",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L30"
+      "source_location": "L29"
     },
     {
       "id": "frontend_src_components_home_client_homeblogsection",
@@ -81761,7 +81868,7 @@
       "file_type": "code",
       "norm_label": "homeblogsection",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L47"
+      "source_location": "L46"
     },
     {
       "id": "frontend_src_components_home_client_placeholder_hero_slide",
@@ -81772,7 +81879,7 @@
       "file_type": "code",
       "norm_label": "placeholder_hero_slide",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L68"
+      "source_location": "L67"
     },
     {
       "id": "frontend_src_components_home_client_suggestedsetssection",
@@ -81783,18 +81890,7 @@
       "file_type": "code",
       "norm_label": "suggestedsetssection",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L52"
-    },
-    {
-      "id": "frontend_src_components_home_home_background",
-      "label": "home-background.tsx",
-      "_origin": "ast",
-      "community": 81,
-      "community_name": "toPersianDigits",
-      "file_type": "code",
-      "norm_label": "home-background.tsx",
-      "source_file": "frontend/src/components/home/home-background.tsx",
-      "source_location": "L1"
+      "source_location": "L51"
     },
     {
       "id": "frontend_src_components_home_product_rail",
@@ -82124,7 +82220,7 @@
       "file_type": "code",
       "norm_label": "iranyekan",
       "source_file": "frontend/src/app/layout.tsx",
-      "source_location": "L8"
+      "source_location": "L9"
     },
     {
       "id": "frontend_src_app_layout_metadata",
@@ -82135,7 +82231,7 @@
       "file_type": "code",
       "norm_label": "metadata",
       "source_file": "frontend/src/app/layout.tsx",
-      "source_location": "L20"
+      "source_location": "L21"
     },
     {
       "id": "frontend_src_app_providers",
@@ -83894,102 +83990,6 @@
       "norm_label": "visitor mode",
       "source_file": ".claude/skills/impeccable/reference/delight.md",
       "source_location": "L7"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_extract",
-      "label": "extract.md",
-      "_origin": "ast",
-      "community": 92,
-      "community_name": "impeccable/SKILL.md",
-      "file_type": "document",
-      "node_kind": "page",
-      "norm_label": "extract.md",
-      "source_file": ".claude/skills/impeccable/reference/extract.md",
-      "source_location": "L1"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_extract_extract_flow",
-      "label": "Extract Flow",
-      "_origin": "ast",
-      "community": 92,
-      "community_name": "impeccable/SKILL.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "extract flow",
-      "source_file": ".claude/skills/impeccable/reference/extract.md",
-      "source_location": "L1"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_extract_step_1_discover_the_design_system",
-      "label": "Step 1: Discover the Design System",
-      "_origin": "ast",
-      "community": 92,
-      "community_name": "impeccable/SKILL.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "step 1: discover the design system",
-      "source_file": ".claude/skills/impeccable/reference/extract.md",
-      "source_location": "L5"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_extract_step_2_identify_patterns",
-      "label": "Step 2: Identify Patterns",
-      "_origin": "ast",
-      "community": 92,
-      "community_name": "impeccable/SKILL.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "step 2: identify patterns",
-      "source_file": ".claude/skills/impeccable/reference/extract.md",
-      "source_location": "L11"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_extract_step_3_plan_extraction",
-      "label": "Step 3: Plan Extraction",
-      "_origin": "ast",
-      "community": 92,
-      "community_name": "impeccable/SKILL.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "step 3: plan extraction",
-      "source_file": ".claude/skills/impeccable/reference/extract.md",
-      "source_location": "L24"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_extract_step_4_extract_enrich",
-      "label": "Step 4: Extract & Enrich",
-      "_origin": "ast",
-      "community": 92,
-      "community_name": "impeccable/SKILL.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "step 4: extract & enrich",
-      "source_file": ".claude/skills/impeccable/reference/extract.md",
-      "source_location": "L36"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_extract_step_5_migrate",
-      "label": "Step 5: Migrate",
-      "_origin": "ast",
-      "community": 92,
-      "community_name": "impeccable/SKILL.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "step 5: migrate",
-      "source_file": ".claude/skills/impeccable/reference/extract.md",
-      "source_location": "L44"
-    },
-    {
-      "id": "claude_skills_impeccable_reference_extract_step_6_document",
-      "label": "Step 6: Document",
-      "_origin": "ast",
-      "community": 92,
-      "community_name": "impeccable/SKILL.md",
-      "file_type": "document",
-      "node_kind": "heading",
-      "norm_label": "step 6: document",
-      "source_file": ".claude/skills/impeccable/reference/extract.md",
-      "source_location": "L53"
     },
     {
       "id": "claude_skills_impeccable_reference_init",
@@ -133807,7 +133807,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L1007",
+      "source_location": "L1006",
       "weight": 1.0
     },
     {
@@ -133819,7 +133819,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L1030",
+      "source_location": "L1029",
       "weight": 1.0
     },
     {
@@ -133855,7 +133855,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L208",
+      "source_location": "L207",
       "weight": 1.0
     },
     {
@@ -133867,7 +133867,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L410",
+      "source_location": "L409",
       "weight": 1.0
     },
     {
@@ -133879,7 +133879,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L424",
+      "source_location": "L423",
       "weight": 1.0
     },
     {
@@ -133891,7 +133891,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L848",
+      "source_location": "L847",
       "weight": 1.0
     },
     {
@@ -133903,7 +133903,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L888",
+      "source_location": "L887",
       "weight": 1.0
     },
     {
@@ -133915,7 +133915,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L899",
+      "source_location": "L898",
       "weight": 1.0
     },
     {
@@ -134563,7 +134563,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L111",
+      "source_location": "L110",
       "weight": 1.0
     },
     {
@@ -134575,7 +134575,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L261",
+      "source_location": "L260",
       "weight": 1.0
     },
     {
@@ -134587,7 +134587,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L281",
+      "source_location": "L280",
       "weight": 1.0
     },
     {
@@ -134599,7 +134599,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L472",
+      "source_location": "L470",
       "weight": 1.0
     },
     {
@@ -134611,7 +134611,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L585",
+      "source_location": "L583",
       "weight": 1.0
     },
     {
@@ -136615,24 +136615,12 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L207",
+      "source_location": "L210",
       "weight": 1.0
     },
     {
       "source": "frontend_src_lib_categories_createcategory",
       "target": "frontend_src_lib_categories_getstoredcategories",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L233",
-      "weight": 1.0
-    },
-    {
-      "source": "frontend_src_lib_categories_createcategory",
-      "target": "frontend_src_lib_categories_savecategoriestostore",
       "relation": "calls",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -136643,6 +136631,18 @@
       "weight": 1.0
     },
     {
+      "source": "frontend_src_lib_categories_createcategory",
+      "target": "frontend_src_lib_categories_savecategoriestostore",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "frontend/src/lib/categories.ts",
+      "source_location": "L239",
+      "weight": 1.0
+    },
+    {
       "source": "frontend_src_lib_categories_deletecategory",
       "target": "frontend_src_lib_categories_getstoredcategories",
       "relation": "calls",
@@ -136651,7 +136651,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L298",
+      "source_location": "L301",
       "weight": 1.0
     },
     {
@@ -136663,19 +136663,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L300",
-      "weight": 1.0
-    },
-    {
-      "source": "frontend_src_lib_categories_getcategories",
-      "target": "frontend_src_lib_categories_getstoredcategories",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L105",
+      "source_location": "L303",
       "weight": 1.0
     },
     {
@@ -136687,7 +136675,19 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L98",
+      "source_location": "L101",
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_src_lib_categories_getcategories",
+      "target": "frontend_src_lib_categories_getstoredcategories",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "frontend/src/lib/categories.ts",
+      "source_location": "L108",
       "weight": 1.0
     },
     {
@@ -136699,7 +136699,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L261",
+      "source_location": "L264",
       "weight": 1.0
     },
     {
@@ -136711,7 +136711,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L272",
+      "source_location": "L275",
       "weight": 1.0
     },
     {
@@ -136723,7 +136723,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L281",
+      "source_location": "L284",
       "weight": 1.0
     },
     {
@@ -137059,7 +137059,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/lib/search-chips.ts",
-      "source_location": "L55",
+      "source_location": "L57",
       "weight": 1.0
     },
     {
@@ -142413,7 +142413,7 @@
       "context": "import",
       "deferred": true,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L31",
+      "source_location": "L30",
       "weight": 1.0
     },
     {
@@ -142426,7 +142426,7 @@
       "context": "import",
       "deferred": true,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L48",
+      "source_location": "L47",
       "weight": 1.0
     },
     {
@@ -142439,7 +142439,7 @@
       "context": "import",
       "deferred": true,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L53",
+      "source_location": "L52",
       "weight": 1.0
     },
     {
@@ -160036,7 +160036,7 @@
     },
     {
       "source": "frontend_src_app_layout",
-      "target": "frontend_src_app_providers_providers",
+      "target": "frontend_src_components_home_home_background_homebackground",
       "relation": "imports",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -160048,7 +160048,7 @@
     },
     {
       "source": "frontend_src_app_layout",
-      "target": "frontend_src_components_ui_sonner_toaster",
+      "target": "frontend_src_app_providers_providers",
       "relation": "imports",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -160056,6 +160056,18 @@
       "context": "import",
       "source_file": "frontend/src/app/layout.tsx",
       "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_src_app_layout",
+      "target": "frontend_src_components_ui_sonner_toaster",
+      "relation": "imports",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "frontend/src/app/layout.tsx",
+      "source_location": "L7",
       "weight": 1.0
     },
     {
@@ -162852,18 +162864,6 @@
       "context": "import",
       "source_file": "frontend/src/components/home-client.tsx",
       "source_location": "L27",
-      "weight": 1.0
-    },
-    {
-      "source": "frontend_src_components_home_client",
-      "target": "frontend_src_components_home_home_background_homebackground",
-      "relation": "imports",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "import",
-      "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L28",
       "weight": 1.0
     },
     {
@@ -176320,7 +176320,7 @@
     },
     {
       "source": "frontend_src_app_layout",
-      "target": "frontend_src_app_providers",
+      "target": "frontend_src_components_home_home_background",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -176332,7 +176332,7 @@
     },
     {
       "source": "frontend_src_app_layout",
-      "target": "frontend_src_components_ui_sonner",
+      "target": "frontend_src_app_providers",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -176340,6 +176340,18 @@
       "context": "import",
       "source_file": "frontend/src/app/layout.tsx",
       "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_src_app_layout",
+      "target": "frontend_src_components_ui_sonner",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "frontend/src/app/layout.tsx",
+      "source_location": "L7",
       "weight": 1.0
     },
     {
@@ -177924,18 +177936,6 @@
       "context": "import",
       "source_file": "frontend/src/components/home-client.tsx",
       "source_location": "L27",
-      "weight": 1.0
-    },
-    {
-      "source": "frontend_src_components_home_client",
-      "target": "frontend_src_components_home_home_background",
-      "relation": "imports_from",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "import",
-      "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L28",
       "weight": 1.0
     },
     {
@@ -218033,7 +218033,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L102",
+      "source_location": "L103",
       "weight": 1.0
     },
     {
@@ -218044,7 +218044,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L111",
+      "source_location": "L112",
       "weight": 1.0
     },
     {
@@ -218055,7 +218055,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L121",
+      "source_location": "L122",
       "weight": 1.0
     },
     {
@@ -218066,7 +218066,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L174",
+      "source_location": "L180",
       "weight": 1.0
     },
     {
@@ -218077,7 +218077,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L184",
+      "source_location": "L190",
       "weight": 1.0
     },
     {
@@ -218088,7 +218088,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L203",
+      "source_location": "L209",
       "weight": 1.0
     },
     {
@@ -218099,7 +218099,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L212",
+      "source_location": "L218",
       "weight": 1.0
     },
     {
@@ -218132,7 +218132,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L84",
+      "source_location": "L85",
       "weight": 1.0
     },
     {
@@ -218143,7 +218143,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L90",
+      "source_location": "L91",
       "weight": 1.0
     },
     {
@@ -218165,7 +218165,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L217",
+      "source_location": "L223",
       "weight": 1.0
     },
     {
@@ -218176,7 +218176,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L227",
+      "source_location": "L233",
       "weight": 1.0
     },
     {
@@ -218187,7 +218187,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L232",
+      "source_location": "L238",
       "weight": 1.0
     },
     {
@@ -218198,7 +218198,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/DEPLOYMENT_GUIDE.md",
-      "source_location": "L238",
+      "source_location": "L244",
       "weight": 1.0
     },
     {
@@ -221058,7 +221058,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/app/layout.tsx",
-      "source_location": "L20",
+      "source_location": "L21",
       "weight": 1.0
     },
     {
@@ -221069,7 +221069,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/app/layout.tsx",
-      "source_location": "L40",
+      "source_location": "L41",
       "weight": 1.0
     },
     {
@@ -221080,7 +221080,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/app/layout.tsx",
-      "source_location": "L8",
+      "source_location": "L9",
       "weight": 1.0
     },
     {
@@ -221509,7 +221509,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/app/search/page.tsx",
-      "source_location": "L1070",
+      "source_location": "L1069",
       "weight": 1.0
     },
     {
@@ -222367,7 +222367,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L30",
+      "source_location": "L29",
       "weight": 1.0
     },
     {
@@ -222378,7 +222378,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L47",
+      "source_location": "L46",
       "weight": 1.0
     },
     {
@@ -222389,7 +222389,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L52",
+      "source_location": "L51",
       "weight": 1.0
     },
     {
@@ -222400,7 +222400,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L57",
+      "source_location": "L56",
       "weight": 1.0
     },
     {
@@ -222411,7 +222411,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L68",
+      "source_location": "L67",
       "weight": 1.0
     },
     {
@@ -222422,7 +222422,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L77",
+      "source_location": "L76",
       "weight": 1.0
     },
     {
@@ -222433,7 +222433,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/components/home-client.tsx",
-      "source_location": "L89",
+      "source_location": "L88",
       "weight": 1.0
     },
     {
@@ -224952,7 +224952,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L112",
+      "source_location": "L115",
       "weight": 1.0
     },
     {
@@ -224963,7 +224963,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L125",
+      "source_location": "L128",
       "weight": 1.0
     },
     {
@@ -224974,7 +224974,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L154",
+      "source_location": "L157",
       "weight": 1.0
     },
     {
@@ -224985,7 +224985,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L173",
+      "source_location": "L176",
       "weight": 1.0
     },
     {
@@ -224996,7 +224996,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L243",
+      "source_location": "L246",
       "weight": 1.0
     },
     {
@@ -225018,7 +225018,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L290",
+      "source_location": "L293",
       "weight": 1.0
     },
     {
@@ -225051,7 +225051,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L53",
+      "source_location": "L54",
       "weight": 1.0
     },
     {
@@ -225062,7 +225062,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/lib/categories.ts",
-      "source_location": "L66",
+      "source_location": "L69",
       "weight": 1.0
     },
     {
@@ -256866,5 +256866,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "76cf7394aa0153b8384520b75d14429e30a5aab2"
+  "built_at_commit": "d9c0c27cf38a1689771bfa827824514168ea6377"
 }
