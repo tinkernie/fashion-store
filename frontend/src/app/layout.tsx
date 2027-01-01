@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
-import { Vazirmatn } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import LayoutShell from "@/components/layout-shell";
+import Providers from "@/app/providers";
 import { Toaster } from "@/components/ui/sonner";
 
-const vazirmatn = Vazirmatn({
-  subsets: ["arabic"],
-  variable: "--font-vazirmatn",
+const iranyekan = localFont({
+  src: [
+    { path: "./fonts/IRANYekan-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/IRANYekan-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/IRANYekan-Bold.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/IRANYekan-ExtraBold.woff2", weight: "800", style: "normal" },
+  ],
+  variable: "--font-iranyekan",
+  display: "swap",
+  fallback: ["system-ui", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -38,10 +46,12 @@ export default function RootLayout({
     <html
       lang="fa"
       dir="rtl"
-      className={`${vazirmatn.variable} antialiased`}
+      className={`${iranyekan.variable} antialiased`}
     >
       <body className="min-h-screen flex flex-col bg-[#FAFCFE] text-[#0B192C] font-sans selection:bg-[#0082CA] selection:text-white">
-        <LayoutShell>{children}</LayoutShell>
+        <Providers>
+          <LayoutShell>{children}</LayoutShell>
+        </Providers>
         <Toaster 
           position="bottom-center" 
           toastOptions={{

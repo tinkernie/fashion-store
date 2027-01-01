@@ -66,6 +66,10 @@ class TestSanitizeHtml:
         assert "Comic" not in out
         assert "font-family" not in out
 
+    def test_iranyekan_font_family_kept(self):
+        out = sanitizer.sanitize_html('<p style="font-family: IRANYekan;">متن</p>')
+        assert "font-family: 'IRANYekan'" in html.unescape(out)
+
     def test_font_size_bounds(self):
         out = sanitizer.sanitize_html('<p style="font-size: 90px;">big</p>')
         assert out == "<p>big</p>"

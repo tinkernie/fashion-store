@@ -30,7 +30,7 @@ ALLOWED_TAG_ATTRS = {
     "__global__": {"style", "dir"},
 }
 
-ALLOWED_FONTS = ("Vazirmatn", "Estedad", "Noto Naskh Arabic", "Tahoma", "Arial")
+ALLOWED_FONTS = ("IRANYekan", "Vazirmatn", "Estedad", "Noto Naskh Arabic", "Tahoma", "Arial")
 _FONT_RE = re.compile(
     r"^(')?\s*(?P<name>"
     + "|".join(re.escape(f) for f in ALLOWED_FONTS)

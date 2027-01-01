@@ -7,6 +7,7 @@ import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatPrice, getDiscountInfo } from "@/lib/price-utils";
+import { Reveal } from "@/components/gsap/reveal";
 
 /** The fields the card reads; API products carry more. */
 export interface RailProduct {
@@ -54,7 +55,7 @@ export default function ProductRail({
   return (
     <section className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-4 sm:pt-6 pb-12 sm:pb-16">
       {/* Section Header */}
-      <div className="flex items-end justify-between mb-8 border-b border-sky-100 pb-4">
+      <Reveal className="flex items-end justify-between mb-8 border-b border-sky-100 pb-4">
         <div>
           <div className="flex items-center gap-2.5 mb-1.5">
             <div
@@ -79,7 +80,7 @@ export default function ProductRail({
           {viewAllLabel}
           <ArrowLeft className="w-4 h-4" />
         </Link>
-      </div>
+      </Reveal>
 
       {products.length === 0 && emptyTitle ? (
         <div className="py-16 px-4 text-center rounded-3xl bg-white border border-sky-100/80 shadow-sm max-w-xl mx-auto my-8">

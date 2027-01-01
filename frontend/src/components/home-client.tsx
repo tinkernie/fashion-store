@@ -26,6 +26,7 @@ import { getDiscountInfo } from "@/lib/price-utils";
 import { api } from "@/lib/api";
 import { getCategoriesWithImages, CategoryItem } from "@/lib/categories";
 import { normalizeSuggestedSets } from "@/lib/suggested-sets";
+import { Reveal } from "@/components/gsap/reveal";
 
 const CollectionsSection = dynamic(
   () => import("@/components/collections-section").then((mod) => mod.CollectionsSection),
@@ -614,14 +615,14 @@ export default function HomeClient({
       {/* 2. CATEGORIES SECTION (Smooth Horizontal Slider with Navigation)   */}
       {/* ----------------------------------------------------------------- */}
       <section className="w-full max-w-7xl mx-auto px-4 md:px-6 py-6 sm:py-8">
-        <div className="flex items-center justify-between mb-4 pb-2 border-b border-sky-100/70">
+        <Reveal className="flex items-center justify-between mb-4 pb-2 border-b border-sky-100/70">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#0082CA]" />
             <h2 className="text-sm md:text-base font-extrabold text-[#0B192C]">
               دسته‌بندی‌ها
             </h2>
           </div>
-        </div>
+        </Reveal>
 
         {/* Categories Horizontal Slider Track */}
         <div className="relative group/cats px-11 sm:px-14">
@@ -755,7 +756,7 @@ export default function HomeClient({
 
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
               {/* Left Column: Campaign Copy */}
-              <div className="max-w-2xl space-y-4">
+              <Reveal className="max-w-2xl space-y-4">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold shadow-sm">
                   <Percent className="w-3.5 h-3.5 text-sky-200" />
                   <span>فروش فوق‌العاده و محدود</span>
@@ -777,7 +778,7 @@ export default function HomeClient({
                     <span>مهلت استفاده از تخفیف‌های این کمپین محدود است.</span>
                   </div>
                 )}
-              </div>
+              </Reveal>
 
               {/* Right Column: CTA Button */}
               <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">

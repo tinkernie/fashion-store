@@ -48,7 +48,8 @@ interface BlogRichEditorProps {
 }
 
 const ALLOWED_FONTS = [
-  { label: "وزیرمتن (پیش‌فرض)", value: "Vazirmatn" },
+  { label: "ایران‌یکان (پیش‌فرض)", value: "IRANYekan" },
+  { label: "وزیرمتن", value: "Vazirmatn" },
   { label: "استعداد (Estedad)", value: "Estedad" },
   { label: "نسخ عربی (Noto Naskh)", value: "Noto Naskh Arabic" },
   { label: "تاهوما (Tahoma)", value: "Tahoma" },

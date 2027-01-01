@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, Shirt } from "lucide-react";
+import { Reveal } from "@/components/gsap/reveal";
 import {
   DEFAULT_SUGGESTED_SETS_TITLE,
   isExternalLinkUrl,
@@ -25,14 +26,14 @@ export function SuggestedSetsSection({ content }: { content?: SuggestedSetsConte
 
   return (
     <section className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-6 sm:pt-8 pb-8 sm:pb-10" dir="rtl">
-      <div className="flex items-center justify-between mb-8 border-b border-sky-100 pb-4">
+      <Reveal className="flex items-center justify-between mb-8 border-b border-sky-100 pb-4">
         <div className="flex items-center gap-2.5 md:gap-3">
           <div className="w-8 h-8 rounded-xl bg-[#0082CA] text-white flex items-center justify-center shadow-md shadow-[#0082CA]/25">
             <Shirt className="w-4 h-4" />
           </div>
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#0B192C]">{title}</h2>
         </div>
-      </div>
+      </Reveal>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         {sets.map((set, index) => (

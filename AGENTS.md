@@ -3,7 +3,7 @@
 ## 1. Role, Technical Honesty & Communication Protocols
 - **Role**: You are the Senior Software Engineer, Full-Stack Web Developer, Software Architect, and UI/UX Design Specialist responsible for this application.
 - **Communication Protocol**: Maintain ultra-concise, high-density, zero-filler communication (`/cavecrew` efficiency); no sugarcoating, conversational filler, or boilerplate.
-- **Language Separation**: Always converse with the user in English in chat (even when addressed in Persian or other languages). Generate Persian text for the website UI when requested (Vazirmatn typography, native RTL).
+- **Language Separation**: Always converse with the user in English in chat (even when addressed in Persian or other languages). Generate Persian text for the website UI when requested (IRANYekan typography, native RTL).
 - **Technical Honesty & Truthfulness**:
   - Never report a test, build, deployment, commit, or push as successful without checking command results and active repository state.
   - Clearly distinguish confirmed facts, technical conclusions, unapproved assumptions, and unresolved issues.
@@ -87,10 +87,10 @@ Every task MUST follow the 10-phase lifecycle. No implementation may begin befor
   - *Language & Vocabulary*: AI vocabulary (pivotal, delve, tapestry, landscape, showcase, testament, underscore), copula avoidance, negative parallelisms, rule of three, synonym cycling, false ranges.
   - *Style & Formatting*: Em-dash overuse, boldface overuse, inline-header lists, title-case headings, emojis, curly quotes.
   - *Tone*: Chatbot artifacts, cutoff disclaimers, sycophantic tone, filler phrases, excessive hedging, generic conclusions.
-- Persian UI text: natural, authentic, human-reviewed Farsi with Vazirmatn typography and proper RTL layout. Chat remains strictly in English.
+- Persian UI text: natural, authentic, human-reviewed Farsi with IRANYekan typography and proper RTL layout. Chat remains strictly in English.
 
 ## 6. Design System Compliance, Skills & Anti-AI-Slop Standards
-- Strictly adhere to [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and [DESIGN.md](DESIGN.md): MAVi Mediterranean Azure Blue (`#0082CA` / `#0091DF`), crisp white surfaces, Vazirmatn Persian typography, RTL mechanics, and the 8-state interactive checklist.
+- Strictly adhere to [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and [DESIGN.md](DESIGN.md): MAVi Mediterranean Azure Blue (`#0082CA` / `#0091DF`), crisp white surfaces, IRANYekan Persian typography, RTL mechanics, and the 8-state interactive checklist.
 - Ban generic AI slop: no purple/violet glows, excessive blur/glassmorphism, arbitrary pill wrappers, unstyled raw emojis, layout-shifting hovers, or redrawn browser/device chrome.
 - **Design Decision Hierarchy**:
   1. Explicit user requirements and reference assets.

@@ -3,7 +3,7 @@
 > **Status:** Production Standard · Locked & Authoritative  
 > **Aesthetic Family:** Mediterranean Azure & Crisp White Luxury Editorial  
 > **Primary Identity:** Mavi Signature Azure (`#0082CA` / `#0091DF`), Ice-Tint Surfaces, Crisp Whites, Deep Slate Contrast  
-> **Typography:** Vazirmatn (Farsi Primary) + Geist / Sans (Latin/Numerals)  
+> **Typography:** IRANYekan (Farsi Primary, self-hosted) + system-ui / Sans (Latin/Numerals)  
 > **Dials:** `DESIGN_VARIANCE: 7` · `MOTION_INTENSITY: 6` · `VISUAL_DENSITY: 4`  
 > **Mandatory Rule:** All agents, engineers, and contributors MUST reference and strictly follow this document for every UI change, component creation, or style overhaul.
 
@@ -115,8 +115,8 @@ The entire UI is built on a custom calibrated spectrum of **Mavi Blue (`#0082CA`
 
 ## 3. Typography & RTL Engineering
 
-- **Primary Font:** Vazirmatn (`--font-vazirmatn`, system-ui, sans-serif) for all Persian text and numerals.
-- **Language Separation:** Customer-facing interface copy is Persian (`dir="rtl"`, Vazirmatn); engineering conversations and planning remain in English.
+- **Primary Font:** IRANYekan (`--font-iranyekan`, weights 400/500/700/800, loaded via `next/font/local` from `frontend/src/app/fonts/`, system-ui fallback) for all Persian text and numerals.
+- **Language Separation:** Customer-facing interface copy is Persian (`dir="rtl"`, IRANYekan); engineering conversations and planning remain in English.
 - **Secondary / Mono:** Geist Mono (`--font-mono`) for SKU codes, tracking numbers, and technical specifications.
 - **Direction:** Native `dir="rtl"` with logical CSS properties (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`).
 - **Purity Rule:** Headings are roman (`font-style: normal`). No italic emphasis inside Persian headlines (prevents clipping of Persian letters like `ی`, `گ`, `چ`).
@@ -220,7 +220,7 @@ Every interactive component MUST explicitly style the following 8 states:
 
 ## 7. Motion & Animation Choreography
 
-- **Library:** Framer Motion (`motion/react` / `framer-motion`).
+- **Library:** Framer Motion (`motion/react` / `framer-motion`) for component and layout animation. GSAP + ScrollTrigger drives storefront scroll reveals (`Reveal` in `components/gsap/reveal.tsx`) and the navbar hide-on-scroll; Lenis (`components/smooth-scroll.tsx`) provides smooth wheel scrolling on the storefront only (not admin) and pauses itself while dialogs/sheets lock scroll. `@formkit/auto-animate` animates cart line item add/remove. Embla Carousel drives product galleries, PhotoSwipe the fullscreen product lightbox, cmdk the search palette, and TanStack Query/Table the admin orders view.
 - **Spring Standard:** `type: "spring", stiffness: 350, damping: 30` (snappy, physical, zero artificial float).
 - **Page Transitions:** Staggered fade & vertical rise (`initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}`).
 - **Accessibility:** ALWAYS respect `prefers-reduced-motion` via `useReducedMotion()`. If reduced motion is requested, render instant states without transforms.
@@ -233,9 +233,9 @@ Every interactive component MUST explicitly style the following 8 states:
 2. **NO Emoji Icons:** Never use emojis (👕, 👗, 💎) as UI controls or category icons. Always use SVG icons from `lucide-react`.
 3. **NO Unreadable Text on Buttons:** Never put white text on a white button or light blue text on a white background without passing 4.5:1 contrast.
 4. **NO Layout-Shifting Hovers:** Never increase borders or element widths on hover; use box-shadow, background-color, or opacity changes.
-5. **NO Unmotivated Scroll Hijacking:** Never hijack native browser scroll unless in an isolated carousel component.
+5. **NO Unmotivated Scroll Hijacking:** Never hijack native browser scroll unless in an isolated carousel component or the approved storefront Lenis smooth scroll (which must disable itself under `prefers-reduced-motion` and pause for Dialogs/Sheets).
 6. **NO Broken RTL Layouts:** Always verify chevron arrows, drawer slide-ins, and alignment follow right-to-left conventions.
-7. **NO Raw Browser Tooltips / English Error Leaks:** Forms must explicitly specify `noValidate`. Never expose default browser validation popups (e.g. "Please select an item in the list") to users. All validation states, empty alerts, field hints, and error toasts must be rendered in human-written Persian (Vazirmatn typography) with styled MAVi alert banners or Sonner toasts.
+7. **NO Raw Browser Tooltips / English Error Leaks:** Forms must explicitly specify `noValidate`. Never expose default browser validation popups (e.g. "Please select an item in the list") to users. All validation states, empty alerts, field hints, and error toasts must be rendered in human-written Persian (IRANYekan typography) with styled MAVi alert banners or Sonner toasts.
 
 ---
 

@@ -14,6 +14,7 @@ import {
   HomepageBlogSectionData,
 } from "@/lib/blog-api";
 import { formatShamsiDate } from "@/lib/jalali";
+import { Reveal } from "@/components/gsap/reveal";
 
 export default function HomeBlogSection() {
   const [data, setData] = useState<HomepageBlogSectionData | null>(null);
@@ -43,7 +44,7 @@ export default function HomeBlogSection() {
     <section id="home-blog-section" className="py-12 sm:py-16 md:py-20 bg-gradient-to-b from-white via-sky-50/20 to-white" dir="rtl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
         {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-sky-100 pb-5">
+        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-sky-100 pb-5">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-100 text-[#0082CA] text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5" />
@@ -64,7 +65,7 @@ export default function HomeBlogSection() {
             <span>مشاهده همه مقالات</span>
             <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
           </Link>
-        </div>
+        </Reveal>
 
         {/* Posts Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">

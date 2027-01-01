@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { useSmoothScroll } from "@/components/smooth-scroll";
 
 /**
  * ScrollManager guarantees that page refreshes and initial visits always start
@@ -10,6 +11,7 @@ import { usePathname } from "next/navigation";
  */
 export default function ScrollManager() {
   const pathname = usePathname();
+  const { isActive } = useSmoothScroll();
 
   useEffect(() => {
     // Disable browser automatic scroll restoration across reloads
@@ -17,8 +19,10 @@ export default function ScrollManager() {
       window.history.scrollRestoration = "manual";
     }
 
-    // Reset scroll to top on initial mount
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    // Reset scroll to top on initial mount (Lenis owns the scroll when active)
+    if (!isActive()) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
 
     // Ensure scroll position is reset to (0, 0) right before any page reload
     const handleBeforeUnload = () => {
@@ -29,12 +33,13 @@ export default function ScrollManager() {
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, []);
+  }, [isActive]);
 
-  // Ensure route transitions reset scroll position to top
+  // Ensure route transitions reset scroll position to top (SmoothScrollProvider does this under Lenis)
   useEffect(() => {
+    if (isActive()) return;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [pathname]);
+  }, [pathname, isActive]);
 
   return null;
 }

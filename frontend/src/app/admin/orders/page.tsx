@@ -1,26 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   Package,
   Search,
-  Filter,
-  Eye,
   CheckCircle2,
-  Clock,
   Truck,
-  RotateCcw,
-  AlertCircle,
   MapPin,
-  Phone,
   User,
   ShoppingBag,
-  Send,
   XCircle,
   Loader2,
   CreditCard,
   Printer,
-  Store,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,9 +24,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { AdminOrder, OrdersTable, getStatusBadge } from "@/components/admin/orders-table";
 import { adminApi } from "@/lib/admin-api";
 import { getApiErrorMessage } from "@/lib/error-utils";
-import { formatShamsiDate } from "@/lib/jalali";
 import { formatPrice, parsePrice } from "@/lib/price-utils";
 
 const STATUS_TABS = [
@@ -45,93 +38,99 @@ const STATUS_TABS = [
   { id: "cancelled", label: "لغو شده / مرجوعی" },
 ];
 
+const STATUS_LABELS: Record<string, string> = {
+  packing: "در حال بسته‌بندی",
+  processing: "در حال بسته‌بندی",
+  shipping: "ارسال شده به پست",
+  shipped: "ارسال شده به پست",
+  delivered: "تحویل مشتری",
+  paid: "پرداخت شده",
+  cancelled: "لغو شده",
+  pending: "در انتظار پرداخت",
+};
+
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<any[]>([]);
-  const [ordersCount, setOrdersCount] = useState(0);
+  const queryClient = useQueryClient();
   const [ordersPage, setOrdersPage] = useState(1);
-  const [isLoading, setIsLoading] = useState(false);
   const [activeStatusTab, setActiveStatusTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Order Details Modal
-  const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
+  const [modalOrder, setModalOrder] = useState<AdminOrder | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [transitionNote, setTransitionNote] = useState("");
 
-  const loadOrders = async (page: number) => {
-    setIsLoading(true);
-    try {
-      const { orders: data, count } = await adminApi.getOrdersPage(page);
-      setOrders(data);
-      setOrdersCount(count);
-      setOrdersPage(page);
-    } catch (e) {
-      console.error("Error fetching admin orders:", e);
-      toast.error(getApiErrorMessage(e, "خطا در دریافت لیست سفارشات"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const ordersQuery = useQuery({
+    queryKey: ["admin", "orders", ordersPage],
+    queryFn: () => adminApi.getOrdersPage(ordersPage),
+    placeholderData: keepPreviousData,
+  });
 
-  useEffect(() => {
-    loadOrders(1);
-  }, []);
-
+  const ordersCount = ordersQuery.data?.count ?? 0;
   const ordersTotalPages = Math.max(1, Math.ceil(ordersCount / 50));
 
-  const handleOpenDetails = async (order: any) => {
-    setSelectedOrder(order);
+  useEffect(() => {
+    if (ordersQuery.error) {
+      toast.error(getApiErrorMessage(ordersQuery.error, "خطا در دریافت لیست سفارشات"));
+    }
+  }, [ordersQuery.error]);
+
+  const detailKey = modalOrder ? modalOrder.order_number || modalOrder.id || "" : "";
+  const detailQuery = useQuery({
+    queryKey: ["admin", "order", detailKey],
+    queryFn: () => adminApi.getOrder(detailKey),
+    enabled: isModalOpen && Boolean(detailKey),
+  });
+
+  useEffect(() => {
+    if (detailQuery.error) toast.error("خطا در بارگذاری جزئیات کامل سفارش");
+  }, [detailQuery.error]);
+
+  // Optimistic basic order stays visible until full details arrive and merge over it.
+  const selectedOrder: AdminOrder | null = useMemo(
+    () => (modalOrder ? { ...modalOrder, ...(detailQuery.data || {}) } : null),
+    [modalOrder, detailQuery.data]
+  );
+  const isLoadingDetails = detailQuery.isFetching;
+
+  const handleOpenDetails = (order: AdminOrder) => {
+    setModalOrder(order);
     setTransitionNote("");
     setIsModalOpen(true);
-    setIsLoadingDetails(true);
-
-    try {
-      const lookupKey = order.order_number || order.id;
-      const fullOrder = await adminApi.getOrder(lookupKey);
-      if (fullOrder) {
-        setSelectedOrder((prev: any) => ({
-          ...(prev || {}),
-          ...fullOrder,
-        }));
-      }
-    } catch (err) {
-      console.error("Failed to fetch full order details:", err);
-      // Keep optimistic basic order open, show subtle notification
-      toast.error("خطا در بارگذاری جزئیات کامل سفارش");
-    } finally {
-      setIsLoadingDetails(false);
-    }
   };
 
-  const handleStatusTransition = async (orderId: string, newStatus: string) => {
-    setIsLoading(true);
-    try {
-      await adminApi.transitionOrderStatus(orderId, newStatus, transitionNote);
-      const statusLabels: Record<string, string> = {
-        packing: "در حال بسته‌بندی",
-        processing: "در حال بسته‌بندی",
-        shipping: "ارسال شده به پست",
-        shipped: "ارسال شده به پست",
-        delivered: "تحویل مشتری",
-        paid: "پرداخت شده",
-        cancelled: "لغو شده",
-        pending: "در انتظار پرداخت",
-      };
-      toast.success(`وضعیت سفارش به «${statusLabels[newStatus] || newStatus}» تغییر یافت`);
-      
-      // Update local state
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId || o.order_number === orderId ? { ...o, status: newStatus } : o))
+  const transitionMutation = useMutation({
+    mutationFn: ({ orderId, newStatus }: { orderId: string; newStatus: string }) =>
+      adminApi.transitionOrderStatus(orderId, newStatus, transitionNote),
+    onSuccess: (_, { orderId, newStatus }) => {
+      toast.success(`وضعیت سفارش به «${STATUS_LABELS[newStatus] || newStatus}» تغییر یافت`);
+      setModalOrder((prev) => (prev ? { ...prev, status: newStatus } : prev));
+      queryClient.setQueryData(
+        ["admin", "order", detailKey],
+        (prev: AdminOrder | undefined) => (prev ? { ...prev, status: newStatus } : prev)
       );
-      if (selectedOrder && (selectedOrder.id === orderId || selectedOrder.order_number === orderId)) {
-        setSelectedOrder((prev: any) => ({ ...prev, status: newStatus }));
-      }
-    } catch (err: any) {
+      queryClient.setQueryData(
+        ["admin", "orders", ordersPage],
+        (prev: { orders: AdminOrder[]; count: number } | undefined) =>
+          prev
+            ? {
+                ...prev,
+                orders: prev.orders.map((o) =>
+                  o.id === orderId || o.order_number === orderId ? { ...o, status: newStatus } : o
+                ),
+              }
+            : prev
+      );
+      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "order"] });
+    },
+    onError: (err) => {
       toast.error(getApiErrorMessage(err, "خطا در تغییر وضعیت سفارش"));
-    } finally {
-      setIsLoading(false);
-    }
+    },
+  });
+
+  const handleStatusTransition = (orderId: string, newStatus: string) => {
+    transitionMutation.mutate({ orderId, newStatus });
   };
 
   const handleDownloadInvoice = async (orderRef: string) => {
@@ -156,55 +155,7 @@ export default function AdminOrdersPage() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    const s = (status || "").toLowerCase();
-    switch (s) {
-      case "delivered":
-        return {
-          bg: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-          label: "تحویل داده شده",
-          icon: CheckCircle2,
-        };
-      case "shipping":
-      case "shipped":
-        return {
-          bg: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-          label: "تحویل به پست",
-          icon: Truck,
-        };
-      case "packing":
-      case "processing":
-        return {
-          bg: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-          label: "در حال بسته‌بندی",
-          icon: Package,
-        };
-      case "paid":
-        return {
-          bg: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
-          label: "پرداخت شده",
-          icon: CheckCircle2,
-        };
-      case "cancelled":
-        return {
-          bg: "bg-red-500/10 text-red-400 border-red-500/20",
-          label: "لغو شده",
-          icon: XCircle,
-        };
-      case "returned":
-        return {
-          bg: "bg-orange-500/10 text-orange-400 border-orange-500/20",
-          label: "مرجوع شده",
-          icon: RotateCcw,
-        };
-      default:
-        return {
-          bg: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-          label: "در انتظار پرداخت",
-          icon: Clock,
-        };
-    }
-  };
+  const orders: AdminOrder[] = ordersQuery.data?.orders ?? [];
 
   const filteredOrders = orders.filter((o) => {
     const orderNum = (o.order_number || o.id || "").toLowerCase();
@@ -270,120 +221,29 @@ export default function AdminOrdersPage() {
         />
       </div>
 
-      {/* Orders Table */}
-      <div className="bg-[#111111] border border-white/10 rounded-3xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs">
-            <thead className="bg-[#161616] text-gray-400 border-b border-white/10">
-              <tr>
-                <th className="p-4 md:p-5 font-bold">شماره سفارش</th>
-                <th className="p-4 md:p-5 font-bold">مشتری و تحویل‌گیرنده</th>
-                <th className="p-4 md:p-5 font-bold">تعداد اقلام</th>
-                <th className="p-4 md:p-5 font-bold">مبلغ کل (تومان)</th>
-                <th className="p-4 md:p-5 font-bold">وضعیت سفارش</th>
-                <th className="p-4 md:p-5 font-bold text-left">اقدام</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {filteredOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-12 text-gray-500">
-                    هیچ سفارشی در این وضعیت یافت نشد.
-                  </td>
-                </tr>
-              ) : (
-                filteredOrders.map((order) => {
-                  const orderId = order.order_number || order.id?.substring(0, 8) || "سفارش";
-                  const badge = getStatusBadge(order.status);
-                  const Icon = badge.icon;
-                  const customer = order.customer_name || order.shipping_address?.full_name || "کاربر سایت";
-                  const phone = order.customer_phone || order.shipping_address?.phone || "";
-                  const itemCount = order.items_count ?? order.items?.length ?? 1;
-                  const isPos = order.channel === "pos" || String(order.order_number || "").startsWith("POS-");
-
-                  return (
-                    <tr key={order.id || order.order_number} className="hover:bg-white/5 transition-colors">
-                      <td className="p-4 md:p-5 font-bold text-white">
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-sm block" dir="ltr">
-                              #{orderId}
-                            </span>
-                            {isPos && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                                <Store className="w-2.5 h-2.5" />
-                                حضوری
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[10px] text-gray-400 font-sans">
-                            {formatShamsiDate(order.placed_at || order.created_at, { mode: "full", withTime: true })}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="p-4 md:p-5">
-                        <div className="space-y-0.5">
-                          <span className="font-bold text-white block">{customer}</span>
-                          {phone && (
-                            <span className="text-[10px] text-gray-400 font-mono block" dir="ltr">
-                              {phone}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="p-4 md:p-5 text-gray-300">
-                        {itemCount.toLocaleString("fa-IR")} قلم کالا
-                      </td>
-
-                      <td className="p-4 md:p-5 font-bold text-white text-xs md:text-sm">
-                        {formatPrice(order.total)}
-                      </td>
-
-                      <td className="p-4 md:p-5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${badge.bg}`}
-                        >
-                          <Icon className="w-3.5 h-3.5" />
-                          {badge.label}
-                        </span>
-                      </td>
-
-                      <td className="p-4 md:p-5 text-left">
-                        <div className="flex items-center gap-2 justify-end">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDownloadInvoice(order.order_number || order.id);
-                            }}
-                            className="h-9 px-2.5 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-cyan-400 hover:text-cyan-300 font-bold text-xs flex items-center gap-1.5 transition-all"
-                            title="دانلود فاکتور A5 (PDF)"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span className="hidden xl:inline">فاکتور</span>
-                          </Button>
-
-                          <Button
-                            onClick={() => handleOpenDetails(order)}
-                            className="h-9 px-3.5 rounded-xl bg-white/10 text-white hover:bg-white hover:text-black font-bold text-xs transition-all flex items-center gap-1.5"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>جزئیات</span>
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+      {ordersQuery.isError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-300"
+        >
+          <span>دریافت لیست سفارشات ناموفق بود.</span>
+          <button
+            type="button"
+            onClick={() => ordersQuery.refetch()}
+            className="font-bold text-white hover:underline cursor-pointer"
+          >
+            تلاش دوباره
+          </button>
         </div>
-      </div>
+      )}
+
+      {/* Orders Table */}
+      <OrdersTable
+        orders={filteredOrders}
+        isLoading={ordersQuery.isLoading}
+        onOpenDetails={handleOpenDetails}
+        onDownloadInvoice={handleDownloadInvoice}
+      />
 
       {/* Pagination */}
       {ordersTotalPages > 1 && (
@@ -395,16 +255,16 @@ export default function AdminOrdersPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={ordersPage <= 1 || isLoading}
-              onClick={() => loadOrders(ordersPage - 1)}
+              disabled={ordersPage <= 1 || ordersQuery.isFetching}
+              onClick={() => setOrdersPage(ordersPage - 1)}
               className="h-9 px-4 rounded-xl bg-[#111111] border border-white/10 text-gray-300 hover:text-white hover:bg-white/5 font-bold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
               قبلی
             </button>
             <button
               type="button"
-              disabled={ordersPage >= ordersTotalPages || isLoading}
-              onClick={() => loadOrders(ordersPage + 1)}
+              disabled={ordersPage >= ordersTotalPages || ordersQuery.isFetching}
+              onClick={() => setOrdersPage(ordersPage + 1)}
               className="h-9 px-4 rounded-xl bg-[#111111] border border-white/10 text-gray-300 hover:text-white hover:bg-white/5 font-bold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
               بعدی
@@ -431,7 +291,7 @@ export default function AdminOrdersPage() {
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => handleDownloadInvoice(selectedOrder.order_number || selectedOrder.id)}
+                    onClick={() => handleDownloadInvoice(selectedOrder.order_number || selectedOrder.id || "")}
                     className="h-8 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs flex items-center gap-1.5 shadow"
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -442,10 +302,10 @@ export default function AdminOrdersPage() {
                 {selectedOrder && (
                   <span
                     className={`text-xs px-3 py-1 rounded-full font-bold border ${
-                      getStatusBadge(selectedOrder.status).bg
+                      getStatusBadge(selectedOrder.status || "").bg
                     }`}
                   >
-                    {getStatusBadge(selectedOrder.status).label}
+                    {getStatusBadge(selectedOrder.status || "").label}
                   </span>
                 )}
               </div>
@@ -459,13 +319,13 @@ export default function AdminOrdersPage() {
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold text-gray-300">تغییر وضعیت مرسوله</h4>
                   <span className="text-[11px] text-gray-400">
-                    وضعیت فعلی: <strong className="text-white">{getStatusBadge(selectedOrder.status).label}</strong>
+                    وضعیت فعلی: <strong className="text-white">{getStatusBadge(selectedOrder.status || "").label}</strong>
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
-                    onClick={() => handleStatusTransition(selectedOrder.id, "paid")}
+                    onClick={() => handleStatusTransition(selectedOrder.id || selectedOrder.order_number || "", "paid")}
                     className={`p-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       selectedOrder.status === "paid"
                         ? "bg-indigo-500/30 border-indigo-500 text-white shadow-lg"
@@ -477,7 +337,7 @@ export default function AdminOrdersPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleStatusTransition(selectedOrder.id, "packing")}
+                    onClick={() => handleStatusTransition(selectedOrder.id || selectedOrder.order_number || "", "packing")}
                     className={`p-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       selectedOrder.status === "packing" || selectedOrder.status === "processing"
                         ? "bg-purple-500/30 border-purple-500 text-white shadow-lg"
@@ -489,7 +349,7 @@ export default function AdminOrdersPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleStatusTransition(selectedOrder.id, "shipping")}
+                    onClick={() => handleStatusTransition(selectedOrder.id || selectedOrder.order_number || "", "shipping")}
                     className={`p-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       selectedOrder.status === "shipping" || selectedOrder.status === "shipped"
                         ? "bg-blue-500/30 border-blue-500 text-white shadow-lg"
@@ -501,7 +361,7 @@ export default function AdminOrdersPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleStatusTransition(selectedOrder.id, "delivered")}
+                    onClick={() => handleStatusTransition(selectedOrder.id || selectedOrder.order_number || "", "delivered")}
                     className={`p-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       selectedOrder.status === "delivered"
                         ? "bg-emerald-500/30 border-emerald-500 text-white shadow-lg"
@@ -513,7 +373,7 @@ export default function AdminOrdersPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleStatusTransition(selectedOrder.id, "cancelled")}
+                    onClick={() => handleStatusTransition(selectedOrder.id || selectedOrder.order_number || "", "cancelled")}
                     className={`p-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       selectedOrder.status === "cancelled"
                         ? "bg-red-500/30 border-red-500 text-white shadow-lg"

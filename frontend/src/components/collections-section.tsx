@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ChevronLeft, Layers } from "lucide-react";
+import { Reveal } from "@/components/gsap/reveal";
 
 export function CollectionsSection({ initialCollections }: { initialCollections?: any[] } = {}) {
   const [collections, setCollections] = useState<any[]>(initialCollections || []);
@@ -27,14 +28,14 @@ export function CollectionsSection({ initialCollections }: { initialCollections?
 
   return (
     <section className="pt-6 sm:pt-8 pb-4 sm:pb-6 px-4 md:px-12 max-w-7xl mx-auto" dir="rtl">
-      <div className="flex items-center justify-between mb-8 border-b border-sky-100 pb-6">
+      <Reveal className="flex items-center justify-between mb-8 border-b border-sky-100 pb-6">
         <div className="flex items-center gap-2.5 md:gap-3">
           <div className="w-8 h-8 rounded-xl bg-[#0082CA] text-white flex items-center justify-center shadow-md shadow-[#0082CA]/25">
             <Layers className="w-4 h-4" />
           </div>
           <h2 className="text-2xl md:text-3xl font-black text-[#0B192C]">کالکشن‌های ویژه</h2>
         </div>
-      </div>
+      </Reveal>
       <div className="flex md:grid md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 overflow-x-auto md:overflow-visible pb-3 pt-1 hide-scrollbar snap-x snap-mandatory flex-nowrap">
         {collections.map((collection, index) => {
           const bannerUrl =

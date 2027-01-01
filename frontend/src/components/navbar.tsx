@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import { ShoppingBag, User, Search, Trash2, Menu, Tag, X, Loader2, Sparkles, ArrowLeft, ShieldCheck } from "lucide-react";
+import { motion } from "framer-motion";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { ShoppingBag, User, Search, Trash2, Menu, Loader2, Sparkles, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,14 +35,7 @@ import { getApiErrorMessage } from "@/lib/error-utils";
 import { formatPrice, formatPriceNumber, toPersianDigits } from "@/lib/price-utils";
 import { isTokenExpired, clearAuthSession, getStoredAuth, parseJwtPayload } from "@/lib/auth";
 import { LogoutConfirmationDialog } from "@/components/ui/logout-confirmation-dialog";
-
-const POPULAR_SEARCH_TAGS = [
-  "پالتو کشمیر",
-  "کت بلیزر میلان",
-  "پیراهن ماکسی ساتن",
-  "کیف دستی چرم",
-  "بوت چرم ایتالیایی",
-];
+import { SearchCommand } from "@/components/search-command";
 
 export default function Navbar() {
   const router = useRouter();
@@ -163,96 +157,75 @@ export default function Navbar() {
     initData();
   }, [fetchCart, fetchWishlist]);
 
-  // Search State
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  // Search palette (Cmd/Ctrl+K)
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const navWrapRef = useRef<HTMLDivElement>(null);
+  const [cartListRef] = useAutoAnimate<HTMLDivElement>();
 
-  const searchContainerRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  // Auto-focus on expansion
   useEffect(() => {
-    if (isSearchExpanded) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
-    }
-  }, [isSearchExpanded]);
-
-  // Click outside to collapse search
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        searchContainerRef.current &&
-        !searchContainerRef.current.contains(e.target as Node)
-      ) {
-        setIsSearchExpanded(false);
-      }
-    };
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setIsSearchExpanded((prev) => !prev);
-      } else if (e.key === "Escape" && isSearchExpanded) {
-        setIsSearchExpanded(false);
+        setIsSearchOpen((prev) => !prev);
       }
     };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isSearchExpanded]);
-
-  // Live Backend Search Fetching
+  // Tuck the floating navbar away while scrolling down and bring it back on scroll up.
   useEffect(() => {
-    if (searchQuery.trim().length === 0) {
-      setSearchResults([]);
-      setIsSearching(false);
-      return;
-    }
+    const el = navWrapRef.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
 
-    setIsSearching(true);
-    const fetchSearch = async () => {
-      try {
-        const res = await api.get(`/api/products/?search=${encodeURIComponent(searchQuery)}`);
-        setSearchResults(Array.isArray(res.data) ? res.data : res.data.results || []);
-      } catch (e) {
-        console.error("Search failed:", e);
-      } finally {
-        setIsSearching(false);
-      }
+    (async () => {
+      const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
+      if (cancelled) return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      const hide = gsap.to(el, {
+        yPercent: -140,
+        autoAlpha: 0,
+        duration: 0.35,
+        ease: "power2.out",
+        paused: true,
+      });
+      const trigger = ScrollTrigger.create({
+        start: 0,
+        end: "max",
+        onUpdate: (self) => {
+          const dialogOpen = document.querySelector('[role="dialog"][data-state="open"]');
+          if (window.scrollY < 80 || dialogOpen) {
+            hide.reverse();
+            return;
+          }
+          if (self.direction === 1) hide.play();
+          else hide.reverse();
+        },
+      });
+      cleanup = () => {
+        trigger.kill();
+        hide.kill();
+      };
+    })();
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
     };
-    
-    const delay = setTimeout(fetchSearch, 250);
-    return () => clearTimeout(delay);
-  }, [searchQuery]);
+  }, []);
 
   // Cart Totals
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
   const cartTotal = items.reduce((total, item) => total + (item.price * item.quantity), 0);
 
-  const handleProductClick = (slugOrId: string) => {
-    setIsSearchExpanded(false);
-    setSearchQuery("");
-    router.push(`/products/${slugOrId}`);
-  };
-
-  const handleSearchSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (searchQuery.trim()) {
-      setIsSearchExpanded(false);
-      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
-
   return (
-    <div className="fixed top-4 md:top-6 left-0 right-0 z-50 flex justify-center px-2 sm:px-4" ref={searchContainerRef}>
+    <div className="fixed top-4 md:top-6 left-0 right-0 z-50 flex justify-center px-2 sm:px-4" ref={navWrapRef}>
       <motion.nav
         layout
         transition={{ type: "spring", stiffness: 350, damping: 30 }}
@@ -280,9 +253,10 @@ export default function Navbar() {
           {/* Circular Search Trigger Button (Visually on the right) */}
           <button
             type="button"
-            onClick={() => setIsSearchExpanded(true)}
+            onClick={() => setIsSearchOpen(true)}
             className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center justify-center cursor-pointer transition-all shrink-0 hover:scale-105 active:scale-95"
             aria-label="جستجو"
+            aria-haspopup="dialog"
           >
             <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
           </button>
@@ -390,7 +364,7 @@ export default function Navbar() {
                       </SheetTitle>
                     </SheetHeader>
                     
-                    <div className="flex-1 overflow-y-auto py-4 space-y-4">
+                    <div ref={cartListRef} className="flex-1 overflow-y-auto py-4 space-y-4">
                       {items.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-full text-center space-y-4 text-slate-400 py-12">
                           <ShoppingBag className="w-14 h-14 opacity-25 text-[#0082CA]" />
@@ -583,177 +557,9 @@ export default function Navbar() {
 
         </div>
 
-        {/* Seamless Full-Pill Search Takeover Overlay */}
-        <AnimatePresence>
-          {isSearchExpanded && (
-            <motion.form
-              key="navbar-search-takeover"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              onSubmit={handleSearchSubmit}
-              className="absolute inset-0 z-20 px-3 sm:px-5 md:px-7 flex items-center justify-between gap-2.5 sm:gap-4 bg-[#0082CA] rounded-full"
-              dir="rtl"
-            >
-              {/* Right side: Stationary Brand Logo Anchor */}
-              <Link href="/" className="flex items-center text-white hover:text-sky-100 shrink-0 transition-all group">
-                <MaviWordmark className="h-5 sm:h-6 w-auto text-white drop-shadow-sm group-hover:scale-105 transition-transform" />
-              </Link>
-
-              {/* Center: Full-Width Search Input Pill */}
-              <div className="flex-1 flex items-center h-10 sm:h-11 bg-white text-slate-900 rounded-full px-3 sm:px-4 shadow-lg ring-2 ring-white/30 border border-white min-w-0 transition-all">
-                <Search className="w-4 h-4 text-[#0082CA] ml-2 shrink-0" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="جستجوی محصول، برند، استایل..."
-                  className="flex-1 bg-transparent border-none outline-none text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-w-0"
-                />
-
-                {isSearching && (
-                  <Loader2 className="w-3.5 h-3.5 text-[#0082CA] animate-spin shrink-0 mx-1.5" />
-                )}
-
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSearchQuery("");
-                      setSearchResults([]);
-                    }}
-                    className="p-1 text-slate-400 hover:text-slate-700 transition-colors mr-1 cursor-pointer shrink-0"
-                    aria-label="پاک کردن جستجو"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* Left side: Close Button */}
-              <button
-                type="button"
-                onClick={() => setIsSearchExpanded(false)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition-all border border-white/30 shadow-sm shrink-0 cursor-pointer active:scale-95"
-                aria-label="بستن جستجو"
-              >
-                <span>بستن</span>
-                <kbd className="hidden sm:inline-block text-[10px] bg-white/20 px-1 rounded text-white/90 font-mono">
-                  ESC
-                </kbd>
-              </button>
-            </motion.form>
-          )}
-        </AnimatePresence>
       </motion.nav>
 
-      {/* Floating Animated Search Suggestions / Live Results Dropdown */}
-      <AnimatePresence>
-        {isSearchExpanded && (
-          <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="absolute top-20 w-full max-w-3xl bg-white/95 backdrop-blur-2xl border border-sky-100 rounded-3xl p-5 shadow-2xl text-slate-800 z-40 overflow-hidden"
-            dir="rtl"
-          >
-            {/* Quick Popular Keywords */}
-            <div className="flex items-center gap-2 pb-3 mb-3 border-b border-sky-100 flex-wrap">
-              <span className="text-xs text-slate-500 flex items-center gap-1.5 font-bold">
-                <Sparkles className="w-3.5 h-3.5 text-[#0082CA]" />
-                پیشنهادهای سریع:
-              </span>
-              {POPULAR_SEARCH_TAGS.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery(tag);
-                    setIsSearchExpanded(false);
-                    router.push(`/search?q=${encodeURIComponent(tag)}`);
-                  }}
-                  className="text-xs px-3 py-1 rounded-full bg-sky-50 border border-sky-200/60 text-[#006CA8] hover:text-[#0082CA] hover:bg-sky-100 transition-all cursor-pointer font-medium"
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-
-            {/* Live Search Results List */}
-            {searchResults.length > 0 ? (
-              <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
-                <div className="text-[11px] font-bold text-slate-500 px-1">نتایج سریع محصولات ({searchResults.length})</div>
-                {searchResults.slice(0, 5).map((product) => (
-                  <div
-                    key={product.id}
-                    onClick={() => handleProductClick(product.slug || product.id)}
-                    className="flex items-center gap-4 p-2.5 hover:bg-sky-50 rounded-2xl cursor-pointer transition-colors border border-transparent hover:border-sky-100"
-                  >
-                    <img
-                      src={product.imageUrl || product.image || "/placeholder.webp"}
-                      alt={product.name || product.title}
-                      loading="lazy"
-                      decoding="async"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = "/placeholder.webp";
-                      }}
-                      className="w-12 h-14 object-cover rounded-xl border border-sky-100 shrink-0 shadow-sm"
-                    />
-                    <div className="flex flex-col flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-xs md:text-sm text-slate-800 truncate">{product.name || product.title}</h4>
-                        {product.insta_id !== undefined && product.insta_id !== null && (
-                          <span
-                            className="text-[9px] font-bold font-mono text-[#0082CA] bg-sky-50 border border-sky-200 px-1.5 py-0.2 rounded shrink-0"
-                          >
-                            کد: {product.insta_id}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-slate-400 mt-0.5 truncate">{product.category}</span>
-                    </div>
-                    <div className="text-xs font-bold text-[#0082CA] shrink-0">
-                      {formatPrice(product.price)}
-                    </div>
-                  </div>
-                ))}
-
-                <div className="pt-2 border-t border-sky-100 text-center">
-                  <button
-                    type="button"
-                    onClick={() => handleSearchSubmit()}
-                    className="text-xs text-[#0082CA] hover:text-[#006CA8] font-bold py-1.5 px-4 transition-colors flex items-center justify-center gap-1.5 mx-auto"
-                  >
-                    <span>مشاهده تمام نتایج جستجو در کاتالوگ</span>
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ) : searchQuery.trim().length > 0 && !isSearching ? (
-              <div className="text-center py-6 space-y-2">
-                <p className="text-xs text-slate-500">محصولی با این عنوان یافت نشد.</p>
-                <Button
-                  onClick={() => handleSearchSubmit()}
-                  variant="outline"
-                  size="sm"
-                  className="text-xs border-sky-200 text-[#0082CA] hover:bg-sky-50 rounded-xl"
-                >
-                  جستجوی جامع در کاتالوگ
-                </Button>
-              </div>
-            ) : (
-              <p className="text-center text-slate-400 py-4 text-xs">
-                برای جستجو نام کالا را تایپ کنید یا کلید Enter را فشار دهید...
-              </p>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <SearchCommand open={isSearchOpen} onOpenChange={setIsSearchOpen} />
 
       <LogoutConfirmationDialog
         open={isLogoutDialogOpen}
