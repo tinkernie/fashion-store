@@ -1,6 +1,6 @@
 # Production Deployment Guide: Fashion Store
 
-> **Status: Migration Pending.** Target server updated to `62.60.212.37` (not yet reachable/bootstrapped as of last check).
+> **Status: Active & Deployed.** Bootstrapped and running on `62.60.212.37` (`https://maviposh.com`).
 > All services (backend, worker, beat, frontend via PM2, nginx, postgresql, redis, backups)
 > are live and serving traffic. Routine updates are managed via `./deploy.sh`.
 
