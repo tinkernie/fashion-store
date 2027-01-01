@@ -140,6 +140,7 @@ CLAUDE.original.md
 *.original.md
 
 AUDIT_FINDINGS.md
+docs/walkthroughs/
 
 assets/*
 backend/db.sqlite3
