@@ -9,7 +9,7 @@ export type HomeBackgroundProps = {
   className?: string;
 };
 
-export function HomeBackground({ opacity = 0.14, speed = 1, className }: HomeBackgroundProps) {
+export function HomeBackground({ opacity = 0.22, speed = 1, className }: HomeBackgroundProps) {
   const layerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
